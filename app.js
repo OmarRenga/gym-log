@@ -36,6 +36,36 @@
   var REHAB = ['Dead bugs (2-3 x 10-12 each side)', 'Bird-dog (2-3 x 10-12 each side)', 'Glute bridges (2-3 x 12-15)', 'Single-leg bridges (2-3 x 8-10 each leg)', 'Side plank (2 x 20-30 s each side)'];
   var CARDIO = ['Rowing', 'Cycling', 'Jogging', 'Sprints', 'Rope waves', 'Walking', 'Other'];
 
+  // ---------- the cycling and running-sprint plan (from Mon 23/11/2026): ready-to-go sessions beside the lifting days. A standard beginner
+  // base and sprint progression; general guidance, not medical advice. Weeks 1-2: easy rides and run prep; weeks 3-4: strides; from week 5:
+  // sprints, only if the last strides or sprints felt fine the next day; a "pain" puts an easy run in place of the next sprints.
+  var PLAN_START = '2026-11-23', LIFT_BACK = '2026-12-15';
+  var RIDE_MIN = { 1: 30, 2: 35, 3: 40, 4: 30 };
+  var CRAMP = 'If you get side or back cramps: start slowly, keep a steady breathing rhythm, and no big meal for 2 to 3 hours before.';
+  var STOP = 'Stop at once on a pull or sharp pain at the back of the thigh, calf or lower back. Do not sprint on a day your legs or back are sore.';
+  var PLAN = {
+    ride: { name: 'Easy ride', log: 'ride', what: function (w) { return [(RIDE_MIN[Math.max(1, w)] || 40) + ' minutes, easy enough to talk (heart rate 125 to 145)', w >= 3 ? 'Optional: 4 x 1 minute faster, 3 minutes easy between (skip it if your back is sore)' : 'No hard parts yet', 'Wear the watch for the whole ride']; } },
+    prep: { name: 'Run prep', log: 'run', run: true, what: function () { return ['10 minutes brisk walk or easy jog', 'Drills, about 5 minutes: leg swings, high knees, butt kicks, A-skips', '4 x 20 seconds relaxed fast, walk back between', 'Twice a week, not on the day after another run']; } },
+    strides: { name: 'Run strides', log: 'run', run: true, what: function () { return ['10 minutes easy jog, then the drills', '4 to 6 x 60 m at 75 to 80% (fast but relaxed, not all-out)', 'Walk back between (about 90 seconds)', 'Once a week']; } },
+    sprints: { name: 'Run sprints', log: 'run', run: true, sprint: true, what: function () { var n = sprintCount(); return ['10 minutes easy jog, then the drills', n + ' x 30 m at 90 to 95%' + (n >= 6 ? ', then move to 40 m' : ''), '2 to 3 minutes full rest between', 'Time each 30 m below']; } },
+    easyrun: { name: 'Easy run (instead of sprints)', log: 'run', run: true, what: function () { return ['Last time ended in pain, so no sprints today', '15 to 20 minutes easy jog or brisk walk, then the drills gently', 'Sprints come back after a session that feels fine the next day']; } },
+    core: { name: 'Core and rehab', log: 'core', what: function () { return ['Plank, side plank and dead bug', 'Twice a week, any day']; } }
+  };
+  var CORE = ['Plank (3 x 30 s)', 'Side plank (2 x 20-30 s each side)', 'Dead bug (2-3 x 10-12 each side)'];
+  function weekOf(date) { var d = (Date.parse((date || ymd()) + 'T12:00:00') - Date.parse(PLAN_START + 'T12:00:00')) / 864e5; return Math.floor(d / 7) + 1; }
+  function runLogs() { return S.sessions.filter(function (x) { return x.plan && PLAN[x.plan] && PLAN[x.plan].run; }); }
+  function sprintCount() { var n = S.sessions.filter(function (x) { return x.plan === 'sprints'; }).length; return Math.min(6, 4 + n); }
+  // the running card for that day: never sprints before week 5, never right after a "pain"
+  function runCard(date) {
+    var w = weekOf(date); if (w <= 2) return 'prep'; if (w <= 4) return 'strides';
+    var L = runLogs(), last = L[L.length - 1];
+    if (last && last.feel === 'pain') return 'easyrun';
+    var lastHard = L.filter(function (x) { return x.plan === 'strides' || x.plan === 'sprints'; }).pop();
+    return lastHard && lastHard.feel === 'fine' ? 'sprints' : 'strides';
+  }
+  // the plan's next: a ride after a run, a run after a ride
+  function planNext(date) { var L = S.sessions.filter(function (x) { return x.plan === 'ride' || (x.plan && PLAN[x.plan] && PLAN[x.plan].run); }), last = L[L.length - 1]; return last && last.plan === 'ride' ? runCard(date) : 'ride'; }
+
   // ---------- storage
   function load() { var s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} s = s || {};
     s.settings = s.settings || {}; var st = s.settings;
@@ -78,7 +108,14 @@
   function nextDay() { for (var i = S.sessions.length - 1; i >= 0; i--) { var d = S.sessions[i].day, k = ORDER.indexOf(d); if (k >= 0) return ORDER[(k + 1) % 4]; } return ORDER[0]; }
 
   // ---------- a session being logged
+  function startPlan(key) {
+    var P = PLAN[key]; if (!P) return;
+    S.draft = { id: uid(), date: ymd(), start: hm(), day: P.name, plan: key, week: weekOf(), what: P.what(weekOf()), exercises: [], cardio: [], rehab: [], painBefore: null, painAfter: null, painDuring: null, bodyKg: '', rpe: null, note: '',
+      min: '', km: '', hr: '', feel: null, reps: P.run ? ['', '', '', '', '', ''].slice(0, P.sprint ? sprintCount() : 0) : [] };
+    save(); render();
+  }
   function startSession(day) {
+    if (PLAN[day]) return startPlan(day);
     var ex = [];
     (DAYS[day] || []).forEach(function (r) {
       if (r[0] === 'main') { var m = mainSets(r[1]); ex.push({ name: MAIN[r[1]], lift: r[1], target: m ? '5-3-1 week ' + m.week : 'Set your training max in Settings', hold: m ? m.hold : '', sets: m ? m.sets.map(function (s) { return { kg: s.kg, reps: String(s.reps).replace('+', ''), amrap: /\+/.test(s.reps), warm: s.warm, plates: s.plates, pct: s.pct, done: false }; }) : [{ kg: '', reps: '', done: false }] }); return; }
@@ -92,6 +129,15 @@
   function finish() {
     var d = S.draft; if (!d) return;
     d.end = hm();
+    // a plan session: the ride or run goes in as cardio (the PC's Gym page reads it as before), core as the back block
+    if (d.plan) {
+      var P = PLAN[d.plan];
+      if (P.log === 'ride') { if (!+d.min && !+d.km) { toast('Add minutes or km.'); return; } d.cardio = [{ type: 'Cycling', min: +d.min || null, km: +d.km || null, hr: +d.hr || null }]; }
+      if (P.log === 'run') { if (!d.feel) { toast('Say how it felt: fine, sore or pain.'); return; } d.reps = (d.reps || []).map(function (x) { return +x || null; }).filter(function (x) { return x; });
+        d.cardio = [{ type: P.sprint ? 'Sprints' : 'Jogging', min: +d.min || null, km: null, hr: null }]; }
+      if (P.log === 'core' && !d.rehab.length) { toast('Tick what you did.'); return; }
+      delete d.what; S.sessions.push(d); S.draft = null; save(); render(); toast('Saved on this phone.'); return;
+    }
     d.exercises = d.exercises.filter(function (e) { return e.sets.some(function (s) { return s.done; }); }).map(function (e) { e.sets = e.sets.filter(function (s) { return s.done; }); return e; });
     // 5-3-1: a lift moves to its next week once its work sets are done; after the deload week the training max goes up (unless the back says hold)
     var notes = [];
@@ -130,7 +176,12 @@
   function today() {
     var d = S.draft, m = $('#main');
     if (!d) {
-      var nd = nextDay(), h = '<h2>Today</h2><p class="muted small">Pick a workout. The next in your routine has a gold edge.</p><div class="days">' +
+      // until lifting returns on 15/12 the gold edge follows the cycling and running plan; from then the lifting days as before
+      var lifting = ymd() >= LIFT_BACK, nd = lifting ? nextDay() : '', pn = lifting ? '' : planNext(), w = weekOf(), rc = runCard();
+      var h = '<h2>Today</h2><p class="muted small">Pick a workout. The next one in your plan has a gold edge.</p>' +
+        '<h3 style="margin:10px 0 6px">Cycling and running' + (w >= 1 ? ', week ' + w : ', week 1 starts Mon 23/11') + '</h3><div class="days">' +
+        ['ride', rc, 'core'].map(function (k) { return '<button class="btn' + (k === pn ? ' next' : '') + '" data-day="' + k + '">' + esc(PLAN[k].name) + '</button>'; }).join('') + '</div>' +
+        '<h3 style="margin:14px 0 6px">Lifting' + (lifting ? '' : ' (back from 15/12)') + '</h3><div class="days">' +
         ORDER.map(function (x) { return '<button class="btn' + (x === nd ? ' next' : '') + '" data-day="' + x + '">' + x + '</button>'; }).join('') +
         '<button class="btn" data-day="Back block">Back block only</button><button class="btn" data-day="Cardio">Cardio only</button></div>';
       var hold = backHold(); if (hold) h += '<div class="note warn">' + esc(hold) + '</div>';
@@ -139,6 +190,7 @@
       if (!window.matchMedia('(display-mode: standalone)').matches && !navigator.standalone) h += '<div class="note small">To keep this on your home screen: iPhone: Share > Add to Home Screen. Android: Chrome menu > Add to Home screen. It then opens with no signal.</div>';
       m.innerHTML = h; return;
     }
+    if (d.plan) { planScreen(d, m); return; }
     var h2 = '<h2>' + esc(d.day) + '</h2><p class="muted small">' + dmy(d.date) + ', started ' + d.start + '</p>' + painRow('painBefore', 'Back pain now (0 none, 10 worst)');
     if (d.painBefore != null && d.painBefore >= 7) h2 += '<div class="note warn">Your rehab tracker says 7-10 means stop. Do the back block only today, or rest. These are the rules from your tracker, not medical advice; your physio has the final say.</div>';
     d.exercises.forEach(function (e, i) {
@@ -156,6 +208,23 @@
       '<label class="f" for="nt">How you felt, anything to remember</label><textarea class="f" id="nt" rows="2">' + esc(d.note) + '</textarea>';
     if (d.painDuring != null && d.painDuring >= 7) h2 += '<div class="note warn">Pain of 7 or more: your tracker says stop immediately. If it stays high, ask your physio.</div>';
     m.innerHTML = h2 + '<div class="bar"><button class="btn" id="cancel">Discard</button><button class="btn primary" id="finish">Finish and save</button></div>';
+  }
+  // a cycling or running session: what to do, the safety lines on the card, and a few one-thumb fields
+  function planScreen(d, m) {
+    var P = PLAN[d.plan], what = P.what(d.week || weekOf(d.date));
+    var h = '<h2>' + esc(d.day) + '</h2><p class="muted small">' + dmy(d.date) + ', started ' + d.start + (d.week >= 1 ? ', week ' + d.week : '') + '</p>' +
+      (P.run ? '<div class="note small">' + esc(CRAMP) + '</div>' : '') +
+      '<div class="ex"><h3>Today</h3><ul class="small" style="margin:6px 0 0;padding-left:20px">' + what.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+      (P.run ? '<div class="note warn small">' + esc(STOP) + '</div>' : '');
+    if (P.log === 'ride') h += '<div class="ex"><div class="row"><input class="f" data-pf="min" inputmode="numeric" placeholder="min" aria-label="Minutes" value="' + esc(d.min) + '" style="flex:1"><input class="f" data-pf="km" inputmode="decimal" placeholder="km" aria-label="Kilometres" value="' + esc(d.km) + '" style="flex:1"><input class="f" data-pf="hr" inputmode="numeric" placeholder="avg bpm" aria-label="Average heart rate" value="' + esc(d.hr) + '" style="flex:1"></div></div>';
+    if (P.log === 'run') {
+      if ((d.reps || []).length) h += '<div class="ex"><h3>Each 30 m (seconds)</h3><div class="row" style="margin-top:6px">' + d.reps.map(function (r, i) { return '<input class="f" data-rep="' + i + '" inputmode="decimal" aria-label="Sprint ' + (i + 1) + ' seconds" placeholder="' + (i + 1) + '" value="' + esc(r) + '" style="flex:1;min-width:56px">'; }).join('') + '</div></div>';
+      h += '<label class="f">How it felt after (and the next day)</label><div class="pain" data-feel style="grid-template-columns:repeat(3,1fr)">' + ['fine', 'sore', 'pain'].map(function (f) { return '<button type="button" data-f="' + f + '" aria-pressed="' + (d.feel === f) + '">' + f + '</button>'; }).join('') + '</div>' +
+        (d.feel === 'pain' ? '<p class="small muted">Next time an easy run comes instead of sprints.</p>' : '');
+    }
+    if (P.log === 'core') h += '<div class="ex"><h3>Core</h3>' + CORE.map(function (r) { return '<label class="check"><input type="checkbox" data-rehab="' + esc(r) + '"' + (d.rehab.indexOf(r) >= 0 ? ' checked' : '') + '>' + esc(r) + '</label>'; }).join('') + '</div>';
+    h += '<label class="f" for="nt">Anything to remember</label><textarea class="f" id="nt" rows="2">' + esc(d.note) + '</textarea>';
+    m.innerHTML = h + '<div class="bar"><button class="btn" id="cancel">Discard</button><button class="btn primary" id="finish">Finish and save</button></div>';
   }
   function history() {
     var L = S.sessions.slice().reverse(), h = '<h2>History</h2><p class="muted small">' + S.sessions.length + ' sessions on this phone. The full progress charts are on the Gym page of the app on your PC.</p><button class="btn primary" id="send"' + (unsent().length ? '' : ' disabled') + '>Send to PC (' + unsent().length + ')</button><ul class="list">';
@@ -187,6 +256,7 @@
     if (t.id === 'cancel') { if (confirm('Discard this session?')) { S.draft = null; save(); render(); } return; }
     if (t.classList.contains('tick')) { var row = t.closest('.set'), s = S.draft.exercises[+row.dataset.e].sets[+row.dataset.s]; s.done = !s.done; t.setAttribute('aria-pressed', s.done); save(); return; }
     if (t.dataset.add != null) { var e = S.draft.exercises[+t.dataset.add], l = e.sets[e.sets.length - 1] || {}; e.sets.push({ kg: l.kg || '', reps: l.reps || '', done: false }); save(); render(); return; }
+    if (t.dataset.f && t.closest('[data-feel]') && S.draft) { S.draft.feel = S.draft.feel === t.dataset.f ? null : t.dataset.f; save(); render(); return; }
     var pr = t.closest('[data-pain]'); if (pr && t.dataset.n != null) { var k = pr.dataset.pain, n = +t.dataset.n; S.draft[k] = S.draft[k] === n ? null : n; save(); render(); return; }
     if (t.id === 'addc') { var c = { type: $('#ct').value, min: +$('#cm').value || null, km: +$('#ck').value || null, hr: +$('#ch').value || null }; if (!c.min && !c.km) { toast('Add minutes or distance.'); return; } S.draft.cardio.push(c); save(); render(); return; }
     if (t.dataset.delc != null) { S.draft.cardio.splice(+t.dataset.delc, 1); save(); render(); return; }
@@ -201,12 +271,13 @@
     var t = ev.target, d = S.draft; if (!d) return;
     if (t.dataset.k) { var row = t.closest('.set'); d.exercises[+row.dataset.e].sets[+row.dataset.s][t.dataset.k] = t.value; save(); return; }
     if (t.id === 'bw') { d.bodyKg = t.value; save(); } if (t.id === 'nt') { d.note = t.value; save(); }
+    if (t.dataset.pf) { d[t.dataset.pf] = t.value; save(); } if (t.dataset.rep != null) { d.reps[+t.dataset.rep] = t.value; save(); }
   });
   document.addEventListener('change', function (ev) { var t = ev.target; if (t.dataset.rehab && S.draft) { var r = S.draft.rehab, i = r.indexOf(t.dataset.rehab); if (t.checked && i < 0) r.push(t.dataset.rehab); if (!t.checked && i >= 0) r.splice(i, 1); save(); } });
 
   // a day with only the back block or only cardio
   DAYS['Back block'] = []; DAYS['Cardio'] = [];
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-  window.GYM = { S: S, mainSets: mainSets, roundLoad: roundLoad, backHold: backHold, loadable: loadable };   // for testing
+  window.GYM = { S: S, mainSets: mainSets, roundLoad: roundLoad, backHold: backHold, loadable: loadable, weekOf: weekOf, runCard: runCard, planNext: planNext };   // for testing
   render();
 })();
