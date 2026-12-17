@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#3B1F4D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<title>Training session</title>
+<!-- The training session page (18/12/2026). Opens on the date in the link (?d=2026-12-18&w=1) or on today. Every number arrives filled from the programme (gym-fill.js, section 13)
+     and from what was saved last time; one press on "Done as filled" confirms an exercise, any number can be edited before or after. What he did is saved on this phone
+     and is what next time builds on. "Send to PC" hands over a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page on the PC reads. No account, no server.
+     No motion except the existing button states: No React Bits: a phone log with no animation. -->
+<style>
+:root { --paper: #f3f0f6; --panel: #fbfafc; --line: #ddd5e5; --line-strong: #c3b7cf; --ink: #1d1726; --ink-2: #463e52; --muted: #685f75; --accent: #3b1f4d; --accent-ink: #f5f0e1; --good: #266b42; --good-soft: #dff1e5; --crit: #a63f31; --crit-soft: #f6dfdb; --warn: #765b0a; --warn-soft: #f6e9bd; --info-soft: #e4dcf2; }
+@media (prefers-color-scheme: dark) { :root { --paper: #261c2e; --panel: #2e2338; --line: #45374f; --line-strong: #574766; --ink: #f3eddc; --ink-2: #cbc1d2; --muted: #b3a8c0; --accent: #b9a0e4; --accent-ink: #1b1024; --good: #8fd3a6; --good-soft: #1f3a2a; --crit: #f0a79b; --crit-soft: #4a2420; --warn: #e0be52; --warn-soft: #3d3216; --info-soft: #33264b; } }
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--paper); color: var(--ink); }
+main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 14px 40px; }
+h1 { font: 600 24px/1.2 "Sitka Display", Georgia, serif; margin: 4px 0 2px; }
+h2 { font: 600 17px/1.3 "Sitka Subheading", Georgia, serif; margin: 0 0 6px; }
+.sub { color: var(--ink-2); margin: 0 0 12px; }
+.small { font-size: 13px; color: var(--ink-2); margin: 4px 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0 0 12px; }
+.card.first { border-left: 4px solid var(--accent); }
+.card.done { border-color: var(--good); box-shadow: inset 4px 0 0 var(--good); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0; }
+button { font: inherit; min-height: 44px; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); cursor: pointer; }
+button[aria-pressed="true"], button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.donebtn { width: 100%; margin-top: 10px; }
+button.donebtn[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+button:disabled { opacity: .5; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input { font: inherit; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); text-align: center; }
+label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); margin: 8px 0 3px; }
+.last { color: var(--ink-2); font-size: 13px; margin: 2px 0 6px; }
+.why { color: var(--ink-2); font-size: 13px; margin: 2px 0 6px; }
+.setrow { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 6px; align-items: center; margin: 6px 0; }
+.setrow .lab { font-size: 13px; color: var(--ink-2); }
+.setrow .u { font-size: 12px; color: var(--muted); display: block; text-align: center; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.msg { border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; border: 1px solid var(--line-strong); background: var(--info-soft); color: var(--ink); }
+.msg.bad { background: var(--crit-soft); border-color: var(--crit); }
+.msg.ok { background: var(--good-soft); border-color: var(--good); }
+.msg.warn { background: var(--warn-soft); border-color: var(--warn); }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.top a { color: var(--accent); }
+.runrow { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main id="app"><p class="msg">Opening the session...</p></main>
+<script src="gym-plan.js"></script>
+<script src="gym-fill.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'ttc-gym-session-v1', T = window.Training, P = window.GYM_PLAN, F = window.Fill, app = document.getElementById('app');
+  var NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function fail(text) { app.innerHTML = '<h1>Training session</h1><p class="msg bad" role="alert">' + esc(text) + '</p><p><a href="index.html?home=1">Gym log home</a></p>'; }
+  if (!T || !P || !P.plan || !F) return fail('The programme did not load, so there is no session to show. Open the link again; if it stays like this, tell Systems.');
+  var q = new URLSearchParams(location.search), date = q.get('d') || today(), wk = parseInt(q.get('w'), 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date + 'T12:00:00'))) return fail('The date in this link is not a date (' + date + ').');
+  if (isNaN(wk)) wk = T.weekOf(null, date);
+
+  var store; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; } if (!store.sessions) store.sessions = {}; if (!store.sent) store.sent = {};
+  var importMsg = null;
+  // the first saved record can arrive in the link after "#start=" (made on the PC, never published): it is added once, then the link is cleaned
+  (function () {
+    var m = /^#start=([A-Za-z0-9_-]+)$/.exec(location.hash || ''); if (!m) return;
+    try {
+      var j = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))), n = 0;
+      if (!j || j.app !== 'gym-log' || !Array.isArray(j.sessions)) throw new Error('not a Gym log start file');
+      j.sessions.forEach(function (x) { if (x && x.date && !store.sessions[x.date]) { store.sessions[x.date] = x; n++; } });
+      localStorage.setItem(KEY, JSON.stringify(store));
+      importMsg = { kind: 'ok', text: n ? 'Your starting numbers (' + n + ' session' + (n > 1 ? 's' : '') + ') were added on this phone.' : 'Your starting numbers were already on this phone.' };
+    } catch (e) { importMsg = { kind: 'bad', text: 'The starting numbers in this link could not be read (' + (e.message || e) + '). Nothing was added; the numbers below are the programme\'s own.' }; }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  })();
+
+  var sessionsList = Object.keys(store.sessions).map(function (d) { return store.sessions[d]; });
+  var fill = F.build(T, P, sessionsList.filter(function (x) { return x.date !== date; }), date, { week: wk, pull: store.pull });
+  if (!fill) return fail('The programme has no session on ' + NAMES[new Date(date + 'T12:00:00').getDay()] + ' ' + dmy(date) + '. Its training days are Monday, Wednesday, Thursday and Friday. <a href="index.html?home=1">Gym log home</a>');
+  var s = fill.s, cur = store.sessions[date] || { id: 'session-' + date, date: date, kept: '', exercises: [], cardio: [], painAfter: null, tests: {} };
+  var exMap = {}; (cur.exercises || []).forEach(function (e) { exMap[(e.key || F.keyOf(e.name)) + (e.testOnly ? ':t' : '')] = e; });
+  function pullName() { return store.pull === 'Bar row' ? 'Bar row' : 'Pull-up'; }
+  function lastText(it) {
+    var ds = Object.keys(store.sessions).filter(function (d) { return d < date; }).sort().reverse();
+    for (var i = 0; i < ds.length; i++) { var e = (store.sessions[ds[i]].exercises || []).filter(function (x) { return (x.key || F.keyOf(x.name)) === it.key && !x.testOnly; })[0];
+      if (e && (e.sets || []).some(function (z) { return z.kg || z.reps || z.sec; })) { var sets = e.sets.filter(function (z) { return !z.test; }); return 'Last time (' + dmy(ds[i]) + '): ' + sets.map(function (z) { return (z.kg !== '' && z.kg != null ? z.kg + ' kg x ' : '') + (z.reps || (z.sec ? z.sec + ' s' : '-')); }).join(', ') + '.'; } }
+    return 'Last time: nothing saved yet.';
+  }
+
+  var weekWord = 'Week ' + fill.week + (fill.type === 'test' ? ' (test week)' : fill.type === 'lighter' ? ' (lighter week)' : '');
+  var h = '<div class="top"><span class="small">' + esc(weekWord) + '</span><a href="index.html?home=1">Gym log home</a></div><h1>' + esc(NAMES[s.dow]) + ' ' + esc(dmy(date)) + '</h1><p class="sub">' + esc(s.day) + ': ' + esc(s.title) + '.</p>';
+  h += '<div id="msg" role="status" aria-live="polite">' + (importMsg ? '<p class="msg ' + importMsg.kind + '"' + (importMsg.kind === 'bad' ? ' role="alert"' : '') + '>' + esc(importMsg.text) + '</p>' : '') + '</div>';
+  if (fill.practice) h += '<p class="msg" id="practiceNote">Week 1 starts on Monday ' + esc(dmy(T.DEFAULT.weekOne)) + '. This day is a practice day: it shows week 1\'s targets.</p>';
+  var GAPS = { 'ride kilometres': 'Ride kilometres are left blank: the programme sets no distance for a ride. Type it in after the ride (or it comes from Strava once that is connected).', 'first-time reps': 'Reps for an exercise with nothing saved yet start at the bottom of the range: the programme gives no first-time reps.', 'cable notch': 'A cable step is one notch, but the programme does not say how big a notch is: type the new number yourself.' };
+  var gapLines = fill.gaps.map(function (g) { return GAPS[g]; }).filter(Boolean);
+  if (gapLines.length) h += '<div class="msg warn" id="gapNote"><b>Left for you:</b><br>' + gapLines.map(esc).join('<br>') + '</div>';
+  h += '<section class="card first"><h2>How did it go?</h2><div class="seg" id="kept"><button type="button" data-kept="full" aria-pressed="false">Full</button><button type="button" data-kept="swap" aria-pressed="false">Swap</button><button type="button" data-kept="minimum" aria-pressed="false">20 minutes</button></div>' +
+    '<p class="small">All three count as kept. Nothing changes the pre-filled numbers; press Done on each exercise as you finish it.' + (s.swap ? ' Swap, sore back: ' + esc(s.swap) + '.' : '') + (s.minimum ? ' 20-minute minimum: ' + esc(s.minimum.replace(/\.$/, '')) + '.' : '') + '</p></section>';
+
+  // ---- Monday's runs (13.6)
+  var rs = { shoes: [], secs: [], tight: '', swap: '', pain: '', done: false }, fw = null, run = fill.run;
+  if (run) {
+    var r = run, old = cur.runs || {}, hist = Object.keys(store.sessions).filter(function (d) { return d < date; }).map(function (d) { return store.sessions[d]; });
+    fw = T.footwearRule(hist, date, r);
+    for (var ri = 0; ri < r.runs; ri++) { var sh = (old.shoes || [])[ri]; rs.shoes.push(fw.locked || T.SHOES.indexOf(sh) < 0 ? 'shoes' : sh); rs.secs.push((old.secs || [])[ri] || ''); }
+    rs.tight = old.tight || ''; rs.swap = old.swap || ''; rs.pain = old.pain || ''; rs.done = !!old.done;
+    var SN = { 'shoes': 'Running shoes', 'barefoot shoes': 'Barefoot shoes', 'barefoot': 'Barefoot' };
+    h += '<section class="card run-card" id="runCard"><h2>Runs first, before the squat</h2><p>' + esc(r.runs + ' runs of ' + r.dist + ' at ' + r.effort + ', rest: ' + r.rest.toLowerCase()) + '.</p><p class="why">' + esc(r.why || '') + '</p>' +
+      (r.easy ? '<p class="small">Easy runs only this week, never sprints.</p>' : '') +
+      (r.buildup ? '<p class="small">Before the first run, 2 build-up runs of 60 m: the first at about 60%, the second at about 80%, in running shoes. They are not counted.</p>' : '') +
+      '<p class="small">Easy jog 3 minutes and the drills come before. Run only if your back is 0 to 2 and your legs are not sore, on dry flat ground; otherwise 10 minutes of easy bike instead.</p>';
+    for (var k = 0; k < r.runs; k++) {
+      h += '<div class="runrow" data-runrow="' + k + '"><label>Run ' + (k + 1) + ' of ' + r.runs + ': ' + esc(r.dist + ', ' + r.effort + ', rest ' + r.rest.toLowerCase()) + '</label><div class="seg" role="group" aria-label="Footwear for run ' + (k + 1) + '">' +
+        T.SHOES.map(function (x) { return '<button type="button" data-shoe="' + x + '" data-run="' + k + '"' + (fw.locked && x !== 'shoes' ? ' disabled' : '') + ' aria-pressed="false">' + SN[x] + '</button>'; }).join('') + '</div>' +
+        '<label for="rsec' + k + '">Seconds (optional)</label><input id="rsec' + k + '" data-rsec="' + k + '" inputmode="decimal" value="' + esc(rs.secs[k]) + '"></div>';
+    }
+    h += '<p class="small" id="footNote">' + (fw.locked ? esc(fw.why) + '.' : 'Barefoot or barefoot shoes only on these easy 60 m runs: at most ' + fw.cap + ' of the ' + r.runs + ' this time. Fully barefoot only on short, even grass or a clean, smooth track, checked for glass and stones; barefoot shoes may be used on the street.') + '</p>' +
+      '<div id="footPain" hidden><label>Foot, calf or Achilles pain after the barefoot runs (and again the day after)?</label><div class="seg two" role="group" aria-label="Foot, calf or Achilles pain"><button type="button" data-fpain="yes" aria-pressed="false">Yes</button><button type="button" data-fpain="no" aria-pressed="false">No</button></div>' +
+      '<p class="small">If you do not answer, it counts as yes. After yes, the next Monday is in running shoes, and it stays that way until a full week with no pain.</p></div>' +
+      '<label>Tightness in the back of the thighs or calves after the runs?</label><div class="seg two" role="group" aria-label="Tightness"><button type="button" data-tight="no" aria-pressed="false">No</button><button type="button" data-tight="yes" aria-pressed="false">Yes</button></div>' +
+      '<p class="small">If you do not answer, it counts as yes and the same step comes back next Monday.</p>' +
+      '<label>Swapped the runs for the bike?</label><div class="seg" role="group" aria-label="Runs swapped for the bike"><button type="button" data-rswap="" aria-pressed="false">No, I ran</button><button type="button" data-rswap="back" aria-pressed="false">Back</button><button type="button" data-rswap="soreness" aria-pressed="false">Soreness</button><button type="button" data-rswap="ground" aria-pressed="false">Ground</button><button type="button" data-rswap="other" aria-pressed="false">Other</button></div>' +
+      '<p class="small" id="swapNote" hidden>Easy bike, 10 minutes at 125 to 145 beats a minute, in place of the runs. Never move the runs to another day.</p>' +
+      (r.note ? '<p class="small" id="runNote">' + esc(r.note) + '</p>' : '') + (r.footNote ? '<p class="small" id="footVerNote">' + esc(r.footNote) + '</p>' : '') +
+      '<button type="button" class="donebtn" id="runDone" aria-pressed="' + rs.done + '">Done as filled</button></section>';
+  }
+
+  // ---- the lifts and the rides, in the programme's order (the rides keep the place the programme gives them)
+  var cardIndex = 0, cards = [];
+  function lift(it) {
+    var idx = cardIndex++, saved = exMap[it.key + (it.testOnly ? ':t' : '')], sets = it.sets, unit = it.unit === 'seconds' ? 's' : '';
+    var hasKg = !(it.type === 'bw' || it.type === 'bridge'), isPull = it.key === 'pullup';
+    var title = isPull ? (it.testOnly ? '<span data-pullname>' + esc(pullName()) + '</span> test' : '<span data-pullname>' + esc(pullName()) + '</span> (or <span data-pullalt>' + esc(pullName() === 'Pull-up' ? 'bar row' : 'pull-up') + '</span>)') : esc(it.name);
+    var c = '<section class="card lift-card' + (saved ? ' done' : '') + '" data-lift="' + idx + '" data-key="' + esc(it.key) + '"' + (it.testOnly ? ' data-testonly="1"' : '') + (it.backoff ? ' data-backoff="1"' : '') + '><h2>' + (cards.length + 1) + '. ' + title + '</h2>';
+    c += '<p class="small">' + (it.testOnly ? 'One test set' : it.sets.length + ' sets of ' + esc(it.range[0] + ' to ' + it.range[1]) + (unit ? ' seconds' : ' reps') + (it.perSide ? ' per side' : '') + (it.left != null ? ', stop with ' + it.left + ' reps left' : '')) + '.' + (it.implement === 'bar' ? ' On the bar in the rack.' : it.implement === 'bell' ? ' With a kettlebell.' : '') + '</p>';
+    if (!it.testOnly) c += '<p class="last">' + esc(lastText(it)) + '</p>';
+    c += '<p class="why">' + esc(it.why || '') + '</p>' + it.notes.map(function (n) { return '<p class="small">' + esc(n) + '</p>'; }).join('');
+    if (isPull) c += '<div class="seg two" role="group" aria-label="Pull-up or bar row"><button type="button" data-pull="Pull-up" aria-pressed="' + (pullName() === 'Pull-up') + '">Pull-up</button><button type="button" data-pull="Bar row" aria-pressed="' + (pullName() === 'Bar row') + '">Bar row</button></div><p class="small">You choose once and it stays. Bar row if there is no pull-up bar.</p>';
+    var sv = saved ? (saved.sets || []) : null;
+    sets.forEach(function (z, j) {
+      var sj = sv ? sv[j] || {} : z, kgv = sv ? sj.kg : z.kg, rv = sv ? (unit ? sj.sec : sj.reps) : (unit ? z.sec : z.reps);
+      c += '<div class="setrow" data-set="' + j + '"><span class="lab">' + (z.test ? 'Test set' : 'Set ' + (j + 1)) + '</span>' +
+        (hasKg ? '<div><input aria-label="' + esc(it.name) + ' set ' + (j + 1) + ' weight in kg" data-k="kg" data-fill="' + esc(z.kg) + '" inputmode="decimal" value="' + esc(kgv == null ? '' : kgv) + '"><span class="u">kg' + (it.bw ? '' : '') + '</span></div>' : '<div><span class="u">body weight</span></div>') +
+        '<div><input aria-label="' + esc(it.name) + ' set ' + (j + 1) + (unit ? ' seconds' : ' reps') + '" data-k="' + (unit ? 'sec' : 'reps') + '" data-fill="' + esc(unit ? z.sec : z.reps) + '" inputmode="numeric" value="' + esc(rv == null ? '' : rv) + '"><span class="u">' + (unit ? 'seconds' : 'reps') + (it.perSide ? ' per side' : '') + '</span></div></div>';
+    });
+    if (it.left != null && !it.testOnly) c += '<div class="setrow"><span class="lab">Reps left</span><div><input aria-label="' + esc(it.name) + ' reps left, fewest of any set" data-k="left" data-fill="' + esc(it.left) + '" inputmode="numeric" value="' + esc(sv && sv[0] && sv[0].left != null ? sv[0].left : it.left) + '"><span class="u">fewest, any set</span></div><div></div></div>';
+    c += '<button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done as filled') + '</button></section>';
+    cards.push({ idx: idx, it: it, kind: 'lift' });
+    return c;
+  }
+  function ride(cd) {
+    var idx = cardIndex++, saved = (cur.cardio || []).filter(function (z) { return z.kind === cd.kind || (cd.test && z.test); })[0], e = cd.efforts;
+    var vm = saved ? saved.min : cd.min, vk = saved ? saved.km : cd.km, vlo = saved && saved.hrLo != null ? saved.hrLo : cd.hr[0], vhi = saved && saved.hrHi != null ? saved.hrHi : cd.hr[1];
+    var c = '<section class="card lift-card' + (saved ? ' done' : '') + '" data-lift="' + idx + '" data-cardio="1" data-kind="' + esc(cd.kind) + '"><h2>' + (cards.length + 1) + '. ' + esc(cd.name) + '</h2><p class="small">' + esc(cd.text) + '</p><p class="why">' + esc(cd.note) + '</p>';
+    c += '<div class="row3"><div><label for="cm' + idx + '">Minutes</label><input id="cm' + idx + '" data-k="min" data-fill="' + esc(cd.min) + '" inputmode="numeric" value="' + esc(vm == null ? '' : vm) + '"></div>' +
+      '<div><label for="ck' + idx + '">Kilometres</label><input id="ck' + idx + '" data-k="km" data-fill="" inputmode="decimal" value="' + esc(vk == null ? '' : vk) + '"></div>' +
+      '<div><label for="ch' + idx + '">Average heart rate</label><input id="ch' + idx + '" data-k="hr" data-fill="" inputmode="numeric" value="' + esc(saved && saved.hr != null ? saved.hr : '') + '"></div></div>';
+    c += '<div class="row3"><div><label for="cl' + idx + '">Heart rate from</label><input id="cl' + idx + '" data-k="hrLo" data-fill="' + esc(cd.hr[0]) + '" inputmode="numeric" value="' + esc(vlo) + '"></div><div><label for="cu' + idx + '">to</label><input id="cu' + idx + '" data-k="hrHi" data-fill="' + esc(cd.hr[1]) + '" inputmode="numeric" value="' + esc(vhi) + '"></div><div></div></div>';
+    if (e) {
+      var se = saved && saved.efforts ? saved.efforts : e;
+      c += '<p class="small">Hard efforts: heart rate ' + esc(cd.hard[0] + ' to ' + cd.hard[1]) + ', never above ' + cd.hrMax + '. Easy between: 125 to 145.</p><div class="row3"><div><label for="en' + idx + '">Hard efforts</label><input id="en' + idx + '" data-k="en" data-fill="' + e.n + '" inputmode="numeric" value="' + esc(se.n) + '"></div><div><label for="el' + idx + '">Minutes each</label><input id="el' + idx + '" data-k="el" data-fill="' + e.len + '" inputmode="numeric" value="' + esc(se.len) + '"></div><div><label for="ee' + idx + '">Easy minutes between</label><input id="ee' + idx + '" data-k="ee" data-fill="' + e.easy + '" inputmode="numeric" value="' + esc(se.easy) + '"></div></div>';
+    }
+    if (cd.test) c += '<p class="small">Write the distance and the average heart rate of the 20 minutes above (km and average heart rate).</p>';
+    c += '<p class="small">A ride kept in Strava shows on the Gym page by itself once it is connected; write it here only if it is not.</p><button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done as filled') + '</button></section>';
+    cards.push({ idx: idx, cd: cd, kind: 'ride' });
+    return c;
+  }
+  // programme order: lifts in order, each ride where s.lifts put it (the first cardio item is the lead on Wednesday and Friday, the finisher last on Thursday)
+  var seqLifts = fill.items.slice(), seqRides = fill.cardio.slice();
+  var tOnly = seqLifts.filter(function (z) { return z.testOnly; })[0];
+  if (tOnly) h += lift(tOnly);   // Thursday of a test week: the pull-up test set comes first, before the Romanian deadlift (13.3)
+  s.lifts.forEach(function (x) {
+    if (x.cardio) { var cd = seqRides.shift(); if (cd) h += ride(cd); return; }
+    var it; for (var i = 0; i < seqLifts.length; i++) { if (seqLifts[i].name === x.name && !seqLifts[i].testOnly && !seqLifts[i].used) { it = seqLifts[i]; it.used = true; break; } }
+    if (it) h += lift(it);
+  });
+  h += '<section class="card"><h2>Back pain after, 0 to 10</h2><div class="nums" id="pain">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-pain="' + n + '" aria-pressed="false">' + n + '</button>'; }).join('') + '</div></section>';
+  h += '<div class="actions"><button type="button" class="main" id="save">Save</button><button type="button" id="send">Send to PC</button></div><p class="small" style="margin-top:8px" id="sentLine"></p><p class="small">Saved on this phone only. Send to PC makes a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page reads.</p>';
+  app.innerHTML = h;
+
+  var kept = cur.kept || 'full', pain = cur.painAfter;
+  var doneSet = {}; (cur.exercises || []).forEach(function (e) { cards.forEach(function (cc) { if (cc.kind === 'lift' && cc.it.key === (e.key || F.keyOf(e.name)) && !!cc.it.testOnly === !!e.testOnly) doneSet[cc.idx] = true; }); });
+  (cur.cardio || []).forEach(function (z) { cards.forEach(function (cc) { if (cc.kind === 'ride' && (cc.cd.kind === z.kind || (cc.cd.test && z.test))) doneSet[cc.idx] = true; }); });
+  function cardEl(i) { return app.querySelector('[data-lift="' + i + '"]'); }
+  function changed(card) { return Array.prototype.some.call(card.querySelectorAll('input[data-fill]'), function (el) { var f = String(el.getAttribute('data-fill')); return f !== '' && String(el.value).trim() !== f; }); }
+  function sentLine() {
+    var el = document.getElementById('sentLine'), un = Object.keys(store.sessions).filter(function (d) { return !store.sent[d] && ((store.sessions[d].exercises || []).length || (store.sessions[d].cardio || []).length || store.sessions[d].runs); });
+    el.textContent = un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '.' : 'Everything saved has been sent to the PC.';
+  }
+  function mark() {
+    Array.prototype.forEach.call(app.querySelectorAll('[data-kept]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-kept') === kept)); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-pain]'), function (b) { b.setAttribute('aria-pressed', String(pain != null && +b.getAttribute('data-pain') === pain)); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-shoe]'), function (b) { b.setAttribute('aria-pressed', String(rs.shoes[+b.getAttribute('data-run')] === b.getAttribute('data-shoe'))); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-fpain]'), function (b) { b.setAttribute('aria-pressed', String(rs.pain === b.getAttribute('data-fpain'))); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-tight]'), function (b) { b.setAttribute('aria-pressed', String(rs.tight === b.getAttribute('data-tight'))); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-rswap]'), function (b) { b.setAttribute('aria-pressed', String(rs.swap === b.getAttribute('data-rswap'))); });
+    var fp = document.getElementById('footPain'); if (fp) fp.hidden = !rs.shoes.some(function (x) { return x !== 'shoes'; }) || !!rs.swap;
+    var sn = document.getElementById('swapNote'); if (sn) sn.hidden = !rs.swap;
+    var rd = document.getElementById('runDone'); if (rd) { rd.setAttribute('aria-pressed', String(rs.done)); rd.textContent = rs.done ? 'Done' : 'Done as filled'; var rc = document.getElementById('runCard'); rc.classList.toggle('done', rs.done); }
+    cards.forEach(function (cc) { var el = cardEl(cc.idx), on = !!doneSet[cc.idx], b = el.querySelector('[data-done]'); el.classList.toggle('done', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? (changed(el) ? 'Done, with your changes' : 'Done') : (changed(el) ? 'Done with my changes' : 'Done as filled'); });
+    sentLine();
+  }
+  mark();
+  function say(t, kind) { document.getElementById('msg').innerHTML = '<p class="msg ' + (kind || '') + '"' + (kind === 'bad' ? ' role="alert"' : '') + '>' + esc(t) + '</p>'; }
+  function num(v) { v = String(v == null ? '' : v).replace(',', '.').trim(); return v === '' ? '' : (isFinite(+v) ? +v : NaN); }
+  app.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-kept')) { kept = b.getAttribute('data-kept'); mark(); autosave(); }
+    else if (b.hasAttribute('data-pain')) { pain = +b.getAttribute('data-pain'); mark(); autosave(); }
+    else if (b.hasAttribute('data-pull')) { store.pull = b.getAttribute('data-pull'); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} Array.prototype.forEach.call(app.querySelectorAll('[data-pull]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-pull') === store.pull)); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullname]'), function (x) { x.textContent = pullName(); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullalt]'), function (x) { x.textContent = pullName() === 'Pull-up' ? 'bar row' : 'pull-up'; }); }
+    else if (b.hasAttribute('data-shoe')) {
+      var ix = +b.getAttribute('data-run'), want = b.getAttribute('data-shoe');
+      if (want !== 'shoes' && fw) {
+        if (fw.locked) { say(fw.why + '.', 'bad'); return; }
+        var others = rs.shoes.filter(function (x, j) { return j !== ix && x !== 'shoes'; }).length;
+        if (rs.shoes[ix] === 'shoes' && others + 1 > fw.cap) { say('Not more than ' + fw.cap + ' of the ' + rs.shoes.length + ' runs barefoot this time (' + (fw.level === 1 ? 'the first barefoot Mondays start with 2 runs' : fw.level === 2 ? 'half the runs' : 'all the runs') + '). Change one back to running shoes first.', 'bad'); return; }
+      }
+      rs.shoes[ix] = want; mark(); if (rs.done) autosave();
+    }
+    else if (b.hasAttribute('data-fpain')) { rs.pain = b.getAttribute('data-fpain'); mark(); if (rs.done) autosave(); }
+    else if (b.hasAttribute('data-tight')) { rs.tight = b.getAttribute('data-tight'); mark(); if (rs.done) autosave(); }
+    else if (b.hasAttribute('data-rswap')) { rs.swap = b.getAttribute('data-rswap'); if (rs.swap) rs.done = false; mark(); }
+    else if (b.id === 'runDone') { if (rs.swap) { say('You swapped the runs for the bike, so there is nothing to confirm here.', 'bad'); return; } rs.done = !rs.done; mark(); if (rs.done) { var r0 = save(false); if (r0) say('Runs saved on this phone.' + (rs.tight ? '' : ' Tightness is not answered: it counts as yes.'), rs.tight ? 'ok' : 'warn'); } }
+    else if (b.hasAttribute('data-done')) {
+      var i = +b.getAttribute('data-done'); doneSet[i] = !doneSet[i]; mark();
+      if (doneSet[i]) { var r1 = save(false); if (r1) say('Saved on this phone: ' + (cardEl(i).querySelector('h2').textContent.replace(/^\d+\.\s*/, '')) + '.', 'ok'); else doneSet[i] = false, mark(); } else autosave();
+    }
+    else if (b.id === 'save') save(true);
+    else if (b.id === 'send') send();
+  });
+  // a test weight typed on Monday sets the two back-off sets at 80% (13.3), unless he has typed those himself
+  app.addEventListener('input', function (ev) {
+    var el = ev.target; if (!el || el.tagName !== 'INPUT') return;
+    var card = el.closest('.lift-card'); if (!card) return;
+    var row = el.closest('.setrow');
+    if (card.hasAttribute('data-backoff') && el.getAttribute('data-k') === 'kg' && row && row.getAttribute('data-set') === '0') {
+      var v = num(el.value); if (v !== '' && v === v) { var b80 = Math.max(20, Math.floor(v * 0.8 / 5 + 1e-9) * 5); Array.prototype.forEach.call(card.querySelectorAll('.setrow'), function (rw) { if (rw.getAttribute('data-set') === '0') return; var kg = rw.querySelector('[data-k=kg]'); if (kg && !kg.hasAttribute('data-typed')) kg.value = b80; }); }
+    } else if (el.getAttribute('data-k') === 'kg' && row) {   // a weight typed on a set carries to the later sets he has not typed himself
+      var jj = +row.getAttribute('data-set'); if (jj > 0) el.setAttribute('data-typed', '1');
+      Array.prototype.forEach.call(card.querySelectorAll('.setrow[data-set]'), function (rw) { if (+rw.getAttribute('data-set') <= jj) return; var kg2 = rw.querySelector('[data-k=kg]'); if (kg2 && !kg2.hasAttribute('data-typed')) kg2.value = el.value; });
+    }
+    mark(); var i = +card.getAttribute('data-lift'); if (doneSet[i]) autosave();
+  });
+  var timer = 0;
+  function autosave() { clearTimeout(timer); timer = setTimeout(function () { var r = collect(); if (!r.bad && r.rec.kept) persist(r.rec, false); }, 400); }
+
+  function collect() {
+    var rec = { id: 'session-' + date, date: date, day: s.day + ': ' + s.title, week: fill.week, practice: fill.practice, kept: kept, source: 'Phone', exercises: [], cardio: [], painAfter: pain, tests: {} }, bad = '';
+    if (run && fw) {
+      var secs = [], nb = 0; Array.prototype.forEach.call(app.querySelectorAll('[data-rsec]'), function (e) { var v = num(e.value); if (v !== v) bad = 'A time for a run is not a number.'; secs[+e.getAttribute('data-rsec')] = v; });
+      rs.shoes.forEach(function (x) { if (x !== 'shoes') nb++; });
+      if (!rs.swap && (fw.locked ? nb : nb > fw.cap)) bad = fw.locked ? fw.why + '.' : 'More runs are barefoot than the ' + fw.cap + ' allowed this time.';
+      rec.runs = { step: run.step, runs: run.runs, dist: run.dist, effort: run.effort, rest: run.rest, shoes: rs.swap ? [] : rs.shoes.slice(), secs: secs, tight: rs.tight, swap: rs.swap, pain: nb && !rs.swap ? rs.pain : '', level: nb && !rs.swap ? fw.level : 0, done: !!rs.done && !rs.swap };
+    }
+    cards.forEach(function (cc) {
+      var card = cardEl(cc.idx); if (!doneSet[cc.idx]) return;
+      var get = function (k) { var el = card.querySelector('[data-k=' + k + ']'); return el ? num(el.value) : ''; };
+      if (cc.kind === 'ride') {
+        var cd = cc.cd, c = { type: 'Cycling', kind: cd.kind, min: get('min'), km: get('km'), hr: get('hr'), hrLo: get('hrLo'), hrHi: get('hrHi') };
+        ['min', 'km', 'hr', 'hrLo', 'hrHi'].forEach(function (k) { if (c[k] !== c[k]) bad = 'A number for ' + cd.name + ' is not a number.'; });
+        if (cd.efforts) { c.efforts = { n: get('en'), len: get('el'), easy: get('ee') }; }
+        if (cd.test) { c.test = true; if (c.km !== '') rec.tests['20-minute ride: distance (km)'] = c.km; if (c.hr !== '') rec.tests['20-minute ride: average heart rate (bpm)'] = c.hr; }
+        c.min = c.min === '' ? null : c.min; c.km = c.km === '' ? null : c.km; c.hr = c.hr === '' ? null : c.hr; c.filled = !changed(card);
+        rec.cardio.push(c); return;
+      }
+      var it = cc.it, sets = [], rows = card.querySelectorAll('.setrow[data-set]'), left = get('left'), unit = it.unit === 'seconds' ? 'sec' : 'reps';
+      Array.prototype.forEach.call(rows, function (rw) {
+        var j = +rw.getAttribute('data-set'), kgEl = rw.querySelector('[data-k=kg]'), vEl = rw.querySelector('[data-k=' + unit + ']'), kg = kgEl ? num(kgEl.value) : '', v = vEl ? num(vEl.value) : '';
+        if (kg !== kg) bad = it.name + ': the weight is not a number.'; if (v !== v) bad = it.name + ': a number is not a number.';
+        var z = { kg: kg, test: it.sets[j] && it.sets[j].test ? true : undefined }; z[unit] = v; if (left !== '' && left === left && !z.test && it.left != null) z.left = left; if (z.test === undefined) delete z.test; sets.push(z);
+      });
+      var nm = it.key === 'pullup' ? pullName() : it.name;
+      rec.exercises.push({ name: nm, key: it.key, sets: sets, implement: it.implement || undefined, testOnly: it.testOnly || undefined, filled: !changed(card) });
+      if (it.testKey) { var ts = sets.filter(function (z) { return z.test; })[0]; if (ts) { var tv = it.testKey === 'pullup' ? ts.reps : ts.kg; if (tv !== '' && tv != null) rec.tests[it.testKey === 'squat' ? 'Squat 5-rep best (kg)' : it.testKey === 'bench' ? 'Bench press 5-rep best (kg)' : 'Strict pull-ups (reps), or bar rows if you have no bar'] = tv; } }
+    });
+    return { rec: rec, bad: bad };
+  }
+  function persist(rec, show) {
+    store.sessions[date] = rec; delete store.sent[date];
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { say('This phone could not keep it (its storage is full or blocked). Nothing was saved.', 'bad'); return null; }
+    if (show) say('Saved on this phone: ' + ({ full: 'full session', swap: 'swap session', minimum: '20-minute session' })[rec.kept] + ' for ' + dmy(date) + ', ' + rec.exercises.length + ' exercises' + (rec.cardio.length ? ', ' + rec.cardio.length + ' ride' : '') + '. It counts as kept.', 'ok');
+    sentLine(); return rec;
+  }
+  function save(show) {
+    var r = collect(); if (r.bad) { say(r.bad + ' Nothing was saved.', 'bad'); return null; }
+    if (!r.rec.exercises.length && !r.rec.cardio.length && !(r.rec.runs && r.rec.runs.done)) { say('Nothing is done yet, so there is nothing to save. Press "Done as filled" on an exercise first.', 'bad'); return null; }
+    if (!r.rec.kept) { say('Say how it went first: Full, Swap or 20 minutes. All three count as kept.', 'bad'); return null; }
+    return persist(r.rec, show);
+  }
+  function send() {
+    var cc0 = collect(); if (cc0.bad) { say(cc0.bad + ' Nothing was sent.', 'bad'); return; }
+    if (cc0.rec.exercises.length || cc0.rec.cardio.length || (cc0.rec.runs && cc0.rec.runs.done)) { if (!save(false)) return; }
+    var ds = Object.keys(store.sessions).sort(), all = ds.map(function (d) { return store.sessions[d]; }).filter(function (x) { return (x.exercises || []).length || (x.cardio || []).length || x.runs; });
+    if (!all.length) { say('Nothing is saved yet, so there is nothing to send. Press Done on an exercise first.', 'bad'); return; }
+    var blob = new Blob([JSON.stringify({ app: 'gym-log', version: 2, made: new Date().toISOString(), sessions: all }, null, 1)], { type: 'application/json' }), name = 'training-' + date + '.json';
+    function markSent() { all.forEach(function (x) { store.sent[x.date] = new Date().toISOString(); }); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} sentLine(); }
+    var file; try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).then(function () { markSent(); say('Sent. Save it in OneDrive > Life > Health > Gym > Phone log.', 'ok'); }, function (e) { if (e && e.name !== 'AbortError') say('The file was not sent: ' + (e.message || e) + '. Your numbers are saved on this phone.', 'bad'); }); return; }
+    try { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); markSent(); say('The file ' + name + ' was downloaded. Put it in OneDrive > Life > Health > Gym > Phone log.', 'ok'); }
+    catch (e) { say('The file could not be made: ' + (e.message || e) + '. Your numbers are saved on this phone.', 'bad'); }
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  window.GYM_SESSION = { fill: fill, collect: collect, save: save };   // for testing
+})();
+</script>
+</body>
+</html>

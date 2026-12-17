@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Front page (18/12/2026): opens today's session of the new programme; History lists every workout, old and new. No motion: No React Bits, a phone log. -->
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
@@ -32,6 +33,7 @@ p { margin: 6px 0; }
 .small { font-size: 14px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .days { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+a.btn { display: block; text-decoration: none; text-align: center; margin: 8px 0; }
 .btn { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 12px 14px; min-height: 48px; }
 .btn.primary { background: var(--purple); color: var(--cream); border-color: var(--purple); }
 .btn.next { border: 2px solid var(--gold); }
@@ -65,7 +67,7 @@ input.f, select.f, textarea.f { width: 100%; font: inherit; padding: 11px; borde
 </head>
 <body>
 <header><h1>Gym log</h1><span class="sp"></span>
-<nav><button data-v="today" aria-current="page">Today</button><button data-v="history">History</button><button data-v="settings">Settings</button></nav></header>
+<nav><button data-v="today" aria-current="page">Today</button><button data-v="history">History</button></nav></header>
 <main id="main"></main>
 <script src="app.js"></script>
 </body>
