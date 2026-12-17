@@ -2,7 +2,7 @@
    One copy, used by the session page (in the browser) and by the tests (in Node). No judgement: where the programme does not give a number, the field is
    left blank and says so on the page (the "gaps" list), or a plain rule from section 13 is followed and named in the "why" line of the card.
    fill.build(T, P, history, date, opts) -> { s, week, type, practice, left, items, cardio, run, gaps }
-     T = window.Training (gym-plan.js), P = window.GYM_PLAN, history = saved sessions (any order), date = 'YYYY-MM-DD', opts = { week, pull: 'Pull-up' | 'Bar row' }.
+     T = window.Training (gym-plan.js), P = window.GYM_PLAN, history = saved sessions (any order), date = 'YYYY-MM-DD', opts = { week, pull: 'Pull-up' | 'Bar row', dbStep: kg per dumbbell, default 5 }.
    A saved set is { kg, reps | sec, left, test }. A saved exercise is { name, key, sets, implement }. A saved session has date, kept ('full' | 'swap' | 'minimum'), week, exercises, cardio, runs. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(); else root.Fill = factory();
@@ -12,9 +12,10 @@
     [/^Side plank/i, 'sideplank'], [/glute bridge/i, 'bridge'], [/^Romanian/i, 'rdl'], [/^Incline/i, 'incline'], [/^Cable lat pulldown \(block\)/i, 'pulldownblock'], [/^Cable lat pulldown/i, 'pulldown'],
     [/^Rear-foot/i, 'split'], [/^Goblet split/i, 'goblet'], [/carry/i, 'carry']];
   var SPEC = {
-    squat: { type: 'bar', step: 5 }, bench: { type: 'bar', step: 5, small: 50 }, incline: { type: 'bar', step: 5, small: 50 }, rdl: { type: 'bar', step: 5, first: 60 }, hipthrust: { type: 'bar', step: 5 },
-    benchblock: { type: 'follow', from: 'bench', day: 1 }, pulldownblock: { type: 'follow', from: 'pulldown', day: 4 }, pulldown: { type: 'cable' },
-    pullup: { type: 'pull' }, split: { type: 'bell', first: 8 }, goblet: { type: 'bell', first: 8 }, carry: { type: 'carry', first: 20 },
+    // starting numbers (13.5, first time an exercise appears) come from his practice session of 17/12/2026: first = kg, startReps = reps per set
+    squat: { type: 'bar', step: 5 }, bench: { type: 'bar', step: 5, small: 50 }, incline: { type: 'db', step: 5, first: 25, startReps: 6 }, rdl: { type: 'bar', step: 5, first: 60, startReps: 10 }, hipthrust: { type: 'bar', step: 5 },
+    benchblock: { type: 'follow', from: 'bench', day: 1 }, pulldownblock: { type: 'follow', from: 'pulldown', day: 4 }, pulldown: { type: 'cable', first: 30, startReps: 10 },
+    pullup: { type: 'pull' }, split: { type: 'ball', first: 12, startReps: 10 }, goblet: { type: 'ball', first: 12, startReps: 8 }, carry: { type: 'carry', first: 20 },
     deadbug: { type: 'bw' }, sideplank: { type: 'bw', sec: true }, bridge: { type: 'bridge' }
   };
   function keyOf(name) { name = String(name || ''); for (var i = 0; i < KEYS.length; i++) if (KEYS[i][0].test(name)) return KEYS[i][1]; return ''; }
@@ -22,11 +23,13 @@
   function floor5(x) { return Math.floor(x / 5 + 1e-9) * 5; }
   function num(v) { v = parseFloat(v); return isFinite(v) ? v : null; }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function dmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
   function isoDiff(a, b) { return Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5); }
 
   function build(T, P, history, date, opts) {
     opts = opts || {};
     var pl = P.plan, gaps = [], hist = (history || []).filter(function (h) { return h && h.date && h.date < date; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var DB = +opts.dbStep > 0 ? +opts.dbStep : 5;   // the dumbbell step, kg per dumbbell: 5 (one 2.5 kg plate on each end) unless he changes it
     var wk = +opts.week || 0, practice = wk < 1;
     var doc = { weekOne: T.addDays(T.mondayOf(date), -7 * ((practice ? 1 : wk) - 1)) };   // before week one a day is shown with week one's targets (practice)
     var s = T.sessionOf(doc, P, date); if (!s) return null;
@@ -39,8 +42,8 @@
     function logged(key, any) {
       var out = [];
       hist.forEach(function (h) { var e = exOf(h, key); if (!e) return; if (!any && (h.kept && h.kept !== 'full')) return; if (!any && typeOfWeek(h.week) === 'lighter') return;
-        var wt = SPEC[key] && /^(bar|cable|bell)$/.test(SPEC[key].type), sets = (e.sets || []).filter(function (z) { return !z.test && (wt ? num(z.kg) != null : (num(z.kg) != null || num(z.reps) != null || num(z.sec) != null)); });
-        if (sets.length) out.push({ date: h.date, week: h.week, e: e, sets: sets, implement: e.implement || '' }); });
+        var wt = SPEC[key] && /^(bar|db|cable|ball)$/.test(SPEC[key].type), sets = (e.sets || []).filter(function (z) { return !z.test && (wt ? num(z.kg) != null : (num(z.kg) != null || num(z.reps) != null || num(z.sec) != null)); });
+        if (sets.length) out.push({ date: h.date, week: h.week, e: e, sets: sets, implement: e.implement || '', practice: h.practice === true || h.week === 0 }); });
       return out;
     }
     function lastTest(key) { var v = null; hist.forEach(function (h) { var e = exOf(h, key); if (e) (e.sets || []).forEach(function (z) { if (z.test && num(z.kg) != null) v = { kg: num(z.kg), date: h.date }; }); }); return v; }
@@ -70,6 +73,7 @@
       var name = key === 'pullup' ? (opts.pull === 'Bar row' ? 'Bar row' : 'Pull-up') + ' (or ' + (opts.pull === 'Bar row' ? 'pull-up' : 'bar row') + ')' : x.name;
       var it = { key: key, name: x.name, show: name, type: sp.type, unit: f === 'sec' ? 'seconds' : 'reps', perSide: perSide, range: r, left: sp.type === 'bw' || sp.type === 'carry' ? null : left, implement: '', sets: [], notes: [], why: '', bw: false, week: week };
       var hasKg = !(sp.type === 'bw' || sp.type === 'bridge');
+      it.how = ({ incline: 'Adjustable dumbbells: the weight is per dumbbell, handle included. Load both ends the same.', split: 'Back foot on the bench, held at the chest.', goblet: 'Held at the chest.', rdl: 'On the bar in the rack.', squat: 'On the bar in the rack.', bench: 'On the bar in the rack.' })[key] || '';
       function setAll(kg, reps, extra) { it.sets = []; for (var j = 0; j < n; j++) it.sets.push({ kg: kg == null ? '' : kg, reps: f === 'reps' ? (Array.isArray(reps) ? reps[j] : reps) : '', sec: f === 'sec' ? (Array.isArray(reps) ? reps[j] : reps) : '' }); }
       var all = logged(key), last = all[all.length - 1] || null, prev = all[all.length - 2] || null, w;
 
@@ -89,18 +93,22 @@
         return fin(it, key, sp);
       }
       if (!last) {   // first time the exercise appears (13.5)
-        var first = sp.first != null ? sp.first : '';
-        if (sp.type === 'bell') it.implement = 'bell';
+        var first = sp.first != null ? sp.first : '', r0 = sp.startReps != null ? sp.startReps : lo;
+        if (sp.type === 'ball') it.implement = 'ball'; if (sp.type === 'db') it.implement = 'db';
         if (key === 'squat' && ty !== 'test') { it.notes.push('No weight yet: if the test is skipped, 45 kg is the suggestion.'); }
-        setAll(first === '' ? '' : first, f === 'sec' ? lo : lo);
+        setAll(first === '' ? '' : first, r0);
         if (hasKg && first === '' && key !== 'squat') it.notes.push('First time: you enter the weight (the empty 20 kg bar if unsure).');
-        it.why = first !== '' ? 'First time: the programme starts at ' + first + ' kg.' : (hasKg ? 'First time: the programme leaves the weight for you to enter.' : 'Body weight.');
+        it.why = first !== '' ? 'First time: the programme starts at ' + first + ' kg' + (sp.startReps != null ? ', ' + sp.startReps + ' reps' + (perSide ? ' per leg' : '') : '') + ' (your session of 17/12/2026).' : (hasKg ? 'First time: the programme leaves the weight for you to enter.' : 'Body weight.');
         if (sp.type === 'bw' || sp.type === 'bridge') it.bw = true;
-        if (hasKg) gaps.push('first-time reps');
+        if (hasKg && sp.startReps == null) gaps.push('first-time reps');
         return fin(it, key, sp);
       }
-      // later times
-      w = lastKg(last); var impl = last.implement || (sp.type === 'bell' ? 'bell' : ''), plan = null, lowL = minLeft(last), topAll = atTop(last, hi, f), cw = last.week;
+      // his practice session (before week 1): the starting point exactly as he did it; it never feeds the step rules (13.5: he did not log reps left)
+      if (last.practice) {
+        w = lastKg(last); setAll(w, repsFrom(last, n, lo, hi, false, f)); it.implement = last.implement || (sp.type === 'ball' ? 'ball' : sp.type === 'db' ? 'db' : '');
+        it.why = 'Your numbers of ' + dmy(last.date) + ' are the starting point' + (w != null ? ' (' + w + ' kg)' : '') + '. No step yet: reps left were not logged.'; return fin(it, key, sp);
+      }
+      w = lastKg(last); var impl = last.implement || '', plan = null, lowL = minLeft(last), topAll = atTop(last, hi, f), cw = last.week;
       var swapAfter = afterSwap(last);
       if (swapAfter) { setAll(w, repsFrom(last, n, lo, hi, false, f)); it.implement = impl; it.why = (swapAfter.kept === 'minimum' ? 'After a 20-minute session' : 'After a swap session') + ': the same weight and reps as before, no step.'; return fin(it, key, sp); }
       var tgtL = leftOfWeek(cw), tgtNext = left;
@@ -115,18 +123,31 @@
         }
         if (plan) { setAll(plan.kg, plan.reps); it.why = plan.why; if (sp.type === 'cable' && plan.kg === w && !drop) { it.notes.push('Add one notch: the programme gives no size for a notch.'); gaps.push('cable notch'); } if (sp.type === 'cable' && drop) { it.notes.push('Take off one notch: the programme gives no size for a notch.'); gaps.push('cable notch'); } }
         else { setAll(w, repsFrom(last, n, lo, hi, true, f)); it.why = 'Same weight' + (w != null ? ' (' + w + ' kg)' : '') + ', one more rep than last time (not above ' + hi + (lowL == null ? '; reps left were not logged' : '') + ').'; }
-      } else if (sp.type === 'bell') {
-        if (topAll && lowL != null && lowL >= tgtL) {
-          if (impl === 'bar') { setAll(w + 5, lo); it.implement = 'bar'; it.why = 'Every set reached ' + hi + ': +5 kg on the bar, bottom reps.'; }
-          else if (w < 20) { setAll(20, lo); it.implement = 'bell'; it.why = 'Every set reached ' + hi + ': the 20 kg bell, bottom reps.'; }
-          else { setAll(20, lo); it.implement = 'bar'; it.why = 'Every set reached ' + hi + ' on the 20 kg bell: the bar (20 kg, in the rack), bottom reps.'; }
-        } else { setAll(w, repsFrom(last, n, lo, hi, true, f)); it.implement = impl; it.why = 'Same weight (' + w + ' kg), one more rep than last time (not above ' + hi + (lowL == null ? '; reps left were not logged' : '') + ').'; }
+      } else if (sp.type === 'db') {   // dumbbell lifts (13.5): the step is 5 kg per dumbbell; reps climb to the top (15) first; after a step the reps restart at the bottom
+        var dropD = prev && belowBottom(last, lo, f) && belowBottom(prev, lo, f), lightD = cw <= 3 && lowL != null && lowL >= tgtNext + 2;
+        if (dropD) { plan = { kg: w - DB, reps: lo, why: 'A set was below ' + lo + ' reps two sessions in a row: one dumbbell step off (' + DB + ' kg per dumbbell) and the bottom reps.' }; it.notes.push('Do not go below the handle plus one 2.5 kg plate on each end.'); gaps.push('dumbbell floor'); }
+        else if (topAll && lowL != null && lowL >= tgtL) plan = { kg: w + DB, reps: lo, why: 'Every set reached ' + hi + ' with ' + lowL + ' or more reps left: the dumbbell step (+' + DB + ' kg per dumbbell, one 2.5 kg plate on each end), bottom reps.' };
+        else if (lightD) plan = { kg: w + DB, reps: lo, why: 'It was clearly too light (' + lowL + ' reps left): the dumbbell step (+' + DB + ' kg per dumbbell), bottom reps.' };
+        if (plan) { setAll(plan.kg, plan.reps); it.why = plan.why; }
+        else { setAll(w, repsFrom(last, n, lo, hi, true, f)); it.why = 'Same weight (' + w + ' kg each), one more rep than last time (not above ' + hi + (lowL == null ? '; reps left were not logged' : '') + ').'; }
+        it.implement = 'db';
+      } else if (sp.type === 'ball') {   // split squats (13.5): the 12 kg slam ball, then one adjustable dumbbell held at the chest; Thursday and Friday each follow the levels on their own
+        if (impl === 'db') {
+          var dropB = prev && belowBottom(last, lo, f) && belowBottom(prev, lo, f), lightB = cw <= 3 && lowL != null && lowL >= tgtNext + 2, upB = topAll && lowL != null && lowL >= tgtL;
+          if (dropB) { setAll(w - DB, lo); it.why = 'A set was below ' + lo + ' reps two sessions in a row: ' + DB + ' kg off the dumbbell (one 2.5 kg plate off each end) and the bottom reps.'; it.notes.push('Do not go below the handle plus one 2.5 kg plate on each end.'); gaps.push('dumbbell floor'); }
+          else if (upB || lightB) { setAll(w + DB, lo); it.why = (upB ? 'Every set reached ' + hi + ' per leg with ' + lowL + ' or more reps left' : 'It was clearly too light (' + lowL + ' reps left)') + ': one more 2.5 kg plate on each end (+' + DB + ' kg), bottom reps.'; if (upB) gaps.push('dumbbell maximum'); }
+          else { setAll(w, repsFrom(last, n, lo, hi, true, f)); it.why = 'Same weight (' + w + ' kg), one more rep than last time (not above ' + hi + (lowL == null ? '; reps left were not logged' : '') + ').'; }
+          it.implement = 'db';
+        } else if (topAll && lowL != null && lowL >= tgtL) {
+          setAll('', 8); it.implement = 'db'; it.why = 'Every set reached ' + hi + ' per leg with ' + lowL + ' or more reps left: one adjustable dumbbell, handle plus two 2.5 kg plates on each end (about 13 to 14 kg), bottom reps.';
+          it.notes.push('Hold it upright at the chest. The first time, type the weight you use, handle included: the app keeps it.'); gaps.push('dumbbell weight');
+        } else { setAll(w, repsFrom(last, n, lo, hi, true, f)); it.implement = 'ball'; it.why = 'Same slam ball (' + w + ' kg), one more rep than last time (not above ' + hi + (lowL == null ? '; reps left were not logged' : '') + ').'; }
       } else if (sp.type === 'pull') {
         w = w || 0;
-        if (topAll) { setAll(8, lo); it.why = 'Every set reached ' + hi + ': hold the 8 kg bell between your feet, bottom reps.'; }
+        if (topAll) { setAll(6, lo); it.why = 'Every set reached ' + hi + ': hold the 6 kg bell between your feet, bottom reps.'; }
         else { setAll(w || '', repsFrom(last, n, lo, hi, true, 'reps')); it.why = 'One more rep than last time (not above ' + hi + ').'; }
       } else if (sp.type === 'carry') {
-        if (atTop(last, hi, 'sec')) { setAll(28, lo); it.notes.push('Two-hand farmer carry with both bells (28 kg).'); it.why = '45 seconds on every set: switch to the two-hand carry, 30 seconds.'; }
+        if (atTop(last, hi, 'sec')) { setAll(26, lo); it.notes.push('Two-hand farmer carry with both bells (20 kg and 6 kg: 26 kg in all).'); it.why = '45 seconds on every set: switch to the two-hand carry, 30 seconds.'; }
         else { var secs = []; for (var q = 0; q < n; q++) { var z = last.sets[Math.min(q, last.sets.length - 1)]; secs.push(num(z.sec) == null ? lo : clamp(num(z.sec) + 5, lo, hi)); } setAll(w, secs); it.why = '5 seconds more than last time (not above ' + hi + ').'; }
       } else if (sp.type === 'bridge') {
         var single = last.implement === 'single' || (key === 'bridge' && atTop(last, 15, 'reps') && last.implement !== 'single');

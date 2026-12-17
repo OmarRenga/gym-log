@@ -9,3 +9,5 @@ Front page (`index.html`, `app.js`): opens today's session of the training progr
 Session page (`gym-session.html`) with the programme (`gym-plan.js`) and the pre-fill (`gym-fill.js`): every number arrives filled, one press confirms an exercise, any number can be edited.
 
 Tests: `node tests/fill.test.js` (the rules) and `node tests/page.test.js` (headless browser; needs puppeteer-core and Chrome, see the top of the file).
+
+Programme details (17/12/2026): incline dumbbell press and split squats (12 kg slam ball, then one dumbbell) follow the programme's section 13.5; the dumbbell step (5 kg per dumbbell) is a setting on the session page; Mondays ask body weight, waist and resting heart rate once (blank, last values shown, never change a weight); "Done" on a blank weight is refused with a visible line. `gym-plan.js` is the same file the PC app uses (built by the PC app's `tools/gym-plan.js` from the programme). No personal record is kept in this repository: the first saved record travels in a one-time link made by `tools/start-link.js`.

@@ -87,7 +87,7 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
   })();
 
   var sessionsList = Object.keys(store.sessions).map(function (d) { return store.sessions[d]; });
-  var fill = F.build(T, P, sessionsList.filter(function (x) { return x.date !== date; }), date, { week: wk, pull: store.pull });
+  var fill = F.build(T, P, sessionsList.filter(function (x) { return x.date !== date; }), date, { week: wk, pull: store.pull, dbStep: store.dbStep });
   if (!fill) return fail('The programme has no session on ' + NAMES[new Date(date + 'T12:00:00').getDay()] + ' ' + dmy(date) + '. Its training days are Monday, Wednesday, Thursday and Friday. <a href="index.html?home=1">Gym log home</a>');
   var s = fill.s, cur = store.sessions[date] || { id: 'session-' + date, date: date, kept: '', exercises: [], cardio: [], painAfter: null, tests: {} };
   var exMap = {}; (cur.exercises || []).forEach(function (e) { exMap[(e.key || F.keyOf(e.name)) + (e.testOnly ? ':t' : '')] = e; });
@@ -103,11 +103,22 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
   var h = '<div class="top"><span class="small">' + esc(weekWord) + '</span><a href="index.html?home=1">Gym log home</a></div><h1>' + esc(NAMES[s.dow]) + ' ' + esc(dmy(date)) + '</h1><p class="sub">' + esc(s.day) + ': ' + esc(s.title) + '.</p>';
   h += '<div id="msg" role="status" aria-live="polite">' + (importMsg ? '<p class="msg ' + importMsg.kind + '"' + (importMsg.kind === 'bad' ? ' role="alert"' : '') + '>' + esc(importMsg.text) + '</p>' : '') + '</div>';
   if (fill.practice) h += '<p class="msg" id="practiceNote">Week 1 starts on Monday ' + esc(dmy(T.DEFAULT.weekOne)) + '. This day is a practice day: it shows week 1\'s targets.</p>';
-  var GAPS = { 'ride kilometres': 'Ride kilometres are left blank: the programme sets no distance for a ride. Type it in after the ride (or it comes from Strava once that is connected).', 'first-time reps': 'Reps for an exercise with nothing saved yet start at the bottom of the range: the programme gives no first-time reps.', 'cable notch': 'A cable step is one notch, but the programme does not say how big a notch is: type the new number yourself.' };
+  var GAPS = { 'ride kilometres': 'Ride kilometres are left blank: the programme sets no distance for a ride. Type it in after the ride.', 'first-time reps': 'Reps for an exercise with nothing saved yet start at the bottom of the range: the programme gives no first-time reps.', 'cable notch': 'A cable step is one notch, but the programme does not say how big a notch is: type the new number yourself.', 'dumbbell weight': 'The split squat moves to one dumbbell: the weight is left blank because the handle weighs about 3 to 4 kg. Type what you load, handle included.', 'dumbbell floor': 'A dumbbell step off: the programme says not below the handle plus one 2.5 kg plate on each end, but gives no number in kg. Check it yourself.', 'dumbbell maximum': 'The most a dumbbell can load is not known yet. If the dumbbell is at its maximum, tell Systems; the next level in the programme is not built.' };
   var gapLines = fill.gaps.map(function (g) { return GAPS[g]; }).filter(Boolean);
   if (gapLines.length) h += '<div class="msg warn" id="gapNote"><b>Left for you:</b><br>' + gapLines.map(esc).join('<br>') + '</div>';
   h += '<section class="card first"><h2>How did it go?</h2><div class="seg" id="kept"><button type="button" data-kept="full" aria-pressed="false">Full</button><button type="button" data-kept="swap" aria-pressed="false">Swap</button><button type="button" data-kept="minimum" aria-pressed="false">20 minutes</button></div>' +
     '<p class="small">All three count as kept. Nothing changes the pre-filled numbers; press Done on each exercise as you finish it.' + (s.swap ? ' Swap, sore back: ' + esc(s.swap) + '.' : '') + (s.minimum ? ' 20-minute minimum: ' + esc(s.minimum.replace(/\.$/, '')) + '.' : '') + '</p></section>';
+
+  // ---- Monday: the weekly body numbers (13.5): asked once, all blank, showing the last values; they never change a weight, rep or step
+  if (s.dow === 1) {
+    var bd = Object.keys(store.sessions).filter(function (d) { return d < date && store.sessions[d].body; }).sort().pop(), lb = bd ? store.sessions[bd].body : null, sb = cur.body || {};
+    var knownHeight = Object.keys(store.sessions).some(function (d) { return store.sessions[d].body && store.sessions[d].body.height; });
+    function bv(v) { return v == null ? '' : v; }
+    h += '<section class="card" id="bodyCard"><h2>Body numbers this week</h2><p class="small">Asked once each Monday, before the session. Blank on purpose; they never change a weight or a rep.</p>' +
+      '<p class="last">' + (lb ? 'Last (' + esc(dmy(bd)) + '): ' + [lb.kg != null && lb.kg !== '' ? esc(lb.kg) + ' kg' : '', lb.waist != null && lb.waist !== '' ? 'waist ' + esc(lb.waist) + ' cm' : '', lb.rhr != null && lb.rhr !== '' ? 'resting heart rate ' + esc(lb.rhr) : ''].filter(Boolean).join(', ') + '.' : 'Last: nothing saved yet.') + '</p>' +
+      '<div class="row3"><div><label for="bwt">Body weight (kg)</label><input id="bwt" data-body="kg" inputmode="decimal" value="' + esc(bv(sb.kg)) + '"></div><div><label for="bwa">Waist at the navel (cm)</label><input id="bwa" data-body="waist" inputmode="decimal" value="' + esc(bv(sb.waist)) + '"></div><div><label for="bhr">Resting heart rate on waking</label><input id="bhr" data-body="rhr" inputmode="numeric" value="' + esc(bv(sb.rhr)) + '"></div></div>' +
+      (knownHeight && !sb.height ? '' : '<div class="row3"><div><label for="bht">Height (cm), asked once</label><input id="bht" data-body="height" inputmode="decimal" value="' + esc(bv(sb.height)) + '"></div><div></div><div></div></div>') + '<p class="small">Saved with the next Done or Save.</p></section>';
+  }
 
   // ---- Monday's runs (13.6)
   var rs = { shoes: [], secs: [], tight: '', swap: '', pain: '', done: false }, fw = null, run = fill.run;
@@ -144,7 +155,7 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     var hasKg = !(it.type === 'bw' || it.type === 'bridge'), isPull = it.key === 'pullup';
     var title = isPull ? (it.testOnly ? '<span data-pullname>' + esc(pullName()) + '</span> test' : '<span data-pullname>' + esc(pullName()) + '</span> (or <span data-pullalt>' + esc(pullName() === 'Pull-up' ? 'bar row' : 'pull-up') + '</span>)') : esc(it.name);
     var c = '<section class="card lift-card' + (saved ? ' done' : '') + '" data-lift="' + idx + '" data-key="' + esc(it.key) + '"' + (it.testOnly ? ' data-testonly="1"' : '') + (it.backoff ? ' data-backoff="1"' : '') + '><h2>' + (cards.length + 1) + '. ' + title + '</h2>';
-    c += '<p class="small">' + (it.testOnly ? 'One test set' : it.sets.length + ' sets of ' + esc(it.range[0] + ' to ' + it.range[1]) + (unit ? ' seconds' : ' reps') + (it.perSide ? ' per side' : '') + (it.left != null ? ', stop with ' + it.left + ' reps left' : '')) + '.' + (it.implement === 'bar' ? ' On the bar in the rack.' : it.implement === 'bell' ? ' With a kettlebell.' : '') + '</p>';
+    c += '<p class="small">' + (it.testOnly ? 'One test set' : it.sets.length + ' sets of ' + esc(it.range[0] + ' to ' + it.range[1]) + (unit ? ' seconds' : ' reps') + (it.perSide ? ' per side' : '') + (it.left != null ? ', stop with ' + it.left + ' reps left' : '')) + '.' + (it.how ? ' ' + esc(it.how) : '') + (it.implement === 'ball' ? ' The slam ball.' : (it.implement === 'db' && (it.key === 'split' || it.key === 'goblet')) ? ' One adjustable dumbbell, upright at the chest.' : '') + '</p>';
     if (!it.testOnly) c += '<p class="last">' + esc(lastText(it)) + '</p>';
     c += '<p class="why">' + esc(it.why || '') + '</p>' + it.notes.map(function (n) { return '<p class="small">' + esc(n) + '</p>'; }).join('');
     if (isPull) c += '<div class="seg two" role="group" aria-label="Pull-up or bar row"><button type="button" data-pull="Pull-up" aria-pressed="' + (pullName() === 'Pull-up') + '">Pull-up</button><button type="button" data-pull="Bar row" aria-pressed="' + (pullName() === 'Bar row') + '">Bar row</button></div><p class="small">You choose once and it stays. Bar row if there is no pull-up bar.</p>';
@@ -173,7 +184,7 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
       c += '<p class="small">Hard efforts: heart rate ' + esc(cd.hard[0] + ' to ' + cd.hard[1]) + ', never above ' + cd.hrMax + '. Easy between: 125 to 145.</p><div class="row3"><div><label for="en' + idx + '">Hard efforts</label><input id="en' + idx + '" data-k="en" data-fill="' + e.n + '" inputmode="numeric" value="' + esc(se.n) + '"></div><div><label for="el' + idx + '">Minutes each</label><input id="el' + idx + '" data-k="el" data-fill="' + e.len + '" inputmode="numeric" value="' + esc(se.len) + '"></div><div><label for="ee' + idx + '">Easy minutes between</label><input id="ee' + idx + '" data-k="ee" data-fill="' + e.easy + '" inputmode="numeric" value="' + esc(se.easy) + '"></div></div>';
     }
     if (cd.test) c += '<p class="small">Write the distance and the average heart rate of the 20 minutes above (km and average heart rate).</p>';
-    c += '<p class="small">A ride kept in Strava shows on the Gym page by itself once it is connected; write it here only if it is not.</p><button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done as filled') + '</button></section>';
+    c += '<p class="small">Rides from Strava reach the Gym page through your Strava file, not through this page; type the minutes and kilometres here only if you want them in this session.</p><button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done as filled') + '</button></section>';
     cards.push({ idx: idx, cd: cd, kind: 'ride' });
     return c;
   }
@@ -187,6 +198,7 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     if (it) h += lift(it);
   });
   h += '<section class="card"><h2>Back pain after, 0 to 10</h2><div class="nums" id="pain">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-pain="' + n + '" aria-pressed="false">' + n + '</button>'; }).join('') + '</div></section>';
+  h += '<section class="card"><h2>Dumbbell step</h2><p class="small">How many kg to add to each dumbbell when a step is due: 5 (one 2.5 kg plate on each end) unless you change it. It must be a multiple of 5, so both ends and both dumbbells stay the same.</p><div class="row3"><div><label for="dbstep">kg per dumbbell</label><input id="dbstep" inputmode="decimal" value="' + esc(store.dbStep || 5) + '"></div><div><label>&nbsp;</label><button type="button" id="dbsave">Keep</button></div><div></div></div></section>';
   h += '<div class="actions"><button type="button" class="main" id="save">Save</button><button type="button" id="send">Send to PC</button></div><p class="small" style="margin-top:8px" id="sentLine"></p><p class="small">Saved on this phone only. Send to PC makes a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page reads.</p>';
   app.innerHTML = h;
 
@@ -234,9 +246,12 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     else if (b.hasAttribute('data-rswap')) { rs.swap = b.getAttribute('data-rswap'); if (rs.swap) rs.done = false; mark(); }
     else if (b.id === 'runDone') { if (rs.swap) { say('You swapped the runs for the bike, so there is nothing to confirm here.', 'bad'); return; } rs.done = !rs.done; mark(); if (rs.done) { var r0 = save(false); if (r0) say('Runs saved on this phone.' + (rs.tight ? '' : ' Tightness is not answered: it counts as yes.'), rs.tight ? 'ok' : 'warn'); } }
     else if (b.hasAttribute('data-done')) {
-      var i = +b.getAttribute('data-done'); doneSet[i] = !doneSet[i]; mark();
+      var i = +b.getAttribute('data-done');
+      if (!doneSet[i]) { var cc1 = cards[i], miss = ''; if (cc1 && cc1.kind === 'lift' && /^(bar|db|cable|ball|follow)$/.test(cc1.it.type)) Array.prototype.forEach.call(cardEl(i).querySelectorAll('input[data-k=kg]'), function (e) { if (String(e.value).trim() === '') miss = 'Type the weight for ' + cc1.it.name + ' first (it is blank), then press Done.'; }); if (miss) { say(miss, 'bad'); return; } }
+      doneSet[i] = !doneSet[i]; mark();
       if (doneSet[i]) { var r1 = save(false); if (r1) say('Saved on this phone: ' + (cardEl(i).querySelector('h2').textContent.replace(/^\d+\.\s*/, '')) + '.', 'ok'); else doneSet[i] = false, mark(); } else autosave();
     }
+    else if (b.id === 'dbsave') { var dv = num(document.getElementById('dbstep').value); if (dv === '' || dv !== dv || dv <= 0 || dv % 5 !== 0) { say('The dumbbell step must be a multiple of 5 kg (5, 10, ...): one more or fewer 2.5 kg plate on only one end is never used. Nothing changed.', 'bad'); return; } store.dbStep = dv; try { localStorage.setItem(KEY, JSON.stringify(store)); say('Dumbbell step kept: ' + dv + ' kg per dumbbell, from the next time a session opens.', 'ok'); } catch (e) { say('This phone could not keep it (its storage is full or blocked).', 'bad'); } }
     else if (b.id === 'save') save(true);
     else if (b.id === 'send') send();
   });
@@ -264,6 +279,8 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
       if (!rs.swap && (fw.locked ? nb : nb > fw.cap)) bad = fw.locked ? fw.why + '.' : 'More runs are barefoot than the ' + fw.cap + ' allowed this time.';
       rec.runs = { step: run.step, runs: run.runs, dist: run.dist, effort: run.effort, rest: run.rest, shoes: rs.swap ? [] : rs.shoes.slice(), secs: secs, tight: rs.tight, swap: rs.swap, pain: nb && !rs.swap ? rs.pain : '', level: nb && !rs.swap ? fw.level : 0, done: !!rs.done && !rs.swap };
     }
+    var bodyNow = {}, anyBody = false; Array.prototype.forEach.call(app.querySelectorAll('[data-body]'), function (e) { var v = num(e.value); if (v !== v) bad = 'A body number is not a number.'; if (v !== '' && v === v) { bodyNow[e.getAttribute('data-body')] = v; anyBody = true; } });
+    if (anyBody) rec.body = bodyNow; else if (cur.body) rec.body = cur.body;
     cards.forEach(function (cc) {
       var card = cardEl(cc.idx); if (!doneSet[cc.idx]) return;
       var get = function (k) { var el = card.querySelector('[data-k=' + k + ']'); return el ? num(el.value) : ''; };

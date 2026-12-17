@@ -1,6 +1,6 @@
 // Headless browser test of the phone app (never port 5179; the test server takes a free port). Run: node tests/page.test.js
 // Needs puppeteer-core and Chrome: PUPPETEER_DIR (a node_modules folder holding puppeteer-core) and CHROME may be set; the defaults are this PC's.
-// The numbers are made up for the test: no real training record is kept in this repository.
+// The seed below has the shape and the programme's own starting numbers of the practice session of 17/12/2026; no personal record is kept in this repository.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
@@ -11,8 +11,10 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': '
 const server = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!p.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
   fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(b); }); });
 let n = 0; const ok = (name) => { n++; console.log('ok   ' + name); };
-const seed = { app: 'gym-log', sessions: [{ id: 'session-2026-12-17', date: '2026-12-17', day: 'Day 3: Lift B (practice)', week: 0, kept: 'full', exercises: [
-  { name: 'Cable lat pulldown (or cable row)', sets: [10, 10, 10].map((r) => ({ kg: 40, reps: r })) }, { name: 'Romanian deadlift from the rack', sets: [10, 10, 10].map((r) => ({ kg: 60, reps: r })) }], cardio: [] }] };
+const seed = { app: 'gym-log', sessions: [{ id: 'session-2026-12-17', date: '2026-12-17', day: 'Day 3: Lift B (practice)', week: 0, practice: true, kept: 'full', body: { height: 172, kg: 78.5, waist: 84 }, exercises: [
+  { name: 'Cable lat pulldown (or cable row)', key: 'pulldown', sets: [10, 10, 10].map((r) => ({ kg: 30, reps: r })) }, { name: 'Romanian deadlift from the rack', key: 'rdl', sets: [10, 10, 10].map((r) => ({ kg: 60, reps: r })) },
+  { name: 'Incline dumbbell press', key: 'incline', implement: 'db', sets: [6, 6, 6].map((r) => ({ kg: 25, reps: r })) }, { name: 'Rear-foot-elevated split squat, slam ball or dumbbell', key: 'split', implement: 'ball', sets: [10, 10, 10].map((r) => ({ kg: 12, reps: r })) },
+  { name: 'One-kettlebell carry', key: 'carry', sets: [{ kg: 20, sec: '' }] }], cardio: [] }] };
 const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 (async () => {
   await new Promise((res) => server.listen(0, '127.0.0.1', res)); const port = server.address().port; assert.notStrictEqual(port, 5179); const base = 'http://127.0.0.1:' + port + '/';
@@ -32,13 +34,14 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     const empties = await page.$$eval('.lift-card:not([data-cardio]) input[data-k=reps], .lift-card:not([data-cardio]) input[data-k=kg], .lift-card:not([data-cardio]) input[data-k=left], [data-cardio] input[data-k=min], [data-cardio] input[data-k=hrLo], [data-cardio] input[data-k=hrHi]', (els) => els.filter((e) => e.value.trim() === '').map((e) => e.getAttribute('aria-label') || e.id));
     assert.deepStrictEqual(empties, [], 'empty fields: ' + empties.join('; ')); ok('Friday 18/12 opens with every lift, minute and heart-rate field filled');
     assert((await page.$eval('#gapNote', (e) => e.textContent)).includes('kilometres'), 'kilometres are named as left blank'); ok('the one blank (ride kilometres) is stated on the page');
-    const w = await page.$$eval('.lift-card:not([data-cardio]) input[data-k=kg]', (els) => els.map((e) => e.value)); assert(w.includes('40'), 'the block pulldown follows the saved pulldown (40 kg): ' + w); ok('the pulldown block follows the saved Thursday weight');
+    const w = await page.$$eval('.lift-card:not([data-cardio]) input[data-k=kg]', (els) => els.map((e) => e.value)); assert(w.includes('30'), 'the block pulldown follows the saved pulldown (30 kg): ' + w); ok('the pulldown block follows the saved Thursday weight');
     // 3. confirm one exercise as filled, edit another before pressing Done
     const dones = await page.$$('[data-done]'); const cards = await page.$$('.lift-card');
     const idxPull = await page.$$eval('.lift-card', (cs) => cs.findIndex((c) => c.getAttribute('data-key') === 'pulldownblock')), idxGob = await page.$$eval('.lift-card', (cs) => cs.findIndex((c) => c.getAttribute('data-key') === 'goblet'));
     await dones[idxPull].click();
     let st = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1')));
-    let rec = st.sessions['2026-12-18']; assert(rec && rec.exercises.length === 1, 'one exercise saved after one press'); assert.strictEqual(rec.exercises[0].filled, true); assert.deepStrictEqual(rec.exercises[0].sets.map((z) => z.kg), [40, 40]); ok('one press confirms an exercise as filled and saves it');
+    let rec = st.sessions['2026-12-18']; assert(rec && rec.exercises.length === 1, 'one exercise saved after one press'); assert.strictEqual(rec.exercises[0].filled, true); assert.deepStrictEqual(rec.exercises[0].sets.map((z) => z.kg), [30, 30]); ok('one press confirms an exercise as filled and saves it');
+    assert.deepStrictEqual(await page.$$eval('.lift-card[data-key=goblet] input[data-k=kg]', (e) => e.map((x) => x.value)), ['12', '12']); assert.deepStrictEqual(await page.$$eval('.lift-card[data-key=goblet] input[data-k=reps]', (e) => e.map((x) => x.value)), ['8', '8']); ok('Friday goblet split squat arrives as the programme says: 12 kg slam ball, 8 reps');
     const card = cards[idxGob]; const repsIn = await card.$$('input[data-k=reps]'); await repsIn[0].click({ clickCount: 3 }); await repsIn[0].type('9'); const kgIn = await card.$('input[data-k=kg]'); await kgIn.click({ clickCount: 3 }); await kgIn.type('12');
     assert(/with my changes/i.test(await card.$eval('[data-done]', (e) => e.textContent)), 'the button says changes'); await dones[idxGob].click();
     st = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))); rec = st.sessions['2026-12-18'];
@@ -70,6 +73,16 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     await page.click('[data-tight=no]'); await page.click('#runDone'); st = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))); assert(st.sessions['2026-12-21'].runs.done === true && st.sessions['2026-12-21'].runs.tight === 'no' && st.sessions['2026-12-21'].runs.step === 'E1'); ok('Monday: four easy runs pre-filled, confirmed with one press, saved');
     await page.goto(base + 'gym-session.html?d=2026-12-28', { waitUntil: 'load' }); assert.strictEqual(await page.evaluate(() => document.querySelectorAll('[data-runrow]').length), 5, 'week 2 is S1, 5 runs'); ok('the next Monday follows the step table');
     await page.goto(base + 'gym-session.html?d=2026-12-18#start=not-a-file', { waitUntil: 'load' }); assert(/could not be read/.test(await page.$eval('#msg', (e) => e.textContent))); ok('a broken start link says so on the page');
+    // 7c. Thursday 24/12 (week 1) opens with the starting numbers of 17/12; the sent file keeps the body numbers
+    await page.goto(base + 'gym-session.html?d=2026-12-24#start=' + b64, { waitUntil: 'load' });
+    const th = await page.$$eval('.lift-card', (cs) => cs.map((c) => c.getAttribute('data-key') + ':' + Array.prototype.map.call(c.querySelectorAll('input[data-k=kg]'), (e) => e.value).join('/') + ':' + Array.prototype.map.call(c.querySelectorAll('input[data-k=reps],input[data-k=sec]'), (e) => e.value).join('/')));
+    ['rdl:60/60/60:10/10/10', 'incline:25/25/25:6/6/6', 'pulldown:30/30/30:10/10/10', 'split:12/12/12:10/10/10'].forEach((x) => assert(th.includes(x), x + ' not in ' + th.join(' | '))); ok('Thursday week 1 opens with deadlift 60x10, incline dumbbells 25x6, pulldown 30x10, split squat 12 kg ball x10');
+    assert(/Dumbbell step/.test(await page.$eval('#app', (e) => e.textContent))); await page.$eval('#dbstep', (e) => { e.value = '7'; }); await page.click('#dbsave'); assert(/multiple of 5/.test(await page.$eval('#msg', (e) => e.textContent)), 'a step that is not a multiple of 5 is refused'); await page.$eval('#dbstep', (e) => { e.value = '10'; }); await page.click('#dbsave'); assert.strictEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))).dbStep, 10); ok('the dumbbell step is a setting: 7 refused, 10 kept');
+    // 7d. Monday: body numbers (blank, last values shown), a blank weight cannot be confirmed, a body-weight exercise confirms and keeps the body numbers
+    await page.goto(base + 'gym-session.html?d=2026-12-21', { waitUntil: 'load' }); assert(/78.5 kg/.test(await page.$eval('#bodyCard', (e) => e.textContent)), 'last body numbers shown'); assert.strictEqual(await page.$eval('#bwt', (e) => e.value), ''); assert(!(await page.$('#bht')), 'height is asked once only'); ok('Monday asks the body numbers blank, shows the last values, and does not ask height again');
+    const idxBench = await page.$$eval('.lift-card', (cs) => cs.findIndex((c) => c.getAttribute('data-key') === 'bench')); await (await page.$$('[data-done]'))[idxBench].click(); assert(/Type the weight/.test(await page.$eval('#msg', (e) => e.textContent)), 'blank weight refused'); ok('Done on a blank weight is refused with a visible line');
+    await page.type('#bwt', '78'); await page.type('#bwa', '83.5'); const idxDb = await page.$$eval('.lift-card', (cs) => cs.findIndex((c) => c.getAttribute('data-key') === 'deadbug')); await (await page.$$('[data-done]'))[idxDb].click();
+    const bs = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))).sessions['2026-12-21']; assert(bs && bs.body && bs.body.kg === 78 && bs.body.waist === 83.5, JSON.stringify(bs && bs.body)); ok('the weekly body numbers are saved with the session');
     // 8. service worker cache bumped and covers the new files
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v6/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v6 and holds the session page, plan and pre-fill');
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
