@@ -24,13 +24,13 @@
 
   function nextDay() { var d = new Date(); for (var i = 1; i < 8; i++) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if (DAYS.indexOf(x.getDay()) >= 0) return x; } return d; }
   function today() {
-    var now = new Date(), h = '<h2>Today</h2>';
+    var now = new Date(), h = '<h2 style="margin-top:4px">Today</h2>';
     if (DAYS.indexOf(now.getDay()) >= 0) h += '<p>' + NAMES[now.getDay()] + ' ' + dmy(ymd()) + ' is a training day.</p><a class="btn primary" id="open" href="gym-session.html?d=' + ymd() + '">Open today\'s session</a>';
     else { var n = nextDay(); h += '<p>' + NAMES[now.getDay()] + ' is a rest day.</p><a class="btn primary" id="open" href="gym-session.html?d=' + ymd(n) + '">Open ' + NAMES[n.getDay()] + ' ' + dmy(ymd(n)) + '</a>'; }
     h += '<p class="muted small" style="margin-top:14px">The programme: Monday runs and legs, Wednesday easy ride, Thursday hinge day, Friday bike intervals. Every number is filled in for you; press Done as filled, or change a number first.</p>';
     var days = ['Monday', 'Wednesday', 'Thursday', 'Friday'], base = new Date(); h += '<h3 style="margin:14px 0 6px">This week</h3><div class="days">';
     var mon = new Date(base.getFullYear(), base.getMonth(), base.getDate() - ((base.getDay() + 6) % 7));
-    [0, 2, 3, 4].forEach(function (o, i) { var x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + o); h += '<a class="btn" href="gym-session.html?d=' + ymd(x) + '">' + days[i] + ' ' + dmy(ymd(x)).slice(0, 5) + '</a>'; });
+    [0, 2, 3, 4].forEach(function (o, i) { var x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + o); h += '<a class="btn" href="gym-session.html?d=' + ymd(x) + '"' + (ymd(x) === ymd() ? ' aria-current="date"' : '') + '>' + days[i] + ' ' + dmy(ymd(x)).slice(0, 5) + '</a>'; });
     h += '</div>';
     if (!window.matchMedia('(display-mode: standalone)').matches && !navigator.standalone) h += '<div class="note small">To keep this on your home screen: iPhone: Share > Add to Home Screen. Android: Chrome menu > Add to Home screen. It then opens with no signal.</div>';
     $('#main').innerHTML = h;

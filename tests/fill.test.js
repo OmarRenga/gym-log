@@ -117,4 +117,45 @@ ok('Practice records never feed the step rules, and a record without reps left m
 ok('Every plan day builds without an unsupported exercise', () => {
   ['2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25', '2027-01-04', '2027-01-06', '2027-01-07', '2027-01-08'].forEach((d) => { const r = F.build(T, P, [], d, { week: T.weekOf(null, d) }); assert(r, d); r.items.forEach((i) => assert(!i.unsupported, d + ' ' + i.name)); });
 });
+// ---- Gaps settled 17/12/2026 (programme 13.5): added in the design pass
+const SQ = 'Rear-foot-elevated split squat, slam ball or dumbbell', withLeft = (e, l) => { e.sets.forEach((z) => { z.left = l; }); return e; };
+ok('Gaps 1: first-time reps are the bottoms of the ranges (dead bug 8, side plank 30 s, bridge 12, Wednesday bench 8, Friday pulldown 8), as a rule not a stand-in', () => {
+  const found = {}; ['2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25'].forEach((d) => { const r = F.build(T, P, [], d, { week: 1 }); r.items.forEach((i) => { found[i.key] = found[i.key] || i; }); assert(!r.gaps.includes('first-time reps'), d + ' still names first-time reps as a gap'); });
+  assert.deepStrictEqual(reps(found.deadbug).slice(0, 1), [8]); assert.strictEqual(found.sideplank.sets[0].sec, 30); assert.deepStrictEqual(reps(found.bridge).slice(0, 1), [12]);
+  const wed = F.build(T, P, [sess('2026-12-21', 1, [ex('Bench press', 40, [8, 8, 8], 4)])], '2026-12-23', { week: 1 }), bb = get(wed, 'benchblock'); assert.deepStrictEqual(kgs(bb), [40, 40]); assert.deepStrictEqual(reps(bb), [8, 8]);
+  const fri = F.build(T, P, [sess('2026-12-24', 1, [ex('Cable lat pulldown (or cable row)', 35, [10, 10, 10], 4)])], '2026-12-25', { week: 1 }), pb = get(fri, 'pulldownblock'); assert.deepStrictEqual(reps(pb), [8, 8]); assert.deepStrictEqual(kgs(pb), [35, 35]);
+});
+ok('Gaps 2: slam-ball level has no early step; below the bottom twice keeps 12 kg and restarts at 8', () => {
+  const ball = (d, w, r, l) => sess(d, w, [withLeft(exI(SQ, 12, r, 'ball'), l)]);
+  const early = get(F.build(T, P, [ball('2026-12-24', 1, [12, 12, 12], 8)], '2026-12-31', { week: 2 }), 'split'); assert.strictEqual(early.implement, 'ball'); assert.deepStrictEqual(kgs(early), [12, 12, 12]);   // far too light, weeks 1 to 3: no early step on the ball
+  const lowTwice = get(F.build(T, P, [ball('2026-12-24', 1, [6, 7, 7], 3), ball('2026-12-31', 2, [7, 6, 6], 3)], '2027-01-07', { week: 3 }), 'split');
+  assert.strictEqual(lowTwice.implement, 'ball'); assert.deepStrictEqual(kgs(lowTwice), [12, 12, 12]); assert.deepStrictEqual(reps(lowTwice), [8, 8, 8]);
+});
+ok('Gaps 2: on the dumbbell level below the bottom twice steps down 5 kg; from the first dumbbell level it goes back to the ball at 15', () => {
+  const db = (d, w, kg, r) => sess(d, w, [withLeft(exI(SQ, kg, r, 'db'), 3)]);
+  const down = get(F.build(T, P, [db('2026-12-24', 1, 24, [7, 7, 7]), db('2026-12-31', 2, 24, [6, 7, 7])], '2027-01-07', { week: 3, handle: 4 }), 'split'); assert.deepStrictEqual(kgs(down), [19, 19, 19]); assert.strictEqual(down.implement, 'db'); assert.deepStrictEqual(reps(down), [8, 8, 8]);
+  const first = [db('2026-12-24', 1, 14, [7, 7, 7]), db('2026-12-31', 2, 14, [6, 7, 7])];   // 14 kg was the first dumbbell level (no handle set: the first dumbbell weight he logged)
+  const back = get(F.build(T, P, first, '2027-01-07', { week: 3 }), 'split'); assert.strictEqual(back.implement, 'ball'); assert.deepStrictEqual(kgs(back), [12, 12, 12]); assert.deepStrictEqual(reps(back), [15, 15, 15]);
+  const back2 = get(F.build(T, P, first, '2027-01-07', { week: 3, handle: 4 }), 'split'); assert.strictEqual(back2.implement, 'ball');   // handle 4 + 10 = 14
+  const stepDown = get(F.build(T, P, [db('2026-12-24', 1, 19, [7, 7, 7]), db('2026-12-31', 2, 19, [6, 7, 7])], '2027-01-07', { week: 3, handle: 4 }), 'split'); assert.deepStrictEqual(kgs(stepDown), [14, 14, 14]); assert.strictEqual(stepDown.implement, 'db');
+});
+ok('Gaps 3: a step is never blocked until the maximum is known; once it is, the weight holds at the maximum', () => {
+  const inc = (d, w, kg) => sess(d, w, [withLeft(exI('Incline dumbbell press', kg, [15, 15, 15], 'db'), 3)]);
+  const open = F.build(T, P, [inc('2026-12-31', 2, 40)], '2027-01-07', { week: 3 }); assert.deepStrictEqual(kgs(get(open, 'incline')), [45, 45, 45]); assert(!open.gaps.includes('dumbbell maximum'));
+  const held = F.build(T, P, [inc('2026-12-31', 2, 40)], '2027-01-07', { week: 3, dbMax: 40 }); assert.deepStrictEqual(kgs(get(held, 'incline')), [40, 40, 40]); assert(held.gaps.includes('dumbbell maximum'));
+  const ok45 = F.build(T, P, [inc('2026-12-31', 2, 40)], '2027-01-07', { week: 3, dbMax: 45 }); assert.deepStrictEqual(kgs(get(ok45, 'incline')), [45, 45, 45]);
+  const ballTop = sess('2026-12-24', 1, [withLeft(exI(SQ, 12, [15, 15, 15], 'ball'), 4)]); const first = get(F.build(T, P, [ballTop], '2026-12-31', { week: 2, handle: 4 }), 'split'); assert.deepStrictEqual(kgs(first), [14, 14, 14]);   // handle + 10 kg, no blank when the handle is known
+});
+ok('Gaps 4: a cable lift pre-fills last time\'s weight and offers a notch button; the notch size is blank until he sets it', () => {
+  const pd = (d, w) => sess(d, w, [withLeft(ex('Cable lat pulldown (or cable row)', 30, [12, 12, 12]), 5)]);
+  const r = F.build(T, P, [pd('2026-12-24', 1)], '2027-01-07', { week: 3 }), it = get(r, 'pulldown'); assert.deepStrictEqual(kgs(it), [30, 30, 30]); assert.deepStrictEqual(it.notch, { dir: 1, step: null }); assert(r.gaps.includes('cable notch'));
+  const r2 = F.build(T, P, [pd('2026-12-24', 1)], '2027-01-07', { week: 3, cableStep: 2.5 }), it2 = get(r2, 'pulldown'); assert.strictEqual(it2.notch.step, 2.5); assert(!r2.gaps.includes('cable notch')); assert.deepStrictEqual(kgs(it2), [30, 30, 30]);
+  assert.strictEqual(get(F.build(T, P, [], '2026-12-24', { week: 1 }), 'pulldown').notch, undefined);
+});
+ok('Gaps 5: ride kilometres are no target: blank for the first ride, the last ride of the same kind as a reading after', () => {
+  const first = F.build(T, P, [], '2026-12-23', { week: 1 }).cardio[0]; assert.strictEqual(first.km, ''); assert.strictEqual(first.lastKm, null);
+  const h = [sess('2026-12-16', 0, [], { cardio: [{ kind: 'easy', km: 21.5, min: 60 }, { kind: 'intervals', km: 18, min: 40 }] })];
+  const w = F.build(T, P, h, '2026-12-23', { week: 1 }).cardio[0]; assert.strictEqual(w.km, ''); assert.strictEqual(w.lastKm, 21.5, 'same kind only');
+  assert(!F.build(T, P, h, '2026-12-23', { week: 1 }).gaps.includes('ride kilometres'));
+});
 console.log(n + ' passed' + (process.exitCode ? ', some FAILED' : ''));
