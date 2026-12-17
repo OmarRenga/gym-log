@@ -1,13 +1,23 @@
 // Keeps the Gym log working with no signal: the app's own files are kept on the phone. No data passes through here.
-// v6 (18/12/2026): the new programme (session page, plan, pre-fill) replaces the old plan; a new number here makes an installed copy fetch it all by itself.
-var CACHE = 'gym-log-v6';
+// v7 (18/12/2026): an installed older copy now updates itself on its first open. The new worker takes over, then reloads the open page(s) (the old app.js has no reload of its own).
+// Pages are fetched from the network first (revalidated, so the 10-minute cache of the website does not hold the old plan), the saved copy is the fallback when there is no signal.
+var CACHE = 'gym-log-v7';
 var FILES = ['./', 'index.html', 'app.js', 'gym-session.html', 'gym-plan.js', 'gym-fill.js', 'manifest.webmanifest', 'icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); })); });
-self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
-// the saved copy first (opens instantly and offline), then a fresh copy in the background for next time
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) {
+  var older = ks.filter(function (k) { return k !== CACHE; }); // an older copy was installed: its open pages must be reloaded
+  return Promise.all(older.map(function (k) { return caches.delete(k); })).then(function () { return self.clients.claim(); }).then(function () {
+    if (!older.length) return;
+    // not waited for: the reload is fetched through this worker, which cannot answer until activation has finished
+    self.clients.matchAll({ type: 'window' }).then(function (cs) { cs.forEach(function (c) { c.navigate(c.url).catch(function () {}); }); });
+  }); })); });
+// network first (fresh files whenever there is signal), the saved copy after 4 seconds or with no signal
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.open(CACHE).then(function (c) { return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
-    var net = fetch(e.request).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(function () { return hit; });
-    return hit || net; }); }));
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(caches.open(CACHE).then(function (c) {
+    var net = fetch(e.request, { cache: 'no-cache' }).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; });
+    var saved = function () { return c.match(e.request, { ignoreSearch: true }); };
+    var timer = new Promise(function (res) { setTimeout(function () { saved().then(function (h) { if (h) res(h); }); }, 4000); });
+    return Promise.race([net.catch(function () { return saved().then(function (h) { return h || net; }); }), timer]);
+  }));
 });

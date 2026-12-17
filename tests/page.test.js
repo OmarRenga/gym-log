@@ -84,7 +84,7 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     await page.type('#bwt', '78'); await page.type('#bwa', '83.5'); const idxDb = await page.$$eval('.lift-card', (cs) => cs.findIndex((c) => c.getAttribute('data-key') === 'deadbug')); await (await page.$$('[data-done]'))[idxDb].click();
     const bs = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))).sessions['2026-12-21']; assert(bs && bs.body && bs.body.kg === 78 && bs.body.waist === 83.5, JSON.stringify(bs && bs.body)); ok('the weekly body numbers are saved with the session');
     // 8. service worker cache bumped and covers the new files
-    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v6/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v6 and holds the session page, plan and pre-fill');
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v7/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v7 and holds the session page, plan and pre-fill');
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
   if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log(n + ' passed');
 })();
