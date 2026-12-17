@@ -43,7 +43,7 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     let rec = st.sessions['2026-12-18']; assert(rec && rec.exercises.length === 1, 'one exercise saved after one press'); assert.strictEqual(rec.exercises[0].filled, true); assert.deepStrictEqual(rec.exercises[0].sets.map((z) => z.kg), [30, 30]); ok('one press confirms an exercise as filled and saves it');
     assert.deepStrictEqual(await page.$$eval('.lift-card[data-key=goblet] input[data-k=kg]', (e) => e.map((x) => x.value)), ['12', '12']); assert.deepStrictEqual(await page.$$eval('.lift-card[data-key=goblet] input[data-k=reps]', (e) => e.map((x) => x.value)), ['8', '8']); ok('Friday goblet split squat arrives as the programme says: 12 kg slam ball, 8 reps');
     const card = cards[idxGob]; const repsIn = await card.$$('input[data-k=reps]'); await repsIn[0].click({ clickCount: 3 }); await repsIn[0].type('9'); const kgIn = await card.$('input[data-k=kg]'); await kgIn.click({ clickCount: 3 }); await kgIn.type('12');
-    assert(/with my changes/i.test(await card.$eval('[data-done]', (e) => e.textContent)), 'the button says changes'); await dones[idxGob].click();
+    assert(/numbers I typed/i.test(await card.$eval('[data-done]', (e) => e.textContent)), 'the button says changes'); await dones[idxGob].click();
     st = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))); rec = st.sessions['2026-12-18'];
     const g = rec.exercises.filter((e) => e.key === 'goblet')[0]; assert(g && g.filled === false && g.sets[0].kg === 12 && g.sets[0].reps === 9, 'edited exercise saved as typed: ' + JSON.stringify(g)); ok('an edited exercise saves what was typed');
     // an edit after Done is saved too
@@ -84,7 +84,7 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     await page.type('#bwt', '78'); await page.type('#bwa', '83.5'); const idxDb = await page.$$eval('.lift-card', (cs) => cs.findIndex((c) => c.getAttribute('data-key') === 'deadbug')); await (await page.$$('[data-done]'))[idxDb].click();
     const bs = JSON.parse(await page.evaluate(() => localStorage.getItem('ttc-gym-session-v1'))).sessions['2026-12-21']; assert(bs && bs.body && bs.body.kg === 78 && bs.body.waist === 83.5, JSON.stringify(bs && bs.body)); ok('the weekly body numbers are saved with the session');
     // 8. service worker cache bumped and covers the new files
-    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v7/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v7 and holds the session page, plan and pre-fill');
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v8/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v8 and holds the session page, plan and pre-fill');
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
   if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log(n + ' passed');
 })();

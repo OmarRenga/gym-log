@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.png">
 <title>Training session</title>
 <!-- The training session page (18/12/2026). Opens on the date in the link (?d=2026-12-18&w=1) or on today. Every number arrives filled from the programme (gym-fill.js, section 13)
-     and from what was saved last time; one press on "Done as filled" confirms an exercise, any number can be edited before or after. What he did is saved on this phone
+     and from what was saved last time; one press on "Done, numbers are right" confirms an exercise, any number can be edited before or after. What he did is saved on this phone
      and is what next time builds on. "Send to PC" hands over a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page on the PC reads. No account, no server.
      No motion except the existing button states: No React Bits: a phone log with no animation. -->
 <style>
@@ -47,6 +47,11 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
 .msg.bad { background: var(--crit-soft); border-color: var(--crit); }
 .msg.ok { background: var(--good-soft); border-color: var(--good); }
 .msg.warn { background: var(--warn-soft); border-color: var(--warn); }
+.choice { margin: 8px 0 12px; }
+button.choicebtn { display: block; width: 100%; text-align: left; padding: 8px 12px; }
+button.choicebtn b { display: block; font-size: 16px; }
+button.choicebtn span { display: block; font-size: 14px; font-weight: 400; }
+.choice ul { margin: 2px 0 0; padding-left: 20px; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .top a { color: var(--accent); }
@@ -99,15 +104,24 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     return 'Last time: nothing saved yet.';
   }
 
-  var weekWord = 'Week ' + fill.week + (fill.type === 'test' ? ' (test week)' : fill.type === 'lighter' ? ' (lighter week)' : '');
+  var weekWord = 'Week ' + fill.week + (fill.type === 'test' ? ' (test week: today also measures your progress)' : fill.type === 'lighter' ? ' (lighter week: one set fewer, same weights)' : '');
   var h = '<div class="top"><span class="small">' + esc(weekWord) + '</span><a href="index.html?home=1">Gym log home</a></div><h1>' + esc(NAMES[s.dow]) + ' ' + esc(dmy(date)) + '</h1><p class="sub">' + esc(s.day) + ': ' + esc(s.title) + '.</p>';
   h += '<div id="msg" role="status" aria-live="polite">' + (importMsg ? '<p class="msg ' + importMsg.kind + '"' + (importMsg.kind === 'bad' ? ' role="alert"' : '') + '>' + esc(importMsg.text) + '</p>' : '') + '</div>';
   if (fill.practice) h += '<p class="msg" id="practiceNote">Week 1 starts on Monday ' + esc(dmy(T.DEFAULT.weekOne)) + '. This day is a practice day: it shows week 1\'s targets.</p>';
   var GAPS = { 'ride kilometres': 'Ride kilometres are left blank: the programme sets no distance for a ride. Type it in after the ride.', 'first-time reps': 'Reps for an exercise with nothing saved yet start at the bottom of the range: the programme gives no first-time reps.', 'cable notch': 'A cable step is one notch, but the programme does not say how big a notch is: type the new number yourself.', 'dumbbell weight': 'The split squat moves to one dumbbell: the weight is left blank because the handle weighs about 3 to 4 kg. Type what you load, handle included.', 'dumbbell floor': 'A dumbbell step off: the programme says not below the handle plus one 2.5 kg plate on each end, but gives no number in kg. Check it yourself.', 'dumbbell maximum': 'The most a dumbbell can load is not known yet. If the dumbbell is at its maximum, tell Systems; the next level in the programme is not built.' };
   var gapLines = fill.gaps.map(function (g) { return GAPS[g]; }).filter(Boolean);
-  if (gapLines.length) h += '<div class="msg warn" id="gapNote"><b>Left for you:</b><br>' + gapLines.map(esc).join('<br>') + '</div>';
-  h += '<section class="card first"><h2>How did it go?</h2><div class="seg" id="kept"><button type="button" data-kept="full" aria-pressed="false">Full</button><button type="button" data-kept="swap" aria-pressed="false">Swap</button><button type="button" data-kept="minimum" aria-pressed="false">20 minutes</button></div>' +
-    '<p class="small">All three count as kept. Nothing changes the pre-filled numbers; press Done on each exercise as you finish it.' + (s.swap ? ' Swap, sore back: ' + esc(s.swap) + '.' : '') + (s.minimum ? ' 20-minute minimum: ' + esc(s.minimum.replace(/\.$/, '')) + '.' : '') + '</p></section>';
+  if (gapLines.length) h += '<div class="msg warn" id="gapNote"><b>Left for you to type in:</b><br>' + gapLines.map(esc).join('<br>') + '</div>';
+  // 17/12/2026 (hj-mxrv4pqe): each choice says in plain words what it is, when to pick it, and shows that day's own list where he chooses
+  var upper = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+  var swapList = ((P.plan.swap || {})[s.dow] || []).map(function (t) { t = t.replace(/\s*\((?:running|barefoot option)[^)]*\)/g, '').replace(/\.$/, ''); var m = /^(.*) instead of (.*)$/.exec(t); return m ? 'Instead of ' + m[2] + ': ' + m[1] : t; });
+  var shortText = s.minimum ? upper(s.minimum.replace(/\.$/, '').replace(/2 reps left/, 'stopping each set when you could still do 2 more reps')) : '';
+  function choice(k, name, line, extra) { return '<div class="choice"><button type="button" class="choicebtn" data-kept="' + k + '" aria-pressed="false"><b>' + name + '</b><span>' + line + '</span></button>' + extra + '</div>'; }
+  h += '<section class="card first"><h2>Which version of this session did you do?</h2><p class="small">Pick one. Rate your back this morning from 0 (no pain) to 10 (the worst). All three count as a kept session.</p><div id="kept">' +
+    choice('full', 'Whole session', 'Back 0 to 2. Everything on this page, as written.', '') +
+    choice('swap', 'Easier on my back', 'Back 3 (a flare-up). Same session, with gentler swaps for today.', swapList.length ? '<p class="small">Today\'s swaps:</p><ul class="small">' + swapList.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="small">Nothing to swap today: do the session as written, more gently.</p>') +
+    choice('minimum', 'Short version, 20 minutes', 'Work ran over, or back 4 to 6. Only the short list below, nothing else.', shortText ? '<p class="small">Today\'s short version: ' + esc(shortText) + '.</p>' : '') +
+    '</div><p class="small">Back 4 to 6 means no weights today: do 20 minutes of easy walking or an upright easy ride, and pick the short version. Back 7 or more, or numbness or weakness in a leg: stop for today and see a doctor or physiotherapist.</p>' +
+    '<p class="small">' + 'Picking one changes no numbers: press Done on each exercise as you finish it.' + '</p></section>';
 
   // ---- Monday: the weekly body numbers (13.5): asked once, all blank, showing the last values; they never change a weight, rep or step
   if (s.dow === 1) {
@@ -131,21 +145,21 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     h += '<section class="card run-card" id="runCard"><h2>Runs first, before the squat</h2><p>' + esc(r.runs + ' runs of ' + r.dist + ' at ' + r.effort + ', rest: ' + r.rest.toLowerCase()) + '.</p><p class="why">' + esc(r.why || '') + '</p>' +
       (r.easy ? '<p class="small">Easy runs only this week, never sprints.</p>' : '') +
       (r.buildup ? '<p class="small">Before the first run, 2 build-up runs of 60 m: the first at about 60%, the second at about 80%, in running shoes. They are not counted.</p>' : '') +
-      '<p class="small">Easy jog 3 minutes and the drills come before. Run only if your back is 0 to 2 and your legs are not sore, on dry flat ground; otherwise 10 minutes of easy bike instead.</p>';
+      '<p class="small">How hard each run is: 60% is easy and relaxed with long strides, 75 to 80% is quick but relaxed, 90 to 95% is nearly flat out but smooth. Rest is the walk back to the start, or the minutes shown.</p><p class="small">Easy jog 3 minutes and the drills come before. Run only if your back is 0 to 2 and your legs are not sore, on dry flat ground; otherwise 10 minutes of easy bike instead.</p>';
     for (var k = 0; k < r.runs; k++) {
       h += '<div class="runrow" data-runrow="' + k + '"><label>Run ' + (k + 1) + ' of ' + r.runs + ': ' + esc(r.dist + ', ' + r.effort + ', rest ' + r.rest.toLowerCase()) + '</label><div class="seg" role="group" aria-label="Footwear for run ' + (k + 1) + '">' +
         T.SHOES.map(function (x) { return '<button type="button" data-shoe="' + x + '" data-run="' + k + '"' + (fw.locked && x !== 'shoes' ? ' disabled' : '') + ' aria-pressed="false">' + SN[x] + '</button>'; }).join('') + '</div>' +
-        '<label for="rsec' + k + '">Seconds (optional)</label><input id="rsec' + k + '" data-rsec="' + k + '" inputmode="decimal" value="' + esc(rs.secs[k]) + '"></div>';
+        '<label for="rsec' + k + '">Time of the run in seconds (optional)</label><input id="rsec' + k + '" data-rsec="' + k + '" inputmode="decimal" value="' + esc(rs.secs[k]) + '"></div>';
     }
     h += '<p class="small" id="footNote">' + (fw.locked ? esc(fw.why) + '.' : 'Barefoot or barefoot shoes only on these easy 60 m runs: at most ' + fw.cap + ' of the ' + r.runs + ' this time. Fully barefoot only on short, even grass or a clean, smooth track, checked for glass and stones; barefoot shoes may be used on the street.') + '</p>' +
       '<div id="footPain" hidden><label>Foot, calf or Achilles pain after the barefoot runs (and again the day after)?</label><div class="seg two" role="group" aria-label="Foot, calf or Achilles pain"><button type="button" data-fpain="yes" aria-pressed="false">Yes</button><button type="button" data-fpain="no" aria-pressed="false">No</button></div>' +
       '<p class="small">If you do not answer, it counts as yes. After yes, the next Monday is in running shoes, and it stays that way until a full week with no pain.</p></div>' +
       '<label>Tightness in the back of the thighs or calves after the runs?</label><div class="seg two" role="group" aria-label="Tightness"><button type="button" data-tight="no" aria-pressed="false">No</button><button type="button" data-tight="yes" aria-pressed="false">Yes</button></div>' +
       '<p class="small">If you do not answer, it counts as yes and the same step comes back next Monday.</p>' +
-      '<label>Swapped the runs for the bike?</label><div class="seg" role="group" aria-label="Runs swapped for the bike"><button type="button" data-rswap="" aria-pressed="false">No, I ran</button><button type="button" data-rswap="back" aria-pressed="false">Back</button><button type="button" data-rswap="soreness" aria-pressed="false">Soreness</button><button type="button" data-rswap="ground" aria-pressed="false">Ground</button><button type="button" data-rswap="other" aria-pressed="false">Other</button></div>' +
+      '<label>Did you do the easy bike instead of the runs? If so, why?</label><div class="seg" role="group" aria-label="Runs swapped for the bike"><button type="button" data-rswap="" aria-pressed="false">No, I ran</button><button type="button" data-rswap="back" aria-pressed="false">Back hurt</button><button type="button" data-rswap="soreness" aria-pressed="false">Sore legs</button><button type="button" data-rswap="ground" aria-pressed="false">Bad ground</button><button type="button" data-rswap="other" aria-pressed="false">Other reason</button></div>' +
       '<p class="small" id="swapNote" hidden>Easy bike, 10 minutes at 125 to 145 beats a minute, in place of the runs. Never move the runs to another day.</p>' +
       (r.note ? '<p class="small" id="runNote">' + esc(r.note) + '</p>' : '') + (r.footNote ? '<p class="small" id="footVerNote">' + esc(r.footNote) + '</p>' : '') +
-      '<button type="button" class="donebtn" id="runDone" aria-pressed="' + rs.done + '">Done as filled</button></section>';
+      '<button type="button" class="donebtn" id="runDone" aria-pressed="' + rs.done + '">Done, numbers are right</button></section>';
   }
 
   // ---- the lifts and the rides, in the programme's order (the rides keep the place the programme gives them)
@@ -155,7 +169,7 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     var hasKg = !(it.type === 'bw' || it.type === 'bridge'), isPull = it.key === 'pullup';
     var title = isPull ? (it.testOnly ? '<span data-pullname>' + esc(pullName()) + '</span> test' : '<span data-pullname>' + esc(pullName()) + '</span> (or <span data-pullalt>' + esc(pullName() === 'Pull-up' ? 'bar row' : 'pull-up') + '</span>)') : esc(it.name);
     var c = '<section class="card lift-card' + (saved ? ' done' : '') + '" data-lift="' + idx + '" data-key="' + esc(it.key) + '"' + (it.testOnly ? ' data-testonly="1"' : '') + (it.backoff ? ' data-backoff="1"' : '') + '><h2>' + (cards.length + 1) + '. ' + title + '</h2>';
-    c += '<p class="small">' + (it.testOnly ? 'One test set' : it.sets.length + ' sets of ' + esc(it.range[0] + ' to ' + it.range[1]) + (unit ? ' seconds' : ' reps') + (it.perSide ? ' per side' : '') + (it.left != null ? ', stop with ' + it.left + ' reps left' : '')) + '.' + (it.how ? ' ' + esc(it.how) : '') + (it.implement === 'ball' ? ' The slam ball.' : (it.implement === 'db' && (it.key === 'split' || it.key === 'goblet')) ? ' One adjustable dumbbell, upright at the chest.' : '') + '</p>';
+    c += '<p class="small">' + (it.testOnly ? 'One test set' : it.sets.length + ' sets of ' + esc(it.range[0] + ' to ' + it.range[1]) + (unit ? ' seconds' : ' reps') + (it.perSide ? ' per side' : '') + (it.left != null ? ', stop each set when you could still do ' + it.left + ' more' : '')) + '.' + (it.how ? ' ' + esc(it.how) : '') + (it.implement === 'ball' ? ' The slam ball.' : (it.implement === 'db' && (it.key === 'split' || it.key === 'goblet')) ? ' One adjustable dumbbell, upright at the chest.' : '') + '</p>';
     if (!it.testOnly) c += '<p class="last">' + esc(lastText(it)) + '</p>';
     c += '<p class="why">' + esc(it.why || '') + '</p>' + it.notes.map(function (n) { return '<p class="small">' + esc(n) + '</p>'; }).join('');
     if (isPull) c += '<div class="seg two" role="group" aria-label="Pull-up or bar row"><button type="button" data-pull="Pull-up" aria-pressed="' + (pullName() === 'Pull-up') + '">Pull-up</button><button type="button" data-pull="Bar row" aria-pressed="' + (pullName() === 'Bar row') + '">Bar row</button></div><p class="small">You choose once and it stays. Bar row if there is no pull-up bar.</p>';
@@ -166,8 +180,8 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
         (hasKg ? '<div><input aria-label="' + esc(it.name) + ' set ' + (j + 1) + ' weight in kg" data-k="kg" data-fill="' + esc(z.kg) + '" inputmode="decimal" value="' + esc(kgv == null ? '' : kgv) + '"><span class="u">kg' + (it.bw ? '' : '') + '</span></div>' : '<div><span class="u">body weight</span></div>') +
         '<div><input aria-label="' + esc(it.name) + ' set ' + (j + 1) + (unit ? ' seconds' : ' reps') + '" data-k="' + (unit ? 'sec' : 'reps') + '" data-fill="' + esc(unit ? z.sec : z.reps) + '" inputmode="numeric" value="' + esc(rv == null ? '' : rv) + '"><span class="u">' + (unit ? 'seconds' : 'reps') + (it.perSide ? ' per side' : '') + '</span></div></div>';
     });
-    if (it.left != null && !it.testOnly) c += '<div class="setrow"><span class="lab">Reps left</span><div><input aria-label="' + esc(it.name) + ' reps left, fewest of any set" data-k="left" data-fill="' + esc(it.left) + '" inputmode="numeric" value="' + esc(sv && sv[0] && sv[0].left != null ? sv[0].left : it.left) + '"><span class="u">fewest, any set</span></div><div></div></div>';
-    c += '<button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done as filled') + '</button></section>';
+    if (it.left != null && !it.testOnly) c += '<div class="setrow"><span class="lab">Reps in hand</span><div><input aria-label="' + esc(it.name) + ' reps you could still have done, fewest of any set" data-k="left" data-fill="' + esc(it.left) + '" inputmode="numeric" value="' + esc(sv && sv[0] && sv[0].left != null ? sv[0].left : it.left) + '"><span class="u">more reps you could still have done, fewest of any set</span></div><div></div></div>';
+    c += '<button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done, numbers are right') + '</button></section>';
     cards.push({ idx: idx, it: it, kind: 'lift' });
     return c;
   }
@@ -178,13 +192,13 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     c += '<div class="row3"><div><label for="cm' + idx + '">Minutes</label><input id="cm' + idx + '" data-k="min" data-fill="' + esc(cd.min) + '" inputmode="numeric" value="' + esc(vm == null ? '' : vm) + '"></div>' +
       '<div><label for="ck' + idx + '">Kilometres</label><input id="ck' + idx + '" data-k="km" data-fill="" inputmode="decimal" value="' + esc(vk == null ? '' : vk) + '"></div>' +
       '<div><label for="ch' + idx + '">Average heart rate</label><input id="ch' + idx + '" data-k="hr" data-fill="" inputmode="numeric" value="' + esc(saved && saved.hr != null ? saved.hr : '') + '"></div></div>';
-    c += '<div class="row3"><div><label for="cl' + idx + '">Heart rate from</label><input id="cl' + idx + '" data-k="hrLo" data-fill="' + esc(cd.hr[0]) + '" inputmode="numeric" value="' + esc(vlo) + '"></div><div><label for="cu' + idx + '">to</label><input id="cu' + idx + '" data-k="hrHi" data-fill="' + esc(cd.hr[1]) + '" inputmode="numeric" value="' + esc(vhi) + '"></div><div></div></div>';
+    c += '<div class="row3"><div><label for="cl' + idx + '">Heart rate from (beats a minute)</label><input id="cl' + idx + '" data-k="hrLo" data-fill="' + esc(cd.hr[0]) + '" inputmode="numeric" value="' + esc(vlo) + '"></div><div><label for="cu' + idx + '">to</label><input id="cu' + idx + '" data-k="hrHi" data-fill="' + esc(cd.hr[1]) + '" inputmode="numeric" value="' + esc(vhi) + '"></div><div></div></div>';
     if (e) {
       var se = saved && saved.efforts ? saved.efforts : e;
       c += '<p class="small">Hard efforts: heart rate ' + esc(cd.hard[0] + ' to ' + cd.hard[1]) + ', never above ' + cd.hrMax + '. Easy between: 125 to 145.</p><div class="row3"><div><label for="en' + idx + '">Hard efforts</label><input id="en' + idx + '" data-k="en" data-fill="' + e.n + '" inputmode="numeric" value="' + esc(se.n) + '"></div><div><label for="el' + idx + '">Minutes each</label><input id="el' + idx + '" data-k="el" data-fill="' + e.len + '" inputmode="numeric" value="' + esc(se.len) + '"></div><div><label for="ee' + idx + '">Easy minutes between</label><input id="ee' + idx + '" data-k="ee" data-fill="' + e.easy + '" inputmode="numeric" value="' + esc(se.easy) + '"></div></div>';
     }
     if (cd.test) c += '<p class="small">Write the distance and the average heart rate of the 20 minutes above (km and average heart rate).</p>';
-    c += '<p class="small">Rides from Strava reach the Gym page through your Strava file, not through this page; type the minutes and kilometres here only if you want them in this session.</p><button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done as filled') + '</button></section>';
+    c += '<p class="small">Rides from Strava reach the Gym page through your Strava file, not through this page; type the minutes and kilometres here only if you want them in this session.</p><button type="button" class="donebtn" data-done="' + idx + '" aria-pressed="' + !!saved + '">' + (saved ? 'Done' : 'Done, numbers are right') + '</button></section>';
     cards.push({ idx: idx, cd: cd, kind: 'ride' });
     return c;
   }
@@ -197,8 +211,8 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     var it; for (var i = 0; i < seqLifts.length; i++) { if (seqLifts[i].name === x.name && !seqLifts[i].testOnly && !seqLifts[i].used) { it = seqLifts[i]; it.used = true; break; } }
     if (it) h += lift(it);
   });
-  h += '<section class="card"><h2>Back pain after, 0 to 10</h2><div class="nums" id="pain">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-pain="' + n + '" aria-pressed="false">' + n + '</button>'; }).join('') + '</div></section>';
-  h += '<section class="card"><h2>Dumbbell step</h2><p class="small">How many kg to add to each dumbbell when a step is due: 5 (one 2.5 kg plate on each end) unless you change it. It must be a multiple of 5, so both ends and both dumbbells stay the same.</p><div class="row3"><div><label for="dbstep">kg per dumbbell</label><input id="dbstep" inputmode="decimal" value="' + esc(store.dbStep || 5) + '"></div><div><label>&nbsp;</label><button type="button" id="dbsave">Keep</button></div><div></div></div></section>';
+  h += '<section class="card"><h2>Back pain after, 0 to 10</h2><p class="small">0 is no pain, 10 is the worst you can imagine.</p><div class="nums" id="pain">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-pain="' + n + '" aria-pressed="false">' + n + '</button>'; }).join('') + '</div></section>';
+  h += '<section class="card"><h2>Dumbbell step</h2><p class="small">How many kg to add to each dumbbell when a step is due: 5 (one 2.5 kg plate on each end) unless you change it. It must be a multiple of 5, so both ends and both dumbbells stay the same.</p><div class="row3"><div><label for="dbstep">kg per dumbbell</label><input id="dbstep" inputmode="decimal" value="' + esc(store.dbStep || 5) + '"></div><div><label>&nbsp;</label><button type="button" id="dbsave">Save this</button></div><div></div></div></section>';
   h += '<div class="actions"><button type="button" class="main" id="save">Save</button><button type="button" id="send">Send to PC</button></div><p class="small" style="margin-top:8px" id="sentLine"></p><p class="small">Saved on this phone only. Send to PC makes a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page reads.</p>';
   app.innerHTML = h;
 
@@ -220,8 +234,8 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
     Array.prototype.forEach.call(app.querySelectorAll('[data-rswap]'), function (b) { b.setAttribute('aria-pressed', String(rs.swap === b.getAttribute('data-rswap'))); });
     var fp = document.getElementById('footPain'); if (fp) fp.hidden = !rs.shoes.some(function (x) { return x !== 'shoes'; }) || !!rs.swap;
     var sn = document.getElementById('swapNote'); if (sn) sn.hidden = !rs.swap;
-    var rd = document.getElementById('runDone'); if (rd) { rd.setAttribute('aria-pressed', String(rs.done)); rd.textContent = rs.done ? 'Done' : 'Done as filled'; var rc = document.getElementById('runCard'); rc.classList.toggle('done', rs.done); }
-    cards.forEach(function (cc) { var el = cardEl(cc.idx), on = !!doneSet[cc.idx], b = el.querySelector('[data-done]'); el.classList.toggle('done', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? (changed(el) ? 'Done, with your changes' : 'Done') : (changed(el) ? 'Done with my changes' : 'Done as filled'); });
+    var rd = document.getElementById('runDone'); if (rd) { rd.setAttribute('aria-pressed', String(rs.done)); rd.textContent = rs.done ? 'Done' : 'Done, numbers are right'; var rc = document.getElementById('runCard'); rc.classList.toggle('done', rs.done); }
+    cards.forEach(function (cc) { var el = cardEl(cc.idx), on = !!doneSet[cc.idx], b = el.querySelector('[data-done]'); el.classList.toggle('done', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? (changed(el) ? 'Done, with the numbers you typed' : 'Done') : (changed(el) ? 'Done, with the numbers I typed' : 'Done, numbers are right'); });
     sentLine();
   }
   mark();
@@ -307,13 +321,13 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); 
   function persist(rec, show) {
     store.sessions[date] = rec; delete store.sent[date];
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { say('This phone could not keep it (its storage is full or blocked). Nothing was saved.', 'bad'); return null; }
-    if (show) say('Saved on this phone: ' + ({ full: 'full session', swap: 'swap session', minimum: '20-minute session' })[rec.kept] + ' for ' + dmy(date) + ', ' + rec.exercises.length + ' exercises' + (rec.cardio.length ? ', ' + rec.cardio.length + ' ride' : '') + '. It counts as kept.', 'ok');
+    if (show) say('Saved on this phone: ' + ({ full: 'whole session', swap: 'easier-on-my-back session', minimum: 'short version, 20 minutes' })[rec.kept] + ' for ' + dmy(date) + ', ' + rec.exercises.length + ' exercises' + (rec.cardio.length ? ', ' + rec.cardio.length + ' ride' : '') + '. It counts as kept.', 'ok');
     sentLine(); return rec;
   }
   function save(show) {
     var r = collect(); if (r.bad) { say(r.bad + ' Nothing was saved.', 'bad'); return null; }
-    if (!r.rec.exercises.length && !r.rec.cardio.length && !(r.rec.runs && r.rec.runs.done)) { say('Nothing is done yet, so there is nothing to save. Press "Done as filled" on an exercise first.', 'bad'); return null; }
-    if (!r.rec.kept) { say('Say how it went first: Full, Swap or 20 minutes. All three count as kept.', 'bad'); return null; }
+    if (!r.rec.exercises.length && !r.rec.cardio.length && !(r.rec.runs && r.rec.runs.done)) { say('Nothing is done yet, so there is nothing to save. Press "Done, numbers are right" on an exercise first.', 'bad'); return null; }
+    if (!r.rec.kept) { say('Say how it went first: pick Whole session, Easier on my back or Short version, 20 minutes. All three count as kept.', 'bad'); return null; }
     return persist(r.rec, show);
   }
   function send() {
