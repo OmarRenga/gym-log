@@ -193,7 +193,7 @@
       var m;
       if (/^Easy ride/i.test(nm)) { m = /(\d+)\s*min/.exec(reps); c.min = m ? +m[1] : ''; c.note = 'Easy: you can talk in full sentences. Go by heart rate, not speed.'; c.kind = 'easy'; }
       else if (/^Easy bike finisher/i.test(nm)) { c.min = 10; c.kind = 'finisher'; c.note = 'Easy, 125 to 145 beats a minute.'; }
-      else if (/20-minute ride test/i.test(nm) || /^see the test/i.test(reps)) { c.test = true; c.kind = 'test'; c.min = 20; c.hr = [160, 180]; c.hrMax = 185; c.note = '15 minutes easy warm-up with 2 short pickups, then 20 minutes at a hard but steady pace you could just hold. Same route, same direction, same time of day. Write the distance and the average heart rate of the 20 minutes.'; }
+      else if (/20-minute ride test/i.test(nm) || /^see the test/i.test(reps)) { c.test = true; c.kind = 'test'; c.min = 20; c.text = '';  /* 18/12/2026 (hj-mxt0q8p8 point 7): no "see the test below" line; the test is the next paragraph */ c.hr = [160, 180]; c.hrMax = 185; c.note = '15 minutes easy warm-up with 2 short pickups, then 20 minutes at a hard but steady pace you could just hold. Same route, same direction, same time of day. Write the distance and the average heart rate of the 20 minutes.'; }
       else { // bike intervals or an easy spin
         var e = /(\d+)(?:\s+hard efforts)?\s+of\s+(\d+)\s+min,\s*(\d+)\s+min easy/i.exec(reps);
         if (e) { c.kind = 'intervals'; c.efforts = { n: +e[1], len: +e[2], easy: +e[3] }; c.min = 40; c.hr = [125, 145]; c.hard = [160, 180]; c.hrMax = 185; c.note = 'Warm up 10 minutes easy, then the hard efforts (you can say only a few words, never above 185), easy between, then 8 to 10 minutes easy. The bike part is about 40 minutes.'; }
