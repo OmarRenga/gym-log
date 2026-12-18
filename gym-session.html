@@ -84,6 +84,8 @@ button.choicebtn span { display: block; font-size: 14px; font-weight: 400; }
   if (isNaN(wk)) wk = T.weekOf(null, date);
 
   var store; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; } if (!store.sessions) store.sessions = {}; if (!store.sent) store.sent = {};
+  // 18/12/2026, Omar (For you 663): "One empty dumbbell handle is like 4kg but just say it's 5. The most one empty dumbbell can take it probably 50kg. Smallest step in the cable is 2.5kg". Used until he changes them under Equipment (filled once into blank fields; a field he clears later stays blank).
+  if (!store.equipSet1812) { [['handle', 5], ['dbMax', 50], ['cableStep', 2.5]].forEach(function (d) { if (store[d[0]] === undefined || store[d[0]] === '' || store[d[0]] === null) store[d[0]] = d[1]; }); store.equipSet1812 = 1; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   var importMsg = null;
   // the first saved record can arrive in the link after "#start=" (made on the PC, never published): it is added once, then the link is cleaned
   (function () {

@@ -73,6 +73,7 @@ ok('Split squat: slam ball up to 15 per leg, then one dumbbell (weight left for 
   const ball = (d, w, r, left) => sess(d, w, [exI('Rear-foot-elevated split squat, slam ball or dumbbell', 12, r, 'ball')].map((e) => { e.sets.forEach((z) => { z.left = left; }); return e; }));
   const mid = get(F.build(T, P, [ball('2026-12-24', 1, [11, 10, 10], 3)], '2026-12-31', { week: 2 }), 'split'); assert.deepStrictEqual(kgs(mid), [12, 12, 12]); assert.deepStrictEqual(reps(mid), [12, 11, 11]); assert.strictEqual(mid.implement, 'ball');
   const up = get(F.build(T, P, [ball('2026-12-24', 1, [15, 15, 15], 4)], '2026-12-31', { week: 2 }), 'split'); assert.deepStrictEqual(kgs(up), ['', '', '']); assert.deepStrictEqual(reps(up), [8, 8, 8]); assert.strictEqual(up.implement, 'db');
+  const up5 = get(F.build(T, P, [ball('2026-12-24', 1, [15, 15, 15], 4)], '2026-12-31', { week: 2, handle: 5, dbMax: 50, cableStep: 2.5 }), 'split'); assert.deepStrictEqual(kgs(up5), [15, 15, 15]); assert.strictEqual(up5.implement, 'db');   // 18/12/2026: his handle 5 kg, so the first dumbbell level is 5 + 10 = 15
   const db = sess('2026-12-31', 2, [exI('Rear-foot-elevated split squat, slam ball or dumbbell', 14, [15, 15, 15], 'db')].map((e) => { e.sets.forEach((z) => { z.left = 3; }); return e; }));
   const nx = get(F.build(T, P, [db], '2027-01-07', { week: 3 }), 'split'); assert.deepStrictEqual(kgs(nx), [19, 19, 19]); assert.deepStrictEqual(reps(nx), [8, 8, 8]);
 });

@@ -87,7 +87,8 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     const KEY = 'ttc-gym-session-v1', nowS = (async () => JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY)));
     const realistic = { sessions: { '2026-12-16': { id: 'session-2026-12-16', date: '2026-12-16', day: 'Day 2', week: 0, kept: 'full', exercises: [], cardio: [{ kind: 'easy', km: 21.5, min: 60, hr: 135 }] },
       '2026-12-24': { id: 'session-2026-12-24', date: '2026-12-24', day: 'Day 3', week: 1, kept: 'full', exercises: [{ name: 'Cable lat pulldown (or cable row)', key: 'pulldown', sets: [12, 12, 12].map((r) => ({ kg: 30, reps: r, left: 5 })) }], cardio: [] },
-      '2026-12-17': seed.sessions[0] }, sent: { '2026-12-16': '2026-12-16T20:00:00Z' }, pull: 'Bar row', dbStep: 5, futureKey: { keep: 'me' } };
+      '2026-12-17': seed.sessions[0] }, sent: { '2026-12-16': '2026-12-16T20:00:00Z' }, pull: 'Bar row', dbStep: 5, equipSet1812: 1, futureKey: { keep: 'me' } };
+    await page.evaluate((k) => localStorage.removeItem(k), 'ttc-gym-session-v1'); await page.goto(base + 'gym-session.html?d=2027-01-07', { waitUntil: 'load' }); assert.deepStrictEqual(await page.evaluate(() => ['hdl', 'dbmax', 'cstep'].map((i) => document.getElementById(i).value)), ['5', '50', '2.5']); ok('his equipment numbers (18/12/2026) show on the Equipment card of a phone that had none: handle 5, heaviest 50, notch 2.5');
     await page.evaluate((k, v) => localStorage.setItem(k, v), KEY, JSON.stringify(realistic));
     await page.goto(base + 'gym-session.html?d=2026-12-23', { waitUntil: 'load' });
     assert.strictEqual(await page.$eval('[data-cardio] input[data-k=km]', (e) => e.value), ''); assert.strictEqual(await page.$eval('[data-cardio] input[data-k=km]', (e) => e.placeholder), '21.5'); ok('a ride shows the last ride of the same kind as a grey reading, the box itself stays blank');
@@ -120,7 +121,7 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     }
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]); ok('measured at 390 px, light and dark: every control 44 px or more, inputs 16 px or more, set numbers 22 px or more, no sideways overflow, contrast 4.5 or more, Save bar sticky, front page buttons clear on the paper');
     // 8. service worker cache bumped and covers the new files
-    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v9/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v9 and holds the session page, plan and pre-fill');
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v10/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v9 and holds the session page, plan and pre-fill');
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
   if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log(n + ' passed');
 })();
