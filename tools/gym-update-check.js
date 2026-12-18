@@ -14,12 +14,12 @@ const PUP = process.env.PUPPETEER_DIR || 'C:/Users/otema/.ttc/dev/tools/clicktes
 const die = (m, c) => { console.log('\n*** GYM UPDATE CHECK: ' + m + ' ***'); process.exit(c); };
 let puppeteer; try { puppeteer = require(path.join(PUP, 'puppeteer-core')); } catch (e) { die('NOT RUN: puppeteer-core not found in ' + PUP + '. This is a failure, not a pass.', 2); }
 if (!fs.existsSync(CHROME)) die('NOT RUN: Chrome not found at ' + CHROME + '. This is a failure, not a pass.', 2);
-const FILES = ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest', 'icon.png', 'gym-session.html', 'gym-plan.js', 'gym-fill.js'];
+const FILES = ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest', 'icon.png', 'icon-dumbbell.svg', 'icon-dumbbell-32.png', 'icon-dumbbell-180.png', 'icon-dumbbell-192.png', 'icon-dumbbell-512.png', 'icon-dumbbell-maskable-512.png', 'gym-session.html', 'gym-plan.js', 'gym-fill.js'];
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'gymsite-')), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gymprof-'));
 const clear = () => FILES.forEach((f) => { try { fs.unlinkSync(path.join(site, f)); } catch (e) {} });
 function putOld() { clear(); FILES.forEach((f) => { try { fs.writeFileSync(path.join(site, f), cp.execFileSync('git', ['show', OLD + ':' + f], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1e8 })); } catch (e) {} }); }
 function putNew() { clear(); FILES.forEach((f) => { if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(site, f)); }); }
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'), p = path.join(site, u);
   if (!p.startsWith(site)) { r.writeHead(403); return r.end(); }
   fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(b); }); });

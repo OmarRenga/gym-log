@@ -28,6 +28,21 @@ const server = http.createServer((q, r) => { const p = path.join(ROOT, decodeURI
     if (m.lines !== 1) fails.push('"Gym log home" wraps onto ' + m.lines + ' lines'); if (m.link < 44) fails.push('"Gym log home" is only ' + Math.round(m.link) + ' px tall'); if (m.right > 390) fails.push('"Gym log home" runs off the screen');
     await page.evaluate(() => window.scrollTo(0, 500)); await new Promise((r) => setTimeout(r, 200));
     const b2 = await page.evaluate(() => document.querySelector('#progbar').getBoundingClientRect().top); if (Math.abs(b2) > 1) fails.push('after scrolling the pinned bar sits ' + b2 + ' px from the top, not 0');
+    // solid bar: opaque background, nothing painted over it, nothing seen through it
+    const bar = await page.evaluate(() => { const b = document.querySelector('#progbar'), cs = getComputedStyle(b), m = /rgba?(([^)]+))/.exec(cs.backgroundColor), parts = m ? m[1].split(/[ ,/]+/).filter(Boolean) : [], alpha = parts.length > 3 ? parseFloat(parts[3]) : 1;
+      const r = b.getBoundingClientRect(), pts = [[10, r.top + 3], [195, r.top + 3], [380, r.top + 3], [10, r.bottom - 3], [195, r.bottom - 3], [380, r.bottom - 3]], bad = pts.filter((q) => { const el = document.elementFromPoint(q[0], q[1]); return !(el && b.contains(el)); }).length;
+      return { alpha, img: cs.backgroundImage, bf: cs.backdropFilter || cs.webkitBackdropFilter || 'none', op: cs.opacity, z: cs.zIndex, bad }; });
+    if (bar.alpha !== 1) fails.push('the pinned bar background is not fully solid (alpha ' + bar.alpha + ')'); if (bar.img !== 'none') fails.push('the pinned bar has a background image'); if (bar.bf !== 'none') fails.push('the pinned bar has a backdrop filter'); if (+bar.op !== 1) fails.push('the pinned bar is transparent');
+    if (bar.bad) fails.push(bar.bad + ' of 6 points on the pinned bar are covered by another element');
+    line += ', bar alpha ' + bar.alpha;
+    // the bike block: one line per label, boxes of a row on the same top
+    await page.evaluate(() => { const c = document.querySelector('[data-cardio="1"]'); if (c) c.scrollIntoView(); });
+    const bike = await page.evaluate(() => { const out = []; document.querySelectorAll('[data-cardio="1"] .row3').forEach((row, i) => { const labs = [], tops = [];
+        row.querySelectorAll('label').forEach((l) => { const g = document.createRange(); g.selectNodeContents(l); labs.push({ t: l.textContent, lines: g.getClientRects().length, over: l.scrollWidth > l.clientWidth + 1 }); });
+        row.querySelectorAll('input').forEach((x) => tops.push(x.getBoundingClientRect().top)); out.push({ i, labs, tops }); }); return out; });
+    if (!bike.length) fails.push('no bike block found on the page'); let nb = 0;
+    bike.forEach((r) => { r.labs.forEach((l) => { nb++; if (l.lines !== 1) fails.push('bike label "' + l.t + '" runs over ' + l.lines + ' lines'); if (l.over) fails.push('bike label "' + l.t + '" is wider than its box'); }); if (Math.max.apply(null, r.tops) - Math.min.apply(null, r.tops) > 2) fails.push('bike row ' + r.i + ': the boxes are not on one top (' + r.tops.map(Math.round).join(', ') + ')'); });
+    line += ', ' + nb + ' bike labels checked';
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
-  console.log(line); if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log('ok   top of the session page: progress line under the notch, Gym log home on one line');
+  console.log(line); if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log('ok   top of the session page: progress line under the notch, Gym log home on one line, solid bar, bike labels on one line and boxes level');
 })();
