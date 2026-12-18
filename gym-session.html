@@ -56,6 +56,20 @@ label { display: block; font-weight: 600; font-size: 14px; color: var(--ink-2); 
 .msg.bad { background: var(--crit-soft); border-color: var(--crit); }
 .msg.ok { background: var(--good-soft); border-color: var(--good); }
 .msg.warn { background: var(--warn-soft); border-color: var(--warn); }
+/* 18/12/2026: the version card folds to one line once a version is picked. Motion from Base UI Collapsible: panel height 150ms ease-out, chevron 100ms ease-out; off under reduced motion. */
+.vcard { padding: 0; overflow: hidden; }
+.vsum { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; margin: 0; text-align: left; background: transparent; color: var(--ink); border: 0; border-radius: 0; font-size: 16px; }
+.vsum[hidden] { display: none; }
+.vsum .vl { flex: 1; min-width: 0; }
+.vsum .vc { color: var(--ink-2); font-size: 14px; }
+.vsum .vchev { flex: none; transition: transform 100ms ease-out; transform: rotate(180deg); }
+.vcard.folded .vsum .vchev { transform: rotate(0deg); }
+.vsum:focus-visible { outline-offset: -3px; }
+.vpanel { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 150ms ease-out, visibility 150ms; visibility: visible; }
+.vcard.folded .vpanel { grid-template-rows: 0fr; visibility: hidden; }
+.vin { overflow: hidden; min-height: 0; padding: 14px; }
+.vcard.folded .vin { padding-top: 0; padding-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .vpanel, .vsum .vchev { transition: none; } }
 .choice { margin: 8px 0 12px; }
 button.choicebtn { display: block; width: 100%; min-height: 60px; text-align: left; padding: 10px 14px; }
 button.choicebtn b { display: block; font-size: 17px; }
@@ -182,12 +196,14 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   var swapList = ((P.plan.swap || {})[s.dow] || []).map(function (t) { t = t.replace(/\s*\((?:running|barefoot option)[^)]*\)/g, '').replace(/\.$/, ''); var m = /^(.*) instead of (.*)$/.exec(t); return m ? 'Instead of ' + m[2] + ': ' + m[1] : t; });
   var shortText = s.minimum ? upper(s.minimum.replace(/\.$/, '').replace(/2 reps left/, 'stopping each set when you could still do 2 more reps')) : '';
   function choice(k, name, line, extra) { return '<div class="choice"><button type="button" class="choicebtn" data-kept="' + k + '" aria-pressed="false"><b>' + name + '</b><span>' + line + '</span></button>' + extra + '</div>'; }
-  h += '<section class="card first"><h2>Which version of this session did you do?</h2><p class="small">Pick one. Rate your back this morning from 0 (no pain) to 10 (the worst). All three count as a kept session.</p><div id="kept">' +
+  // 18/12/2026: once a version is picked the card folds to one line (a pick is kept in the session record, so the fold holds after a reload); before a pick it is open
+  var KNAME = { full: 'Whole session', swap: 'Easier on my back', minimum: 'Short version, 20 minutes' }, pickedAtLoad = !!(cur.kept && KNAME[cur.kept]);
+  h += '<section class="card first vcard' + (pickedAtLoad ? ' folded' : '') + '" id="vcard"><button type="button" class="vsum" id="vsum" aria-expanded="' + (pickedAtLoad ? 'false' : 'true') + '" aria-controls="vpanel" ' + (pickedAtLoad ? '' : 'hidden ') + '><span class="vl">Version: <b id="vname">' + (pickedAtLoad ? esc(KNAME[cur.kept]) : '') + '</b></span><span class="vc">Change</span><svg class="vchev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="vpanel" id="vpanel"' + (pickedAtLoad ? ' inert' : '') + '><div class="vin"><h2>Which version of this session did you do?</h2><p class="small">Pick one. Rate your back this morning from 0 (no pain) to 10 (the worst). All three count as a kept session.</p><div id="kept">' +
     choice('full', 'Whole session', 'Back 0 to 2. Everything on this page, as written.', '') +
     choice('swap', 'Easier on my back', 'Back 3 (a flare-up). Same session, with gentler swaps for today.', swapList.length ? '<p class="small">Today\'s swaps:</p><ul class="small">' + swapList.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="small">Nothing to swap today: do the session as written, more gently.</p>') +
     choice('minimum', 'Short version, 20 minutes', 'Work ran over, or back 4 to 6. Only the short list below, nothing else.', shortText ? '<p class="small">Today\'s short version: ' + esc(shortText) + '.</p>' : '') +
     '</div><p class="small">Back 4 to 6 means no weights today: do 20 minutes of easy walking or an upright easy ride, and pick the short version. Back 7 or more, or numbness or weakness in a leg: stop for today and see a doctor or physiotherapist.</p>' +
-    '<p class="small">' + 'Picking one changes no numbers: tick each set as you finish it, and press Finish at the top when you are done.' + '</p></section>';
+    '<p class="small">' + 'Picking one changes no numbers: tick each set as you finish it, and press Finish at the top when you are done.' + '</p></div></div></section>';
 
   // ---- Monday: the weekly body numbers (13.5): asked once, all blank, showing the last values; they never change a weight, rep or step
   if (s.dow === 1) {
@@ -321,6 +337,10 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   function restFor(i) { var cc = cards[i]; return cc && cc.it && typeof cc.it.rest === 'number' && cc.it.rest > 0 ? cc.it.rest : 90; }
   var ticker = setInterval(clockTick, 250);
     function chipStep(cc, k) { if (k === 'kg') return cc.it.implement === 'db' && store.dbStep > 0 ? +store.dbStep : (cc.it.notch && store.cableStep > 0 ? +store.cableStep : 2.5); return k === 'sec' ? 5 : 1; }
+  function fold(on) {   // on = fold to one line; off = open to change the pick
+    var c = document.getElementById('vcard'), sm = document.getElementById('vsum'), pn = document.getElementById('vpanel'); if (!c) return;
+    sm.hidden = false; document.getElementById('vname').textContent = KNAME[kept] || ''; c.classList.toggle('folded', on); sm.setAttribute('aria-expanded', String(!on)); if (on) pn.setAttribute('inert', ''); else pn.removeAttribute('inert');
+  }
   function mark() {
     Array.prototype.forEach.call(app.querySelectorAll('[data-kept]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-kept') === kept)); });
     Array.prototype.forEach.call(app.querySelectorAll('[data-pain]'), function (b) { b.setAttribute('aria-pressed', String(pain != null && +b.getAttribute('data-pain') === pain)); });
@@ -349,7 +369,8 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   function num(v) { v = String(v == null ? '' : v).replace(',', '.').trim(); return v === '' ? '' : (isFinite(+v) ? +v : NaN); }
   app.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-kept')) { kept = b.getAttribute('data-kept'); mark(); autosave(); }
+    if (b.hasAttribute('data-kept')) { kept = b.getAttribute('data-kept'); mark(); autosave(); fold(true); }
+    else if (b.id === 'vsum') { fold(b.getAttribute('aria-expanded') === 'true'); }
     else if (b.hasAttribute('data-pain')) { pain = +b.getAttribute('data-pain'); mark(); autosave(); }
     else if (b.hasAttribute('data-pull')) { store.pull = b.getAttribute('data-pull'); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} Array.prototype.forEach.call(app.querySelectorAll('[data-pull]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-pull') === store.pull)); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullname]'), function (x) { x.textContent = pullName(); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullalt]'), function (x) { x.textContent = pullName() === 'Pull-up' ? 'bar row' : 'pull-up'; }); }
     else if (b.hasAttribute('data-shoe')) {

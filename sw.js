@@ -1,7 +1,7 @@
 // Keeps the Gym log working with no signal: the app's own files are kept on the phone. No data passes through here.
 // v13 (18/12/2026): dumbbell icon (new file names so the old icon is not reused), solid top bar, bike boxes level. v10 (18/12/2026): his equipment numbers are set by default (handle 5 kg, heaviest dumbbell 50 kg, cable notch 2.5 kg). v9 (17/12/2026): design pass (one colour set on both pages, bigger numbers, sticky Save, equipment settings, cable notch button). v8 (18/12/2026): the session page says in plain words what each choice means. v7 (18/12/2026): an installed older copy now updates itself on its first open. The new worker takes over, then reloads the open page(s) (the old app.js has no reload of its own).
 // Pages are fetched from the network first (revalidated, so the 10-minute cache of the website does not hold the old plan), the saved copy is the fallback when there is no signal.
-var CACHE = 'gym-log-v14';
+var CACHE = 'gym-log-v15';
 var FILES = ['./', 'index.html', 'app.js', 'gym-session.html', 'gym-plan.js', 'gym-fill.js', 'manifest.webmanifest', 'icon-dumbbell.svg', 'icon-dumbbell-32.png', 'icon-dumbbell-180.png', 'icon-dumbbell-192.png', 'icon-dumbbell-512.png', 'icon-dumbbell-maskable-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) {
