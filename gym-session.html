@@ -13,12 +13,12 @@
      and is what next time builds on. "Send to PC" hands over a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page on the PC reads. No account, no server.
      Motion is short CSS transitions only (see the style block). -->
 <style>
-:root { --paper: #f3f0f6; --panel: #fbfafc; --line: #ddd5e5; --line-strong: #c3b7cf; --ink: #1d1726; --ink-2: #463e52; --muted: #685f75; --accent: #3b1f4d; --accent-ink: #f5f0e1; --good: #266b42; --good-ink: #ffffff; --good-soft: #dff1e5; --crit: #a63f31; --crit-soft: #f6dfdb; --warn: #765b0a; --warn-soft: #f6e9bd; --info-soft: #e4dcf2; }
+:root { --sat: env(safe-area-inset-top, 0px); --paper: #f3f0f6; --panel: #fbfafc; --line: #ddd5e5; --line-strong: #c3b7cf; --ink: #1d1726; --ink-2: #463e52; --muted: #685f75; --accent: #3b1f4d; --accent-ink: #f5f0e1; --good: #266b42; --good-ink: #ffffff; --good-soft: #dff1e5; --crit: #a63f31; --crit-soft: #f6dfdb; --warn: #765b0a; --warn-soft: #f6e9bd; --info-soft: #e4dcf2; }
 @media (prefers-color-scheme: dark) { :root { --paper: #261c2e; --panel: #2e2338; --line: #45374f; --line-strong: #574766; --ink: #f3eddc; --ink-2: #cbc1d2; --muted: #b3a8c0; --accent: #c4b0ea; --accent-ink: #1b1024; --good: #8fd3a6; --good-ink: #10261a; --good-soft: #1f3a2a; --crit: #f0a79b; --crit-soft: #4a2420; --warn: #e0be52; --warn-soft: #3d3216; --info-soft: #33264b; } }
 * { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); }
-main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) max(14px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) max(14px, env(safe-area-inset-left)); }
+main { max-width: 640px; margin: 0 auto; padding: 0 max(14px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) max(14px, env(safe-area-inset-left)); }
 h1 { font: 600 28px/1.15 "Sitka Display", Georgia, serif; margin: 6px 0 2px; }
 h2 { font: 600 20px/1.2 "Sitka Subheading", Georgia, serif; margin: 0 0 6px; }
 .sub { color: var(--ink-2); margin: 0 0 14px; font-size: 17px; }
@@ -47,7 +47,7 @@ label { display: block; font-weight: 600; font-size: 14px; color: var(--ink-2); 
 .setrow .lab { font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .setrow .u { font-size: 13px; color: var(--muted); display: block; text-align: center; margin-top: 2px; }
 .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-#msg { position: sticky; top: env(safe-area-inset-top); z-index: 7; }
+#msg { position: sticky; top: var(--sat); z-index: 7; }
 .msg { border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; border: 1px solid var(--line-strong); background: var(--info-soft); color: var(--ink); }
 #msg .msg { margin: 0 0 8px; }
 .msg.bad { background: var(--crit-soft); border-color: var(--crit); }
@@ -61,7 +61,8 @@ button.choicebtn span { display: block; font-size: 14px; font-weight: 400; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: sticky; bottom: 0; z-index: 6; margin: 0 -14px; padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px); background: var(--paper); border-top: 1px solid var(--line-strong); }
 .actions button { min-height: 52px; font-weight: 600; }
 .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-.top a { color: var(--accent); display: inline-block; padding: 12px 0 12px 12px; }
+.top a { color: var(--accent); display: inline-flex; align-items: center; min-height: 44px; padding: 0 0 0 12px; white-space: nowrap; flex: none; }
+.top .small { flex: 1 1 auto; min-width: 0; }
 .runrow { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 /* 18/12/2026 session redesign: tick per set, progress line, rest bar, sheet. No React Bits: plain-JS phone page, no React. Motion is a short CSS transition only. */
 .setrow[data-set] { grid-template-columns: 44px 1fr 1fr 44px 52px; gap: 6px; transition: background-color .15s; border-radius: 10px; }
@@ -91,10 +92,10 @@ button.foldbar { display: none; width: 100%; text-align: left; font-weight: 600;
 .lift-card.fold > :not(button.foldbar) { display: none; }
 .lift-card.fold > button.foldbar { display: block; }
 details.more { margin: 4px 0; } details.more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ink-2); font-size: 14px; }
-.progbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 10px; margin: 0 -14px 6px; padding: max(6px, env(safe-area-inset-top)) 14px 6px; min-height: 60px; background: var(--paper); border-bottom: 1px solid var(--line-strong); font-variant-numeric: tabular-nums; }
+.progbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 10px; margin: 0 -14px 6px; padding: max(6px, var(--sat)) 14px 6px; min-height: 60px; background: var(--paper); border-bottom: 1px solid var(--line-strong); font-variant-numeric: tabular-nums; }
 .progbar .pt { flex: 1; font-weight: 700; font-size: 17px; } .progbar .pt span { color: var(--ink-2); font-weight: 600; }
 .progbar button { min-height: 48px; min-width: 88px; font-weight: 700; }
-#msg { top: 62px; }
+#msg { top: calc(var(--sat) + 62px); }
 main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .restbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--panel); border-top: 2px solid var(--accent); padding: 8px max(14px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(14px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 8px; max-width: 640px; margin: 0 auto; }
 .restbar[hidden] { display: none; }
