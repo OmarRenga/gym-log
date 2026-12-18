@@ -24,14 +24,14 @@ const rgb = (s) => (/rgba?\(([^)]+)\)/.exec(s)[1].split(/[ ,/]+/).filter(Boolean
     const page = await browser.newPage(); await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     page.on('pageerror', (e) => fails.push('page error: ' + e.message));
     await page.goto(url, { waitUntil: 'load' }); await page.waitForSelector('#vcard');
-    const st = () => page.evaluate(() => ({ folded: document.getElementById('vcard').classList.contains('folded'), exp: document.getElementById('vsum').getAttribute('aria-expanded'), sumShown: !document.getElementById('vsum').hidden, h: document.getElementById('vcard').getBoundingClientRect().height, name: document.getElementById('vname').textContent }));
+    const st = () => page.evaluate(() => ({ folded: document.getElementById('vcard').classList.contains('folded'), exp: document.getElementById('vsum').getAttribute('aria-expanded'), sumShown: !document.getElementById('vsum').hidden, h: document.getElementById('vcard').getBoundingClientRect().height - (document.getElementById('vsafe') ? document.getElementById('vsafe').getBoundingClientRect().height : 0), safe: (function () { var e = document.getElementById('vsafe'); if (!e) return false; var r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.height > 20 && cs.visibility !== 'hidden' && !e.closest('[inert]'); })(), name: document.getElementById('vname').textContent }));
     const s0 = await st(), before0 = await firstTop(page);
     if (s0.folded) fails.push('before a pick the card is folded'); if (s0.sumShown) fails.push('before a pick the one-line summary is showing');
     await page.click('[data-kept="swap"]'); await sleep(500);
     const s1 = await st(), before = await firstTop(page);
     // "before" = pick made but card open is measured first, then folded: take the open figure from s0 (no pick yet, same card height)
     if (!s1.folded) fails.push('after a pick the card did not fold'); if (s1.exp !== 'false') fails.push('aria-expanded is ' + s1.exp + ' after the fold'); if (s1.name !== 'Easier on my back') fails.push('the line names "' + s1.name + '"');
-    if (s1.h > 70) fails.push('the folded card is ' + Math.round(s1.h) + ' px tall, not one line');
+    if (!s1.safe) fails.push('the back-pain safety line is not shown under the folded card'); if (!s0.safe) fails.push('the back-pain safety line is not shown before a pick'); if (s1.h > 70) fails.push('the folded card is ' + Math.round(s1.h) + ' px tall, not one line');
     if (before.y >= 844) fails.push('after the fold the first exercise top is at ' + Math.round(before.y) + ' px, not inside the first screen (844)'); if (before.scroll !== 0) fails.push('the page scrolled');
     out.push('first exercise top: pick open ' + Math.round(before0.y) + ' px, folded ' + Math.round(before.y) + ' px of 844 (' + Math.round(100 * before.y / 844) + '% down the screen); card ' + Math.round(s0.h) + ' px open, ' + Math.round(s1.h) + ' px folded');
     // reload: the fold holds (the pick was saved by the app)

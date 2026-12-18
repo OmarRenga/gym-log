@@ -58,6 +58,7 @@ label { display: block; font-weight: 600; font-size: 14px; color: var(--ink-2); 
 .msg.warn { background: var(--warn-soft); border-color: var(--warn); }
 /* 18/12/2026: the version card folds to one line once a version is picked. Motion from Base UI Collapsible: panel height 150ms ease-out, chevron 100ms ease-out; off under reduced motion. */
 .vcard { padding: 0; overflow: hidden; }
+.vcard .vsafe { margin: 0; padding: 4px 14px 12px; border-top: 1px solid var(--line); }
 .vsum { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; margin: 0; text-align: left; background: transparent; color: var(--ink); border: 0; border-radius: 0; font-size: 16px; }
 .vsum[hidden] { display: none; }
 .vsum .vl { flex: 1; min-width: 0; }
@@ -202,8 +203,9 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     choice('full', 'Whole session', 'Back 0 to 2. Everything on this page, as written.', '') +
     choice('swap', 'Easier on my back', 'Back 3 (a flare-up). Same session, with gentler swaps for today.', swapList.length ? '<p class="small">Today\'s swaps:</p><ul class="small">' + swapList.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="small">Nothing to swap today: do the session as written, more gently.</p>') +
     choice('minimum', 'Short version, 20 minutes', 'Work ran over, or back 4 to 6. Only the short list below, nothing else.', shortText ? '<p class="small">Today\'s short version: ' + esc(shortText) + '.</p>' : '') +
-    '</div><p class="small">Back 4 to 6 means no weights today: do 20 minutes of easy walking or an upright easy ride, and pick the short version. Back 7 or more, or numbness or weakness in a leg: stop for today and see a doctor or physiotherapist.</p>' +
-    '<p class="small">' + 'Picking one changes no numbers: tick each set as you finish it, and press Finish at the top when you are done.' + '</p></div></div></section>';
+    '</div><p class="small">' + 'Picking one changes no numbers: tick each set as you finish it, and press Finish at the top when you are done.' + '</p></div></div>' +
+    // 18/12/2026: the back-pain safety line stays shown under the folded card (safety text is never folded away)
+    '<p class="small vsafe" id="vsafe">Back 4 to 6 means no weights today: do 20 minutes of easy walking or an upright easy ride, and pick the short version. Back 7 or more, or numbness or weakness in a leg: stop for today and see a doctor or physiotherapist.</p></section>';
 
   // ---- Monday: the weekly body numbers (13.5): asked once, all blank, showing the last values; they never change a weight, rep or step
   if (s.dow === 1) {
