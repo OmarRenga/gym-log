@@ -54,6 +54,7 @@ label { display: block; font-weight: 600; font-size: 14px; color: var(--ink-2); 
 .msg { border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; border: 1px solid var(--line-strong); background: var(--info-soft); color: var(--ink); }
 #msg .msg { margin: 0 0 8px; }
 .msg.bad { background: var(--crit-soft); border-color: var(--crit); }
+.syncline.bad { background: var(--crit-soft); border: 1px solid var(--crit); border-radius: 8px; padding: 10px 12px; color: var(--ink); font-weight: 700; }
 .msg.ok { background: var(--good-soft); border-color: var(--good); }
 .msg.warn { background: var(--warn-soft); border-color: var(--warn); }
 /* 18/12/2026: the version card folds to one line once a version is picked. Motion from Base UI Collapsible: panel height 150ms ease-out, chevron 100ms ease-out; off under reduced motion. */
@@ -133,6 +134,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 <main id="app"><p class="msg">Opening the session...</p></main>
 <script src="gym-plan.js"></script>
 <script src="gym-fill.js"></script>
+<script src="sync.js"></script>
 <script>
 (function () {
   'use strict';
@@ -150,7 +152,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   var store; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; } if (!store.sessions) store.sessions = {}; if (!store.sent) store.sent = {};
   // 18/12/2026, Omar (For you 663): "One empty dumbbell handle is like 4kg but just say it's 5. The most one empty dumbbell can take it probably 50kg. Smallest step in the cable is 2.5kg". Used until he changes them under Equipment (filled once into blank fields; a field he clears later stays blank).
   if (!store.equipSet1812) { [['handle', 5], ['dbMax', 50], ['cableStep', 2.5]].forEach(function (d) { if (store[d[0]] === undefined || store[d[0]] === '' || store[d[0]] === null) store[d[0]] = d[1]; }); store.equipSet1812 = 1; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-  var importMsg = null;
+  var importMsg = window.GymSync && window.GymSync.arrived();
   // the first saved record can arrive in the link after "#start=" (made on the PC, never published): it is added once, then the link is cleaned
   (function () {
     var m = /^#start=([A-Za-z0-9_-]+)$/.exec(location.hash || ''); if (!m) return;
@@ -312,7 +314,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   function sv0(v) { return v > 0 ? esc(v) : ''; }
   h += '<section class="card" id="equip"><h2>Equipment</h2><p class="small">Numbers about your kit, entered once. Blank until you know them; the page asks nothing else of you about them.</p><div class="row3"><div><label for="dbstep">Dumbbell step (kg each)</label><input id="dbstep" inputmode="decimal" value="' + esc(store.dbStep || 5) + '"></div><div><label for="hdl">Handle weight (kg)</label><input id="hdl" inputmode="decimal" value="' + sv0(store.handle) + '"></div><div><label for="dbmax">Heaviest dumbbell (kg each)</label><input id="dbmax" inputmode="decimal" value="' + sv0(store.dbMax) + '"></div></div><div class="row3"><div><label for="cstep">Cable notch (kg)</label><input id="cstep" inputmode="decimal" value="' + sv0(store.cableStep) + '"></div><div><label>&nbsp;</label><button type="button" id="dbsave">Save</button></div><div></div></div><p class="small">The dumbbell step must be a multiple of 5 kg (one 2.5 kg plate on each end, so both ends and both dumbbells stay the same). The heaviest dumbbell can also be set from a dumbbell card (No more plates).</p></section>';
   h += '<div class="restbar" id="rest" hidden><i class="rfill" id="restfill"></i><div><span class="rl">Rest</span><span class="rt" id="restT">1:30</span></div><button type="button" data-rest="-15">-15 s</button><button type="button" data-rest="15">+15 s</button><button type="button" data-rest="skip">Skip</button></div><div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Past sessions"><div class="panel" id="sheetBody"></div></div>';
-  h += '<button type="button" class="main" id="send" style="width:100%;margin-top:12px">Send to PC</button><p class="small" style="margin-top:8px" id="sentLine"></p><p class="small">Saved on this phone only. Send to PC makes a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page reads.</p>';
+  h += '<button type="button" class="main" id="send" style="width:100%;margin-top:12px">Send to PC</button><p class="small" style="margin-top:8px" id="sentLine" role="status"></p><div id="syncBox" class="card" hidden><h2>Send sessions by themselves</h2><p class="small">Open the one-time link from the PC on this phone, or paste it here once.</p><label for="syncLink">Link from the PC</label><input id="syncLink" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="main" id="syncUse" style="width:100%;margin-top:8px">Connect to the PC</button></div><p class="small">Send to PC by hand is the fallback. It makes a file for OneDrive > Life > Health > Gym > Phone log, which the Gym page reads.</p>';
   app.innerHTML = h;
 
   var kept = cur.kept || 'full', pain = cur.painAfter;
@@ -320,8 +322,11 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   function cardEl(i) { return app.querySelector('[data-lift="' + i + '"]'); }
   function changed(card) { return Array.prototype.some.call(card.querySelectorAll('input[data-fill]'), function (el) { var f = String(el.getAttribute('data-fill')); return f !== '' && String(el.value).trim() !== f; }); }
   function sentLine() {
-    var el = document.getElementById('sentLine'), un = Object.keys(store.sessions).filter(function (d) { return !store.sent[d] && ((store.sessions[d].exercises || []).length || (store.sessions[d].cardio || []).length || store.sessions[d].runs); });
-    el.textContent = un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '.' : 'Everything saved has been sent to the PC.';
+    var el = document.getElementById('sentLine'), G = window.GymSync, sy = G && G.on(), box = document.getElementById('syncBox');
+    var un = Object.keys(store.sessions).filter(function (d) { var r = store.sessions[d]; return !store.sent[d] && !(sy && G.isSent(d, r)) && ((r.exercises || []).length || (r.cardio || []).length || r.runs); });
+    if (box) box.hidden = !!sy;
+    if (sy) { var l = G.line(); el.className = 'small syncline ' + l.kind; el.textContent = l.kind === 'ok' ? (un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '. A session is sent when you press Done at its end.' : l.text) : l.text; return; }
+    el.className = 'small'; el.textContent = un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '.' : 'Everything saved has been sent to the PC.';
   }
   // ---- progress line, rest timer, sets
   var startISO = cur.start || null, endISO = null, finished = false, rest = { on: false, end: 0, buzzed: false, over: 0, total: 90 };
@@ -446,6 +451,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
       Object.keys(eq).forEach(function (k) { if (eq[k] === '') delete store[k]; else store[k] = eq[k]; });
       store.dbStep = dv; try { localStorage.setItem(KEY, JSON.stringify(store)); say('Equipment kept (dumbbell step ' + dv + ' kg per dumbbell), from the next time a session opens.', 'ok'); } catch (e) { say('This phone could not keep it (its storage is full or blocked).', 'bad'); } }
     else if (b.id === 'send') send();
+    else if (b.id === 'syncUse') { var r0 = window.GymSync.connect(document.getElementById('syncLink').value); say(r0.text, r0.kind); if (r0.kind === 'ok') { document.getElementById('syncLink').value = ''; window.GymSync.flush(); } sentLine(); }
   });
   // a test weight typed on Monday sets the two back-off sets at 80% (13.3), unless he has typed those himself
   app.addEventListener('input', function (ev) {
@@ -569,8 +575,9 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     var sm = summary(r), rides = (r.cardio || []).length;
     app.innerHTML = '<h1>Session saved</h1><p class="sub">' + esc(NAMES[s.dow]) + ' ' + esc(dmy(date)) + ': ' + esc(s.day) + '. It counts as kept.</p><section class="card first" id="summary"><h2>Summary</h2><div class="sumgrid"><div><span class="small">Time taken</span><b id="sumTime">' + esc(sm.time) + '</b></div><div><span class="small">Sets done</span><b id="sumSets">' + sm.sets + '</b></div>' +
       (sm.kg ? '<div><span class="small">Total lifted</span><b id="sumKg">' + sm.kg + ' kg</b></div>' : '') + (rides ? '<div><span class="small">Ridden</span><b id="sumKm">' + (sm.km ? sm.km + ' km' : 'no km typed') + '</b></div>' : '') + '</div>' +
-      '<p id="sumBest">' + (sm.news.length ? '<b>New best:</b> ' + sm.news.map(esc).join('; ') + '.' : 'No new best this time.') + '</p><p class="small">Saved on this phone. Use Send to PC from the session page if you have not sent it yet.</p><button type="button" class="main" id="sumDone" style="width:100%;margin-top:8px">Done</button></section>';
+      '<p id="sumBest">' + (sm.news.length ? '<b>New best:</b> ' + sm.news.map(esc).join('; ') + '.' : 'No new best this time.') + '</p><p class="small">' + (window.GymSync && window.GymSync.on() ? 'Saved on this phone. It is sent to the PC by itself, and tried again until it arrives.' : 'Saved on this phone. Use Send to PC from the session page if you have not sent it yet.') + '</p><button type="button" class="main" id="sumDone" style="width:100%;margin-top:8px">Done</button></section>';
     window.scrollTo(0, 0);
+    if (window.GymSync) window.GymSync.flush();
   }
   function openHist(i) {
     var cc = cards[i], it = cc.it, hs = histOf(it.key).slice(-8), w = hs.some(function (x) { return x.kg > 0; }), val = function (x) { return w ? x.kg : x.rp; }, unit = w ? 'kg' : (it.unit === 'seconds' ? 's' : 'reps');
@@ -598,6 +605,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     try { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); markSent(); say('The file ' + name + ' was downloaded. Put it in OneDrive > Life > Health > Gym > Phone log.', 'ok'); }
     catch (e) { say('The file could not be made: ' + (e.message || e) + '. Your numbers are saved on this phone.', 'bad'); }
   }
+  if (window.GymSync) window.GymSync.onChange(function () { if (document.getElementById('sentLine')) sentLine(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   window.GYM_SESSION = { fill: fill, collect: collect, save: save, finish: finish };   // for testing
 })();

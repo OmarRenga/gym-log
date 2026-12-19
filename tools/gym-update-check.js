@@ -14,7 +14,7 @@ const PUP = process.env.PUPPETEER_DIR || 'C:/Users/otema/.ttc/dev/tools/clicktes
 const die = (m, c) => { console.log('\n*** GYM UPDATE CHECK: ' + m + ' ***'); process.exit(c); };
 let puppeteer; try { puppeteer = require(path.join(PUP, 'puppeteer-core')); } catch (e) { die('NOT RUN: puppeteer-core not found in ' + PUP + '. This is a failure, not a pass.', 2); }
 if (!fs.existsSync(CHROME)) die('NOT RUN: Chrome not found at ' + CHROME + '. This is a failure, not a pass.', 2);
-const FILES = ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest', 'icon.png', 'icon-dumbbell.svg', 'icon-dumbbell-32.png', 'icon-dumbbell-180.png', 'icon-dumbbell-192.png', 'icon-dumbbell-512.png', 'icon-dumbbell-maskable-512.png', 'gym-session.html', 'gym-plan.js', 'gym-fill.js'];
+const FILES = ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest', 'icon.png', 'icon-dumbbell.svg', 'icon-dumbbell-32.png', 'icon-dumbbell-180.png', 'icon-dumbbell-192.png', 'icon-dumbbell-512.png', 'icon-dumbbell-maskable-512.png', 'gym-session.html', 'gym-plan.js', 'gym-fill.js', 'sync.js'];
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'gymsite-')), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gymprof-'));
 const clear = () => FILES.forEach((f) => { try { fs.unlinkSync(path.join(site, f)); } catch (e) {} });
 function putOld() { clear(); FILES.forEach((f) => { try { fs.writeFileSync(path.join(site, f), cp.execFileSync('git', ['show', OLD + ':' + f], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1e8 })); } catch (e) {} }); }

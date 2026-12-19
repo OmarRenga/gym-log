@@ -1,0 +1,64 @@
+/* Gym log: sends finished sessions to the PC by themselves (19/12/2026).
+   The PC makes one private Google Form (one long-text question). After the one-time link (#sync=...) has put its address, entry number and a sync code on this phone,
+   every finished session is posted to that form in the background (a plain form post, no sign-in on the phone); the PC reads the answers and ignores any without the code.
+   The address and code are never in this public site: they arrive in the link after "#", which the website never receives, and stay in this phone's storage.
+   "Sent" here means the post left the phone without a network error (the form's answer cannot be read back); the PC's own read is the real proof.
+   A post that fails is retried (page open, signal back, every minute while open) until it goes; unsent for 24 hours shows one plain line. */
+(function () {
+  'use strict';
+  var K = 'ttc-gym-sync-v1', SK = 'ttc-gym-session-v1', DAY = 24 * 3600 * 1000, busy = null, listeners = [];
+  function rd(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
+  function st() { var c = rd(K) || {}; c.sent = c.sent || {}; c.q = c.q || {}; return c; }
+  function wr(c) { try { localStorage.setItem(K, JSON.stringify(c)); return true; } catch (e) { return false; } }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function sig(rec) { var s = JSON.stringify(rec), h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
+  function has(r) { return !!(r && ((r.exercises || []).length || (r.cardio || []).length || r.runs)); }
+  function on() { var c = st(); return !!(c.u && c.e && c.c); }
+  function fromPack(p) {
+    var j = JSON.parse(decodeURIComponent(escape(atob(String(p).replace(/-/g, '+').replace(/_/g, '/')))));
+    if (!j || typeof j.u !== 'string' || !/^https:\/\/docs\.google\.com\/forms\/d\/e\/[A-Za-z0-9_-]+\/formResponse$/.test(j.u) || !/^entry\.\d+$/.test(j.e || '') || typeof j.c !== 'string' || j.c.length < 8) throw new Error('not a PC link');
+    return j;
+  }
+  // takes the pack from a pasted link or from this page's address; returns { kind, text } or null
+  function connect(text) {
+    var m = /#sync=([A-Za-z0-9_-]+)/.exec(String(text || '')); if (!m) return { kind: 'bad', text: 'That is not the PC link. It has "#sync=" in it.' };
+    try { var j = fromPack(m[1]), c = st(); c.u = j.u; c.e = j.e; c.c = j.c; if (!wr(c)) return { kind: 'bad', text: 'This phone could not keep it (its storage is full or blocked).' }; return { kind: 'ok', text: 'Connected to the PC. Finished sessions are now sent by themselves.' }; }
+    catch (e) { return { kind: 'bad', text: 'The PC link could not be read (' + (e.message || e) + '). Nothing was changed.' }; }
+  }
+  var arrived = null;
+  (function () { if (/^#sync=/.test(location.hash || '')) { arrived = connect(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } })();
+
+  function pending() {
+    var store = rd(SK) || {}, ss = store.sessions || {}, c = st(), t = today();
+    return Object.keys(ss).sort().filter(function (d) { var r = ss[d]; return has(r) && (r.end || d < t) && c.sent[d] !== sig(r); });
+  }
+  function isSent(date, rec) { return on() && !!rec && st().sent[date] === sig(rec); }
+  function oldest() { var c = st(), o = 0; pending().forEach(function (d) { var t = Date.parse(c.q[d] || ''); if (t && (!o || t < o)) o = t; }); return o; }
+  function late() { var o = oldest(); return !!o && Date.now() - o > DAY; }
+  function line() {
+    if (!on()) return { kind: 'none', text: '' };
+    var p = pending(); if (!p.length) return { kind: 'ok', text: 'Every finished session has been sent to the PC.' };
+    if (late()) return { kind: 'bad', text: 'Not sent to the PC yet: no connection.' };
+    return { kind: 'wait', text: 'Waiting to send to the PC. It tries again by itself.' };
+  }
+  function changed() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
+  function body(rec) { var b = new URLSearchParams(), c = st(); b.set(c.e, 'GYM1|' + c.c + '|' + JSON.stringify(rec)); return b; }
+  function flush() {
+    if (!on()) return Promise.resolve(0); if (busy) return busy;
+    var c0 = st(), p = pending(), now = new Date().toISOString(); p.forEach(function (d) { if (!c0.q[d]) c0.q[d] = now; }); wr(c0);
+    var store = rd(SK) || {}, n = 0, chain = Promise.resolve();
+    p.forEach(function (d) {
+      chain = chain.then(function () {
+        var rec = (rd(SK) || {}).sessions && (rd(SK) || {}).sessions[d]; if (!rec) return;
+        return fetch(c0.u, { method: 'POST', mode: 'no-cors', cache: 'no-store', body: body(rec) }).then(function () { var c = st(); c.sent[d] = sig(rec); delete c.q[d]; wr(c); n++; });
+      });
+    });
+    busy = chain.then(function () { return n; }, function () { return n; }).then(function (x) { busy = null; changed(); return x; });
+    void store; return busy;
+  }
+  window.addEventListener('online', function () { flush(); });
+  setInterval(function () { if (pending().length) flush(); }, 60000);
+  window.GymSync = { on: on, connect: connect, flush: flush, pending: pending, isSent: isSent, line: line, late: late, arrived: function () { return arrived; }, onChange: function (f) { listeners.push(f); } };
+  setTimeout(flush, 300);
+})();
