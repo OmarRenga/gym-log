@@ -43,11 +43,11 @@ const contrast = (sel) => `(() => { const rgb = (s) => { const m = /rgba?\\(([^)
     await page.type('#syncLink', 'https://example.com/#nothing'); await page.click('#syncUse'); assert(/not the PC link/.test(await page.$eval('#msg', (e) => e.textContent)));
     assert.strictEqual(await store(), null, 'a wrong link stores nothing');
     await page.$eval('#syncLink', (e) => { e.value = ''; }); await page.type('#syncLink', 'https://omarrenga.github.io/gym-log/gym-session.html' + link); await page.click('#syncUse');
-    assert(/Connected to the PC/.test(await page.$eval('#msg', (e) => e.textContent))); assert(await page.$eval('#syncBox', (e) => e.hidden), 'the box hides once connected');
+    assert(/Finished sessions are now sent to the computer/.test(await page.$eval('#msg', (e) => e.textContent))); assert(await page.$eval('#syncBox', (e) => e.hidden), 'the box hides once connected');
     ok('the connect box takes the pasted link, refuses a wrong one, then hides');
     // 2. the one-time link itself: opens on a fresh page, stores the pack, cleans the address, says so
     await page.evaluate(() => localStorage.clear()); await page.goto('about:blank'); await page.goto(base + 'gym-session.html?d=2026-12-18' + link, { waitUntil: 'load' }); await sleep(500);
-    const s0 = await store(); assert(s0 && s0.u === FORM && s0.e === ENTRY && s0.c === CODE, JSON.stringify(s0)); assert.strictEqual(await page.evaluate(() => location.hash), ''); assert(/Connected to the PC/.test(await page.$eval('#msg', (e) => e.textContent)));
+    const s0 = await store(); assert(s0 && s0.u === FORM && s0.e === ENTRY && s0.c === CODE, JSON.stringify(s0)); assert.strictEqual(await page.evaluate(() => location.hash), ''); assert(/Finished sessions are now sent to the computer/.test(await page.$eval('#msg', (e) => e.textContent)));
     const bad = await page.evaluate((h) => { localStorage.removeItem('ttc-gym-sync-v1'); return window.GymSync.connect('#sync=' + btoa(JSON.stringify({ u: 'https://evil.example/formResponse', e: 'entry.1', c: 'abcdefghij' })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')).kind; }); assert.strictEqual(bad, 'bad', 'an address that is not a Google form post is refused');
     await page.goto('about:blank'); await page.goto(base + 'gym-session.html?d=2026-12-18' + link, { waitUntil: 'load' }); await sleep(300); ok('the one-time link stores the address and code, cleans the address, and refuses an address that is not a Google form');
     assert(!(await fs.promises.readFile(path.join(ROOT, 'sync.js'), 'utf8')).includes('1FAIpQLS'), 'no form address in the public code');

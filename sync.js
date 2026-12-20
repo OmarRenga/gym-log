@@ -23,7 +23,7 @@
   // takes the pack from a pasted link or from this page's address; returns { kind, text } or null
   function connect(text) {
     var m = /#sync=([A-Za-z0-9_-]+)/.exec(String(text || '')); if (!m) return { kind: 'bad', text: 'That is not the PC link. It has "#sync=" in it.' };
-    try { var j = fromPack(m[1]), c = st(); c.u = j.u; c.e = j.e; c.c = j.c; if (!wr(c)) return { kind: 'bad', text: 'This phone could not keep it (its storage is full or blocked).' }; return { kind: 'ok', text: 'Connected to the PC. Finished sessions are now sent by themselves.' }; }
+    try { var j = fromPack(m[1]), c = st(); c.u = j.u; c.e = j.e; c.c = j.c; if (!wr(c)) return { kind: 'bad', text: 'This phone could not keep it (its storage is full or blocked).' }; return { kind: 'ok', text: 'Done. Finished sessions are now sent to the computer by themselves.' }; }
     catch (e) { return { kind: 'bad', text: 'The PC link could not be read (' + (e.message || e) + '). Nothing was changed.' }; }
   }
   var arrived = null;
