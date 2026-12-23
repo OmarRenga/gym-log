@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var G = window.GE, V = window.GV, D = window.GD, X = window.GX, st = G.st, esc = V.esc, I = V.I, f = G.fnum, stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), restEl = document.getElementById('rest'), live = document.getElementById('live'), troubleEl = document.getElementById('trouble');
-  var q = new URLSearchParams(location.search), rest = st.rest || null, pad = null, lastFocus = null, just = '', lastLog = 0, stopped = false;
+  var q = new URLSearchParams(location.search), rest = st.rest || null, pad = null, lastFocus = null, just = '', lastLog = 0, lastSet = '', stopped = false;
   function setRest(r) { rest = r; st.rest = r; }
   function isDate(d) { return /^\d{4}-\d\d-\d\d$/.test(d || ''); }
   function S() { var s = G.get(st.date); if (!s) { st.date = G.mainDay(); st.screen = 'home'; s = G.get(st.date); } return s; }
@@ -50,10 +50,10 @@
   // ---- log a set
   function log(i, j) {
     var ss = S(), x = ss.steps[i], z = x.sets[j];
-    if (Date.now() - lastLog < 350) return;   // the second half of a double tap
+    if (Date.now() - lastLog < 350 && lastSet === i + ':' + j) return;   // the second half of a double tap on this set; another set counts at once
     if (z.done) { z.done = false; setRest(null); render(); return; }
     var need = G.lacks(x, z); if (need) { openPad(i, j, need, true); return; }
-    z.done = true; lastLog = Date.now(); G.stamp(ss); just = i + ':' + j; startRest(x); var all = G.isDone(x), n = G.nextStep(ss); if (n < 0) setRest(null);
+    z.done = true; lastLog = Date.now(); lastSet = i + ':' + j; G.stamp(ss); just = i + ':' + j; startRest(x); var all = G.isDone(x), n = G.nextStep(ss); if (n < 0) setRest(null);
     say(V.what(x, j) + ' logged' + (all ? ', ' + x.name + ' finished' : ''));
     render(); reveal();
   }
@@ -163,7 +163,7 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button,[data-close],[data-veil]'); if (!b) return; var d = b.dataset, a, x; if (stopped && !d.again && !d.copyraw) return; var ss = stopped ? null : S();
     if (d.veil != null) { if (pad && pad.fields.some(function (q3) { return q3.v !== q3.old; })) return pad.done(false); return closeSheet(); }
-    if (Date.now() - lastLog < 350 && d.warm) return;
+    if (Date.now() - lastLog < 350 && d.warm && d.warm === lastSet) return;
     if (d.again) return location.reload();
     if (d.copyraw) return give('gym-copy-' + G.today() + '.json', G.raw(), null);
     if (d.given) { closeSheet(); if (d.given === 'yes' && giving) giving(); giving = null; return; }
@@ -176,7 +176,8 @@
     if (d.go) { if (d.go === 'edit' && D.day((st.edit || {}).dow) == null) d = { go: 'days' }; if (d.go === 'home' && st.screen === 'days') st.date = G.mainDay(); st.screen = d.go; return render(true); }
     if (d.editday) { X.open(+d.editday, d.from || 'home'); st.screen = 'edit'; return render(true); }
     if (d.soft) return soft(+d.soft);
-    if (d.softnow) { G.soften(ss, +d.softnow); closeSheet(); return render(); }
+    if (d.softnow) { a = G.soften(ss, +d.softnow); closeSheet(); render(); return a ? toast(a) : undefined; }
+    if (d.asked) { G.takeAsked(ss.steps[+d.asked]); return render(); }
     if (d.unsoft) { x = ss.steps[+d.unsoft]; if (G.doneN(x)) { closeSheet(); return toast('You have ticked sets of this one. Take those back first.'); } G.soften(ss, +d.unsoft); closeSheet(); return render(); }
     if (d.softplan) { a = d.softplan.split(':'); x = ss.steps[+a[0]]; var np = D.replace(ss.dow, x.item, a[1]); closeSheet(); render(); return toast(np || 'Changed on every ' + G.NAMES[ss.dow] + '. Undo is in My days.'); }
     if (d.act) { if (d.act === 'start') { st.screen = 'session'; render(true); reveal(); } else if (d.act === 'finish') finish(); else if (d.act === 'mode') mode(); else { if (d.act !== 'home') window.GymNote = null; st.screen = d.act; render(true); } return; }
@@ -210,7 +211,7 @@
   });
   document.addEventListener('keydown', function (e) { if (sheet.hidden) return; if (e.key === 'Escape') { e.preventDefault(); return closeSheet(); } if (pad && /^[0-9.]$/.test(e.key)) return press(e.key); if (pad && e.key === 'Backspace') return press('del'); if (e.key === 'Tab') { var L = sheet.querySelectorAll('button'); if (!L.length) return; if (e.shiftKey && (document.activeElement === L[0] || !document.activeElement.matches('button'))) { e.preventDefault(); L[L.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === L[L.length - 1]) { e.preventDefault(); L[0].focus(); } } });
   // back after hours: today's page, with what is saved now
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible' || stopped) return; if (!G.load()) return stop(); if (D.fresh()) closeSheet(); if (st.on !== G.today() && Date.now() - (st.at || 0) > 3 * 3600e3) { closeSheet(); where(); render(true); } else if (sheet.hidden) render(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible' || stopped) return; if (!G.load()) return stop(); D.load(); if (st.on !== G.today() && Date.now() - (st.at || 0) > 3 * 3600e3) { closeSheet(); where(); render(true); } else if (sheet.hidden) render(); });
   if (window.GymSync) window.GymSync.onChange(function () { if (!stopped && sheet.hidden && (st.screen === 'settings' || st.screen === 'history')) { var i = document.getElementById('syncLink'); if (!i || !i.value) render(); } });
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});

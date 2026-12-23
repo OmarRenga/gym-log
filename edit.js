@@ -52,8 +52,8 @@
   var COUNT = [['kg', 'Weight and reps'], ['reps', 'Reps only'], ['sec', 'Seconds'], ['km', 'Minutes and km']];
   function radios(k, o) { var v = st.edit.own[k]; return '<div class="seg" role="group">' + o.map(function (x) { return '<button data-e="own:' + k + ':' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
   function own() {
-    var o = st.edit.own = st.edit.own || { name: st.edit.q || '', main: st.edit.muscle || '', count: 'kg', side: '', back: '' };
-    return '<main class="sub-page">' + topBar('pick', 'Your own exercise') + '<label for="ownName">Name</label><input id="ownName" data-f="own.name" maxlength="40" autocomplete="off" value="' + esc(o.name) + '"><label for="ownMain">Main muscle</label><select id="ownMain" data-f="own.main"><option value="">Choose</option>' + L.muscles.map(function (m) { return '<option' + (m === o.main ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select><h3>What do you count?</h3>' + radios('count', COUNT) + (o.count === 'km' ? '' : '<h3>One side at a time?</h3>' + radios('side', [['', 'No'], ['1', 'Yes']])) + '<h3>Does it load the lower back?</h3>' + radios('back', [['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']]) + '<p class="wk">Bending forward with a weight, a bar on your back or twisting: yes. Not sure counts as yes.</p><button class="go" data-e="saveown">Keep it</button></main>';
+    var o = st.edit.own = st.edit.own || { name: st.edit.q || '', main: st.edit.muscle || '', count: 'kg', side: '', back: '', run: '' };
+    return '<main class="sub-page">' + topBar('pick', 'Your own exercise') + '<label for="ownName">Name</label><input id="ownName" data-f="own.name" maxlength="40" autocomplete="off" value="' + esc(o.name) + '"><label for="ownMain">Main muscle</label><select id="ownMain" data-f="own.main"><option value="">Choose</option>' + L.muscles.map(function (m) { return '<option' + (m === o.main ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select><h3>What do you count?</h3>' + radios('count', COUNT) + (o.count === 'km' ? '' : '<h3>One side at a time?</h3>' + radios('side', [['', 'No'], ['1', 'Yes']])) + '<h3>Is it a run?</h3>' + radios('run', [['no', 'No'], ['yes', 'Yes']]) + '<h3>Does it load the lower back?</h3>' + radios('back', [['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']]) + '<p class="wk">Bending forward with a weight, a bar on your back or twisting: yes. Not sure counts as yes.</p><button class="go" data-e="saveown">Keep it</button></main>';
   }
 
   function say(no, okay) { if (no) A.toast(no); else if (okay) A.toast(okay); return !no; }
@@ -102,7 +102,7 @@
     if (a === 'unmake') return re(D.dropOwn(x), 'Taken out of your exercises.');
     if (a === 'make') { e.own = null; return A.go('own'); }
     if (a === 'own') { e.own[x] = p[2]; return A.render(); }
-    if (a === 'saveown') { var w = e.own; if (!w.name.trim()) return A.toast('Give it a name first.'); if (!w.main) return A.toast('Choose the main muscle.'); if (!w.back) return A.toast('Say if it loads the lower back.'); var q = D.addOwn(w); if (q.bad) return A.toast(q.bad); e.own = null; e.q = ''; e.muscle = ''; e.kit = ''; A.go('pick'); return see(q.id); }
+    if (a === 'saveown') { var w = e.own; if (!w.name.trim()) return A.toast('Give it a name first.'); if (!w.main) return A.toast('Choose the main muscle.'); if (!w.run) return A.toast('Say if it is a run.'); if (!w.back) return A.toast('Say if it loads the lower back.'); var q = D.addOwn(w); if (q.bad) return A.toast(q.bad); e.own = null; e.q = ''; e.muscle = ''; e.kit = ''; A.go('pick'); return see(q.id); }
   }
   function input(el) { var k = el.dataset.f, e = ed(); if (/^own\./.test(k)) { e.own[k.slice(4)] = el.value; return; } e[k] = el.value; var o = document.getElementById('found'); if (o) o.innerHTML = found(); }
   document.addEventListener('input', function (ev) { if (ev.target.dataset && ev.target.dataset.f) input(ev.target); });

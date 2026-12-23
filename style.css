@@ -71,6 +71,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top)
 #trouble { position: fixed; inset: auto 0 0; z-index: 9; background: var(--ink); color: var(--bg); font-weight: 600; padding: 14px var(--side) calc(var(--bot) + 14px); } #trouble[hidden] { display: none; }
 .toast { position: fixed; left: var(--side); right: var(--side); bottom: calc(var(--bot) + 92px); z-index: 30; background: var(--ink); color: var(--bg); padding: 14px 16px; border-radius: 10px; font-weight: 500; }
 
+#other { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 24px; background: var(--bg); color: var(--ink); font: inherit; font-size: 20px; text-align: center; } #other span { font-size: 17px; color: var(--blue); }
 @media (min-width: 560px) { #stage, #rest, .foot, .panel { max-width: 480px; margin-inline: auto; } }
 @media (hover: hover) { .menu button:hover, .hist button:hover, .keys button:hover { background: var(--soft); } }
 @media (prefers-reduced-motion: no-preference) { .tick.pop i { animation: pop .16s ease-out; } .panel { animation: up .18s ease-out; } .panel:has(.keys) { animation: none; } .go, .tick i { transition: opacity .1s; } }
