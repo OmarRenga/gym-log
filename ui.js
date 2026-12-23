@@ -203,8 +203,8 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 19 };
-  if (G.v !== 19 || V.v !== 19) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 22 };
+  if (G.v !== 22 || V.v !== 22) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   q = new URLSearchParams(location.search); where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);

@@ -11,7 +11,7 @@
 })(this, function () {
   'use strict';
   var DEFAULT = { name: 'Training', start: '16:00', end: '17:15', days: [1, 3, 4, 5], held: false, since: '2026-12-16', passed: true, weekOne: '2026-12-21', link: 'https://omarrenga.github.io/gym-log/gym-session.html' };
-  var RUN_NOTE = 'Runs: not yet checked by you', FOOT_NOTE = 'Barefoot option: not yet checked by you', SPRINT_NOTE = 'Sprints in running shoes for this programme', PAIN_NOTE = 'Running shoes until a full week with no foot, calf or Achilles pain';
+  var RUN_NOTE = '', FOOT_NOTE = '', SPRINT_NOTE = 'Sprints in running shoes for this programme', PAIN_NOTE = 'Running shoes until a full week with no foot, calf or Achilles pain';
   var WAITING_TEXT = 'Sessions start when you pass the programme', ASK_HREF = '#/home?show=for&agents=chief';   // For you 594 is the Chief's, answered by All correct / Something is wrong
   var WARN_MIN = 15 * 60 + 45;   // Home shows the day's session from 15:45
   var DAYNUM = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };

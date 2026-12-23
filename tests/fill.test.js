@@ -159,4 +159,9 @@ ok('Gaps 5: ride kilometres are no target: blank for the first ride, the last ri
   const w = F.build(T, P, h, '2026-12-23', { week: 1 }).cardio[0]; assert.strictEqual(w.km, ''); assert.strictEqual(w.lastKm, 21.5, 'same kind only');
   assert(!F.build(T, P, h, '2026-12-23', { week: 1 }).gaps.includes('ride kilometres'));
 });
+ok('no "not yet checked by you" label, even for a programme part marked unchecked (Omar, 23/12/2026)', () => {
+  const un = JSON.parse(JSON.stringify(P)); un.plan.run.verified = false; un.plan.run.footVerified = false;
+  const s = T.sessionOf({ days: [1, 3, 4, 5], weekOne: '2026-12-21' }, un, '2026-12-21');
+  assert.deepStrictEqual([s.run.note, s.run.footNote, s.runNote, T.RUN_NOTE, T.FOOT_NOTE, T.PAIN_NOTE], ['', '', '', '', '', 'Running shoes until a full week with no foot, calf or Achilles pain']);
+});
 console.log(n + ' passed' + (process.exitCode ? ', some FAILED' : ''));
