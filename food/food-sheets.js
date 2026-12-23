@@ -24,6 +24,15 @@
   function mealsOut(a) { var rows = [MEALS]; a.meals.forEach(function (m) { m.parts.forEach(function (x) { var f = food(a.book, x[0]); rows.push([m.name, WHO[m.who] || '', TASTE[m.taste] || '', f.en, f.state || '', x[1], dmy(m.weighed), m.id, x[0]]); }); }); return csv(rows); }
   function eatenOut(S) { return csv([['Date', 'Time', 'Meal', 'Portion', 'Weighed or about'].concat(R.KEYS.map(head))].concat(S.log.slice().sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.t - b.t; }).map(function (e) { return [dmy(e.day), hm(e.t), e.name, e.x, e.about ? 'about' : 'weighed'].concat(R.KEYS.map(function (k) { return e.fig.gap && e.fig.gap[k] > 0.2 * e.fig.kcal ? 'not known' : R.round(e.fig[k] * e.x, 2); })); }))); }
   function foodsOut(S) { return csv([FOODS].concat(Object.keys(S.foods).map(function (id) { var f = S.foods[id]; return [f.en, f.usual || 100].concat(R.KEYS.map(function (k) { return f.per100[k] == null ? '' : f.per100[k]; }), [section(f.section), id]); }))); }
+  // the gym sessions, one line for each set; no body numbers. list = sessions(...)
+  function gymOut(list) {
+    var rows = [['Date', 'Exercise', 'Set', 'kg', 'Reps', 'Seconds', 'Minutes', 'km', 'Heart rate', 'Could do more', 'Note']], c = function (v) { return v == null ? '' : v; };
+    list.forEach(function (r) {
+      var d = dmy(r.date), x = r.runs; if (x && !x.swap) (x.secs || []).forEach(function (s, i) { if (x.done || (x.ran || [])[i]) rows.push([d, 'Runs, ' + c(x.dist), i + 1, '', '', c(s), '', '', '', '', (x.shoes || [])[i] === 'shoes' ? '' : c((x.shoes || [])[i])]); }); else if (x && x.swap) rows.push([d, 'Easy bike in place of the runs', 1, '', '', '', '', '', '', '', '']);
+      (r.exercises || []).forEach(function (e) { (e.sets || []).map(function (z, i) { return [z, z.n == null ? i : z.n, z.test ? 'test' : '']; }).concat((e.warmups || []).map(function (z, i) { return [z, z.n == null ? i : z.n, 'warm-up']; })).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (q, i) { var z = q[0]; rows.push([d, e.name, i + 1, c(z.kg), c(z.reps), c(z.sec), '', '', '', c(z.left), q[2]]); }); });
+      (r.cardio || []).forEach(function (e) { rows.push([d, e.name || 'Ride', 1, '', '', '', c(e.min), c(e.km), c(e.hr), '', e.test ? 'test' : '']); });
+    }); return csv(rows);
+  }
   function section(id) { return (R.SECTIONS.filter(function (s) { return s[0] === id; })[0] || R.SECTIONS[0])[1]; }
 
   // ---- in. The lines of a file, whatever its program put between the cells (comma, semicolon or tab)
@@ -71,7 +80,7 @@
   function mondays(list, kg) { var o = {}; list.forEach(function (r) { var b = r.body; if (!b || typeof b !== 'object') return; var w = +b.waist > 0 ? +b.waist : 0, k = +b.kg > 0 ? +b.kg : 0; if (w || k) o[r.date] = { date: r.date, waist: w, kg: k }; }); kg.forEach(function (x) { o[x.date] = Object.assign({ date: x.date, waist: 0 }, o[x.date], { kg: x.kg }); }); return Object.keys(o).sort().map(function (d) { return o[d]; }); }
   function trained(list) { return list.filter(function (r) { return [r.exercises, r.cardio].some(function (l) { return Array.isArray(l) && l.length > 0; }); }).map(function (r) { return r.date; }); }
   // is this a whole food record? Read before anything is made of it
-  function good(v) { return !!v && v.v === 1 && Array.isArray(v.log) && v.log.every(function (e) { return e && typeof e.t === 'number' && /^\d{4}-\d\d-\d\d$/.test(e.day) && e.fig && typeof e.fig.p === 'number' && e.x > 0; }) && ['meals', 'pots', 'foods', 'me', 'okw', 'set', 'home', 'shop'].every(function (k) { return v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]); }) && ['own', 'kg', 'raises', 'hist'].every(function (k) { return Array.isArray(v[k]); }) && !!v.shop.picks && Array.isArray(v.shop.extra); }
+  function good(v) { return !!v && v.v === 1 && Array.isArray(v.log) && v.log.every(function (e) { return e && typeof e.t === 'number' && /^\d{4}-\d\d-\d\d$/.test(e.day) && e.fig && typeof e.fig.p === 'number' && e.x > 0; }) && ['meals', 'pots', 'foods', 'me', 'okw', 'set', 'home', 'shop'].every(function (k) { return v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]); }) && ['own', 'kg', 'raises', 'hist'].every(function (k) { return Array.isArray(v[k]); }) && !!v.shop.picks && Array.isArray(v.shop.extra) && (v.sheets == null || Array.isArray(v.sheets)); }
 
   // ---- the page for a dietitian: sums only. o = { S, from, to, ranges, mondays, trained: [dates] }
   var MIN = ['ca', 'fe', 'mg', 'k', 'zn', 'ph'], VIT = ['vc', 'fol', 'b12', 'va', 'vd'];
@@ -91,5 +100,5 @@
       '<h2>Weight and waist</h2>' + (r.body.length ? t(['Date', 'Weight', 'Waist'], r.body.map(function (b) { return [dmy(b.date), b.kg > 0 ? R.fmt(b.kg) + ' kg' : '', b.waist > 0 ? R.fmt(b.waist) + ' cm' : '']; })) : '<p>None recorded.</p>') + '<h2>Training</h2><p>' + (r.trained.length ? r.trained.length + ' days: ' + r.trained.map(function (d) { return dmy(d).slice(0, 5); }).join(', ') : 'No training day recorded.') + '</p>' +
       '<p class="small">Figures: USDA FoodData Central. Daily figures for fibre, minerals and vitamins: EFSA 2017, men of 25 or more. ' + (r.presses ? r.about + '% of the meals are “about”, not weighed. ' : '') + 'Added salt is not counted. Vitamin D comes mostly from the sun.</p>';
   }
-  return { v: 21, all: all, small: small, mealsOut: mealsOut, eatenOut: eatenOut, foodsOut: foodsOut, lines: lines, kind: kind, read: read, said: said, report: report, page: page, dmy: dmy, sessions: sessions, mondays: mondays, trained: trained, good: good };
+  return { v: 21, all: all, small: small, mealsOut: mealsOut, eatenOut: eatenOut, foodsOut: foodsOut, gymOut: gymOut, lines: lines, kind: kind, read: read, said: said, report: report, page: page, dmy: dmy, sessions: sessions, mondays: mondays, trained: trained, good: good };
 });

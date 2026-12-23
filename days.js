@@ -15,6 +15,7 @@
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function pad(n) { return ('0' + n).slice(-2); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function now() { return new Date().toISOString(); }
   function plain() { var o = {}; [1, 3, 4, 5].forEach(function (d) { o[d] = { src: d, name: '', start: '16:00', min: 75, items: null }; }); return o; }
   function empty() { return { v: V, days: plain(), own: [], was: {}, undo: [] }; }
   var bad = false, S = empty(), hook = {};
@@ -24,8 +25,10 @@
     try { var v = JSON.parse(t); if (!v || v.v !== V || !v.days || typeof v.days !== 'object' || !Object.keys(v.days).length || !Object.keys(v.days).every(function (k) { return /^[0-6]$/.test(k) && okDay(v.days[k]); }) || !Array.isArray(v.own) || !Array.isArray(v.undo) || !v.was || typeof v.was !== 'object') return { ok: false }; return { ok: true, v: v }; } catch (e) { return { ok: false }; }
   }
   function load() { var r = read(); bad = !r.ok; S = r.ok ? r.v : empty(); return r.ok; }
+  function fresh() { var was = JSON.stringify(S); load(); return JSON.stringify(S) !== was; }   // read again; true when another window changed something
   load();
-  var FULL = 'This phone could not keep the change: its storage is full or blocked.', BAD = 'Your own days cannot be read on this phone, so the programme is shown and nothing is written over them.';
+  var FULL = 'This phone could not keep the change: its storage is full or blocked.', MOVED = 'This day was changed in another window. Look again, then press once more.', BAD = 'Your own days cannot be read on this phone, so the programme is shown and nothing is written over them.';
+  function moved() { load(); return MOVED; }   // an exercise is named by its place in the list: on an old list the press would hit another one
   function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { return FULL; } S = v; return ''; }
   // one change: what = plain words for Undo; fn changes the copy and returns a reason to refuse, or nothing. Returns '' or the reason.
   function change(what, dows, fn) {
@@ -35,7 +38,8 @@
   // one step for each day the plan changed; two changes on one day count as one unless he finished a session in between
   function mark(v, was) { var now = Date.now(), t = today(); WEEK.forEach(function (d) { if (JSON.stringify(was[d] || null) === JSON.stringify(v.days[d] || null)) return; var l = v.was[d] = v.was[d] || [], z = l[l.length - 1], n = new Date(z ? z.to : 0), same = z && n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()) === t; if (same && !(hook.ended && hook.ended(t) > z.to)) return; l.push({ to: now, day: was[d] ? clone(was[d]) : null }); while (l.length > 60) l.shift(); }); }
   function dayAt(d, ms) { var l = S.was[d] || [], i; if (ms != null) for (i = 0; i < l.length; i++) if (ms < l[i].to) return l[i].day; return S.days[d] || null; }   // the day as it stood at that moment; without a moment, as it is now
-  function undo() { var r = read(); if (!r.ok) return BAD; var v = r.v, u = v.undo.pop(); if (!u) return 'There is nothing to undo.'; var was = v.days; v.days = u.days; v.own = u.own; mark(v, was); return write(v); }
+  function undo() { var r = read(); if (!r.ok) return BAD; var v = r.v, seen = S.undo[S.undo.length - 1], u = v.undo.pop(); if (u && seen && (u.at !== seen.at || u.what !== seen.what)) return moved(); if (!u) return 'There is nothing to undo.'; var was = v.days; v.days = u.days; v.own = u.own; mark(v, was); return write(v); }
+  function changes() { return S.undo.map(function (u) { var d = new Date(u.at); return { date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), what: u.what }; }).reverse(); }
   function last() { return S.undo.length ? S.undo[S.undo.length - 1].what : ''; }
   // the programme of 16/12: the whole plan goes back; exercises he made stay in his list; Undo brings his days back. Unreadable days are put aside, not thrown away.
   function programme() { if (bad) { try { localStorage.setItem(KEY + '-unreadable', localStorage.getItem(KEY) || ''); } catch (e) { return FULL; } var w = write(empty()); if (!w) bad = false; return w; } return change('Back to my programme', null, function (v) { v.days = plain(); }); }
@@ -66,22 +70,22 @@
   var MAIN = { 1: [/^(runs|squat)$/, 'Runs and legs'], 3: [/^ride$/, 'Easy ride'], 4: [/^rdl$/, 'Hinge day'], 5: [/^ride$/, 'Bike intervals'] };
   function titleOf(a) { if (!a) return ''; if (a.name) return a.name; var m = MAIN[a.src]; return m && (!a.items || a.items.some(function (it) { return it.p && m[0].test(it.p); })) ? m[1] : 'My day'; }   // the programme's name only while its main exercise is still in the day
   function title(d) { return titleOf(S.days[d]); }
-  function edit(d, what, fn) { return change(what, [d], function (v) { var a = v.days[d]; if (!a) return 'That day is not there any more.'; if (!a.items) a.items = a.src ? programmeItems(a.src) : []; return fn(a.items, a); }); }
+  function edit(d, what, fn, i, was) { return change(what, [d], function (v) { var a = v.days[d]; if (!a) return 'That day is not there any more.'; if (!a.items) a.items = a.src ? programmeItems(a.src) : []; if (was && was.some(function (w, k) { return JSON.stringify(a.items[i[k]]) !== JSON.stringify(w); })) return moved(); return fn(a.items, a); }); }
   function clean(it, e) {   // whole, safe numbers for one of his own items
     var n = function (v, lo, hi, d) { v = Math.round(parseFloat(v)); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; }; it.sets = e.count === 'km' ? 1 : n(it.sets, 1, 12, e.sets); it.lo = n(it.lo, 1, 600, e.lo); it.hi = Math.max(it.lo, n(it.hi, 1, 600, it.lo)); it.rest = n(it.rest, 0, 900, e.rest);
     if (it.kg != null && it.kg !== '') { it.kg = Math.round(parseFloat(it.kg) * 100) / 100; if (!(it.kg > 0)) it.kg = ''; } else it.kg = ''; it.ex = { name: e.name, count: e.count }; if (e.side) it.ex.side = e.side; if (e.each) it.ex.each = 1; if (e.back) it.ex.back = e.back; if (e.main) it.ex.main = e.main; return it;
   }
   function make(id, o) { var e = ex(id); return clean(Object.assign({ x: id, sets: e.sets, lo: e.lo, hi: e.hi, rest: e.rest, kg: '' }, o || {}), e); }
   function on(d) { return ' (' + NAMES[d] + ')'; }
-  function add(d, id, o) { var e = ex(id); if (!e) return 'That exercise is not in the list.'; return edit(d, 'Added ' + e.name + on(d), function (l) { if (l.length >= 25) return 'That is 25 exercises already.'; l.push(make(id, Object.assign({ kgOn: o && o.kg ? today() : '' }, o))); }); }
-  function replace(d, i, id, o) { var e = ex(id), was = items(d)[i]; if (!e || !was) return 'That exercise is not there any more.'; return edit(d, 'Put ' + e.name + ' in place of ' + label(was, S.days[d].src) + on(d), function (l) { l[i] = make(id, Object.assign({ kgOn: o && o.kg ? today() : '' }, o)); }); }
-  function remove(d, i) { var was = items(d)[i]; if (!was) return 'It is already out.'; return edit(d, 'Took out ' + label(was, S.days[d].src) + on(d), function (l) { l.splice(i, 1); }); }
-  function move(d, i, by) { var l0 = items(d), j = i + by; if (!l0[i] || !l0[j]) return ''; return edit(d, 'Moved ' + label(l0[i], S.days[d].src) + on(d), function (l) { var t = l[i]; l[i] = l[j]; l[j] = t; }); }
+  function add(d, id, o) { var e = ex(id); if (!e) return 'That exercise is not in the list.'; return edit(d, 'Added ' + e.name + on(d), function (l) { if (l.length >= 25) return 'That is 25 exercises already.'; l.push(make(id, Object.assign({ kgOn: o && o.kg ? now() : '' }, o))); }); }
+  function replace(d, i, id, o) { var e = ex(id), was = items(d)[i]; if (!e || !was) return 'That exercise is not there any more.'; return edit(d, 'Put ' + e.name + ' in place of ' + label(was, S.days[d].src) + on(d), function (l) { l[i] = make(id, Object.assign({ kgOn: o && o.kg ? now() : '' }, o)); }, [i], [was]); }
+  function remove(d, i) { var was = items(d)[i]; if (!was) return 'It is already out.'; return edit(d, 'Took out ' + label(was, S.days[d].src) + on(d), function (l) { l.splice(i, 1); }, [i], [was]); }
+  function move(d, i, by) { var l0 = items(d), j = i + by; if (!l0[i] || !l0[j]) return ''; return edit(d, 'Moved ' + label(l0[i], S.days[d].src) + on(d), function (l) { var t = l[i]; l[i] = l[j]; l[j] = t; }, [i, j], [l0[i], l0[j]]); }
   // numbers. A lift of the programme keeps the programme's weights and reps; he changes its sets and rest. With his own reps or weight it becomes his own exercise, and the programme stops moving its numbers.
   function numbers(d, i, o) {
     var was = items(d)[i]; if (!was) return 'That exercise is not there any more.'; return edit(d, 'Changed ' + label(was, S.days[d].src) + on(d), function (l) {
-      var it = l[i]; if (it.p) { if (!LIFT(it.p)) return 'The programme sets these numbers week by week. Put another exercise in its place to choose your own.'; if (o.lo == null && o.hi == null && o.kg == null) { if (o.sets != null) it.sets = Math.max(1, Math.min(12, Math.round(o.sets))); if (o.rest != null) it.rest = Math.max(0, Math.min(900, Math.round(o.rest))); return; } l[i] = make(TWIN[it.p], Object.assign({ kgOn: o.kg ? today() : '' }, o)); return; }
-      if (o.kg != null && String(o.kg) !== String(it.kg)) o.kgOn = today(); Object.assign(it, o); clean(it, exOf(it)); });
+      var it = l[i]; if (it.p) { if (!LIFT(it.p)) return 'The programme sets these numbers week by week. Put another exercise in its place to choose your own.'; if (o.lo == null && o.hi == null && o.kg == null) { if (o.sets != null) it.sets = Math.max(1, Math.min(12, Math.round(o.sets))); if (o.rest != null) it.rest = Math.max(0, Math.min(900, Math.round(o.rest))); return; } l[i] = make(TWIN[it.p], Object.assign({ kgOn: o.kg ? now() : '' }, o)); return; }
+      if (o.kg != null && String(o.kg) !== String(it.kg)) o.kgOn = now(); Object.assign(it, o); clean(it, exOf(it)); }, [i], [was]);
   }
   function LIFT(p) { return !/^(runs|ride|finisher)$/.test(p); }
   function rename(d, name) { name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 30); return change('Renamed ' + NAMES[d], [d], function (v) { v.days[d].name = name; }); }
@@ -96,5 +100,5 @@
   function close() { var run = [], rdl = []; dows().forEach(function (d) { items(d).forEach(function (it) { if (it.p === 'runs' || it.x === 'run-easy') run.push(d); if (it.p === 'rdl' || /deadlift/.test(it.x || '') || it.x === 'good-morning' || it.x === 'db-rdl') rdl.push(d); }); }); return run.some(function (a) { return rdl.some(function (b) { var g = Math.abs(a - b); return Math.min(g, 7 - g) < 2; }); }); }
   function endOf(a) { var m = +a.start.slice(0, 2) * 60 + +a.start.slice(3) + a.min; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
 
-  window.GD = { v: 21, hook: hook, dayAt: dayAt, titleOf: titleOf, isLift: LIFT, programmeItems: programmeItems, bad: function () { return bad; }, load: load, isPlain: isPlain, dows: dows, day: day, items: items, title: title, label: label, exOf: exOf, ex: ex, gentler: gentler, kitWord: kitWord, find: find, addOwn: addOwn, dropOwn: dropOwn, own: function () { return S.own; }, add: add, replace: replace, remove: remove, move: move, numbers: numbers, rename: rename, times: times, free: free, addDay: addDay, removeDay: removeDay, copyDay: copyDay, moveDay: moveDay, undo: undo, last: last, programme: programme, close: close, endOf: endOf, TWIN: TWIN, NAMES: NAMES, WEEK: WEEK, BAD: BAD };
+  window.GD = { v: 21, hook: hook, dayAt: dayAt, titleOf: titleOf, isLift: LIFT, programmeItems: programmeItems, bad: function () { return bad; }, load: load, fresh: fresh, isPlain: isPlain, dows: dows, day: day, items: items, title: title, label: label, exOf: exOf, ex: ex, gentler: gentler, kitWord: kitWord, find: find, addOwn: addOwn, dropOwn: dropOwn, own: function () { return S.own; }, add: add, replace: replace, remove: remove, move: move, numbers: numbers, rename: rename, times: times, free: free, addDay: addDay, removeDay: removeDay, copyDay: copyDay, moveDay: moveDay, undo: undo, last: last, changes: changes, programme: programme, close: close, endOf: endOf, TWIN: TWIN, NAMES: NAMES, WEEK: WEEK, BAD: BAD };
 })();

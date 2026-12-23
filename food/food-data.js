@@ -4,7 +4,7 @@
    His weight, waist and lifts are read from the gym app's own sessions and never written. */
 (function () {
   'use strict';
-  var R = window.FoodRules, T = window.FoodSheets, small = T.small, KEY = 'food-v1', PREV = 'food-v1-day-before', GYM = 'ttc-gym-session-v1', FOODS = null, START = null, said = '';
+  var R = window.FoodRules, T = window.FoodSheets, small = T.small, KEY = 'food-v1', PREV = 'food-v1-day-before', ASIDE = 'food-v1-asides', GYM = 'ttc-gym-session-v1', FOODS = null, START = null, said = '';
   var BLANK = { v: 1, log: [], meals: {}, own: [], pots: {}, foods: {}, me: {}, kg: [], raises: [], okw: {}, set: { start: 7, usual: 3, factor: 1.55 }, home: {}, shop: { picks: {}, extra: [], got: {} }, hist: [], copied: '' };
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   var good = T.good;
@@ -80,10 +80,12 @@
   function setMeal(id, o, what) { return change(what, function (v) { var i = v.own.map(function (m) { return m.id; }).indexOf(id); if (i >= 0) Object.assign(v.own[i], clone(o)); else v.meals[id] = Object.assign({}, v.meals[id], clone(o)); }); }
   function newId(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
   function addMeal(o) { var id = newId('m-'), bad = change('Made ' + o.name, function (v) { v.own.push(Object.assign({ id: id, who: 'cook' }, clone(o))); }); return { bad: bad, id: id }; }
-  function setPot(id, o) { id = id || newId('pot-'); var bad = change('Weighed the pot ' + o.en, function (v) { v.pots[id] = Object.assign({}, v.pots[id], clone(o)); }); return { bad: bad, id: id }; }
-  function setFood(id, o) { id = id || newId('f-'); var bad = change('Food ' + o.en, function (v) { v.foods[id] = Object.assign({}, v.foods[id], clone(o)); }); return { bad: bad, id: id }; }
+  function setPot(id, o) { var old = id && all().pots.filter(function (p) { return p.id === id; })[0]; id = id || newId('pot-'); var bad = change('Weighed the pot ' + o.en + (old ? ', was ' + old.parts.map(function (x) { return nameOf(x[0]) + ' ' + R.fmt(x[1]) + ' g'; }).join(', ') + ', ' + R.fmt(old.cooked) + ' g cooked' : ''), function (v) { v.pots[id] = Object.assign({}, v.pots[id], clone(o)); }); return { bad: bad, id: id }; }
+  function nameOf(id) { try { return food(id).en; } catch (e) { return 'a food not in the list'; } }
+  function wasFood(old, o) { var a = []; if (!old) return ''; if (old.en !== o.en) a.push(old.en); R.KEYS.forEach(function (k) { var x = old.per100[k], y = o.per100[k]; if ((x == null ? null : x) !== (y == null ? null : y)) a.push(R.NAMES[k] + ' ' + (x == null ? 'not set' : R.fmt(x))); }); if ((old.usual || 100) !== (o.usual || 100)) a.push('ordinary portion ' + (old.usual || 100) + ' g'); return a.length ? ', was ' + a.join(', ') : ''; }
+  function setFood(id, o) { var old = id && S.foods[id]; id = id || newId('f-'); var bad = change('Food ' + o.en + wasFood(old, o), function (v) { v.foods[id] = Object.assign({}, v.foods[id], clone(o)); }); return { bad: bad, id: id }; }
   function setting(k, val, what) { return change(what, function (v) { if (k === 'cm' || k === 'born') v.me[k] = val; else v.set[k] = val; }); }
-  function weight(kg) { return change('Weight ' + R.fmt(kg) + ' kg', function (v) { var d = today(v); v.kg = v.kg.filter(function (x) { return x.date !== d; }).concat({ date: d, kg: kg }); v.okw[d] = kg; }); }
+  function weight(kg) { var w = weights().list.pop(); return change('Weight ' + R.fmt(kg) + ' kg' + (w ? ', was ' + R.fmt(w.kg) : ''), function (v) { var d = today(v); v.kg = v.kg.filter(function (x) { return x.date !== d; }).concat({ date: d, kg: kg }); v.okw[d] = kg; }); }
   function weightRight(a) { return change('Weight of ' + a.date + ' is right', function (v) { v.okw[a.date] = a.kg; }); }
   function raise(by) { return change('Range raised by ' + by, function (v) { v.raises.push({ date: today(v), by: by }); }); }
 
@@ -97,26 +99,69 @@
   }
   // the gym app's own test of a session (engine.js, readKey): one damaged session put in would stop the gym app, so it is left out and he is told
   function wholeSession(x) { return !!x && typeof x === 'object' && !Array.isArray(x) && [x.exercises, x.cardio].every(function (l) { return l == null || Array.isArray(l); }) && (x.runs == null || typeof x.runs === 'object') && (x.exercises || []).concat(x.cardio || []).every(function (e) { return !!e && typeof e === 'object' && [e.sets, e.warmups].every(function (l) { return l == null || (Array.isArray(l) && l.every(function (z) { return !!z && typeof z === 'object'; })); }); }); }
-  function putBack(l) {   // the food record is replaced (what was here is kept aside); gym sessions this phone does not have are added, none is replaced
-    try { var was = text(KEY); if (was) localStorage.setItem(KEY + '-before-put-back', was); localStorage.setItem(KEY, JSON.stringify(l.o.food)); } catch (e) { return FULL; } load(); made = null;
+  // ---- records put aside: whatever is replaced is kept whole first, the last five, each with the presses that came in its place ('brought'), so an undo can tell his own later meals from them
+  function keys(log) { var c = {}; return log.map(function (e) { var k = e.t + '|' + e.meal + '|' + e.day; c[k] = (c[k] || 0) + 1; return k + '|' + c[k]; }); }
+  function setOf(l) { var o = {}; l.forEach(function (k) { o[k] = 1; }); return o; }
+  function asideRaw() { var t = text(ASIDE), v; if (!t) return { list: [] }; try { v = JSON.parse(t); } catch (e) {} return v && v.v === 1 && Array.isArray(v.list) && v.list.every(function (a) { return a && a.at > 0 && typeof a.raw === 'string' && Array.isArray(a.brought); }) ? { list: v.list } : { list: [], bad: t }; }
+  function opened(a) { try { var v = JSON.parse(a.raw); return good(v) ? v : null; } catch (e) { return null; } }
+  function asides() { try { return asideRaw().list.map(function (a) { var v = opened(a); return v && { at: a.at, presses: v.log.length }; }).filter(Boolean).reverse(); } catch (e) { return []; } }
+  function replaceWith(v) {   // the one way a whole record takes the place of another. Aside first; when anything does not fit on the phone, all stays as it was
+    var was, before; try {
+      was = text(KEY); before = text(ASIDE); if (was) {
+        var r = asideRaw(), l = r.list, had = setOf(keys(JSON.parse(was).log)), brought = keys(v.log).filter(function (k) { return !had[k]; }), last = l.length ? l[l.length - 1].at : 0; if (r.bad) localStorage.setItem(ASIDE + '-unreadable', r.bad);
+        l = l.filter(function (a) { if (a.raw !== was) return true; brought = Object.keys(setOf(brought.concat(a.brought))); return false; }).concat({ at: Math.max(Date.now(), last + 1), raw: was, brought: brought }).slice(-5);
+        for (;;) { try { localStorage.setItem(ASIDE, JSON.stringify({ v: 1, list: l })); break; } catch (e) { if (l.length === 1) throw e; l = l.slice(1); } }
+      } localStorage.setItem(KEY, JSON.stringify(v));
+    } catch (e) { try { if (before) localStorage.setItem(ASIDE, before); else if (before === null && text(ASIDE) !== null) localStorage.removeItem(ASIDE); } catch (e2) {} return FULL; } load(); made = null; return '';
+  }
+  // the record that was put aside comes back, and what he did himself since then stays: meals eaten, weights, meals and foods made, what he weighed
+  function restore(at) {
+    var l = asideRaw().list, i = l.map(function (a) { return a.at; }).indexOf(at), v = i >= 0 && opened(l[i]); if (!v) return 'This record cannot be read. Nothing was changed.'; var cur = read(KEY); if (!cur.ok) { load(); return said; }
+    var later = l.slice(i + 1).map(opened).filter(Boolean).concat(cur.v), out = setOf([].concat.apply([], l.slice(i).map(function (a) { return a.brought; }))), have = setOf(keys(v.log)), d0 = R.dayOf(at, v.set.start), start = setOf(START.pots.map(function (p) { return p.id; }));
+    var born = function (id) { var t = parseInt(String(id).split('-')[1].slice(0, 8), 36); return !start[id] && t > at && t <= Date.now(); }, since = function (x) { return !!x && x.weighed > d0; };
+    later.forEach(function (c) {
+      var ks = keys(c.log); c.log.forEach(function (e, n) { if (!have[ks[n]] && !out[ks[n]]) { have[ks[n]] = 1; v.log.push(e); } });
+      c.kg.forEach(function (x) { var same = v.kg.filter(function (y) { return y.date === x.date; })[0]; if (x.date < d0 || (same && x.date === d0)) return; v.kg = v.kg.filter(function (y) { return y.date !== x.date; }).concat(x); if (c.okw[x.date]) v.okw[x.date] = c.okw[x.date]; });
+      c.raises.forEach(function (x) { if (x.date > d0 && !v.raises.some(function (y) { return y.date === x.date && y.by === x.by; })) v.raises.push(x); }); c.hist.forEach(function (x) { if (x.t > at && !v.hist.some(function (y) { return y.t === x.t && y.what === x.what; })) v.hist.push(x); });
+      c.own.forEach(function (m) { var k = v.own.map(function (y) { return y.id; }).indexOf(m.id); if (k >= 0 ? since(m) : born(m.id)) { if (k >= 0) v.own[k] = m; else v.own.push(m); } }); Object.keys(c.meals).forEach(function (id) { if (since(c.meals[id])) v.meals[id] = c.meals[id]; }); Object.keys(c.pots).forEach(function (id) { if (since(c.pots[id]) || (!v.pots[id] && born(id))) v.pots[id] = c.pots[id]; }); Object.keys(c.foods).forEach(function (id) { if (!v.foods[id] && born(id)) v.foods[id] = c.foods[id]; });
+      var need = function (parts) { (parts || []).forEach(function (x) { var id = x[0]; if (c.foods[id] && !v.foods[id]) v.foods[id] = c.foods[id]; else if (c.pots[id] && !v.pots[id] && !start[id]) { v.pots[id] = c.pots[id]; need(c.pots[id].parts); } }); }; v.own.forEach(function (m) { need(m.parts); }); Object.keys(v.meals).forEach(function (id) { need(v.meals[id].parts); }); Object.keys(v.pots).forEach(function (id) { need(v.pots[id].parts); });   // nothing he kept is left with a part missing
+    });
+    v.log = v.log.map(function (e, n) { return { e: e, n: n }; }).sort(function (a, b) { return a.e.t - b.e.t || a.n - b.n; }).map(function (x, n) { return Object.assign({}, x.e, { n: n + 1 }); }); v.hist.sort(function (a, b) { return a.t - b.t; }); return replaceWith(v);
+  }
+
+  function putBack(l) {   // the food record is replaced (what was here is put aside); gym sessions this phone does not have are added, none is replaced
+    var no = replaceWith(l.o.food); if (no) return no;
     var raw, v, g = l.o.gym, days = !!l.o.days && !text('gym-plan-mine-v1'), more = []; try { raw = text(GYM); v = raw ? JSON.parse(raw) : { sessions: {}, sent: {} }; if (!v || !v.sessions || typeof v.sessions !== 'object' || Array.isArray(v.sessions)) throw new Error(); } catch (e) { return 'The food is back. The gym sessions on this phone cannot be read, so none was added.'; }
     // on a phone that has none of it yet: his days and his equipment too. What this phone has already is never replaced
     if (g && typeof g === 'object') more = Object.keys(g).filter(function (k) { return k !== 'sessions' && k !== 'sent' && v[k] == null; }); if (g && more.indexOf('equipSet1812') < 0) more = more.filter(function (k) { return ['handle', 'dbMax', 'cableStep'].indexOf(k) < 0; });   // a number he cleared here stays cleared
     try { if (l.sessions.length || more.length) { l.sessions.forEach(function (d) { if (!v.sessions[d]) v.sessions[d] = g.sessions[d]; }); more.forEach(function (k) { v[k] = g[k]; }); localStorage.setItem(GYM, JSON.stringify(v)); } if (days) localStorage.setItem('gym-plan-mine-v1', JSON.stringify(l.o.days)); } catch (e) { return FULL; } return '';
   }
 
-  // ---- a spreadsheet changed on the computer: only the meals and foods in it are changed; what he ate stays. Everything as it was is put aside first
+  // ---- a spreadsheet changed on the computer: only the meals and foods in it are changed; what he ate stays. What each figure was is kept with it, for undoSheet
   function lookSheet(t) { return T.read(t, all(), S); }
   function takeSheet(r, skip) {   // skip: leave out what looked wrong
-    var use = function (x) { return !(skip && x.asks.length); }, c = r.changed.filter(use), n = r.added.filter(use); if (!c.length && !n.length) return 'Nothing was changed.'; try { var was = text(KEY); if (was) localStorage.setItem(KEY + '-before-put-back', was); } catch (e) { return FULL; }
+    var use = function (x) { return !(skip && x.asks.length); }, c = r.changed.filter(use), n = r.added.filter(use); if (!c.length && !n.length) return 'Nothing was changed.';
     return change('Spreadsheet: ' + c.concat(n).map(function (x) { return x.name; }).join(', ').slice(0, 300), function (v) {
-      if (r.kind === 'foods') return void c.concat(n).forEach(function (x) { var id = x.id || newId('f-'); v.foods[id] = Object.assign({}, v.foods[id], clone(x.set)); });
-      c.forEach(function (x) { var i = v.own.map(function (m) { return m.id; }).indexOf(x.id); if (i >= 0) Object.assign(v.own[i], clone(x.set)); else v.meals[x.id] = Object.assign({}, v.meals[x.id], clone(x.set)); });
-      n.forEach(function (x) { v.own.push(Object.assign({ id: newId('m-'), who: 'cook' }, clone(x.set))); });
+      var u = { t: Date.now(), kind: r.kind, was: [], added: [] }, put = function (o, id, set) { var w = {}; Object.keys(set).forEach(function (k) { w[k] = [k in o, clone(o[k] === undefined ? null : o[k]), clone(set[k])]; }); u.was.push({ id: id, f: w }); return Object.assign(o, clone(set)); };
+      if (r.kind === 'foods') { c.forEach(function (x) { put(v.foods[x.id] = v.foods[x.id] || {}, x.id, x.set); }); n.forEach(function (x) { var id = newId('f-'); v.foods[id] = clone(x.set); u.added.push(id); }); }
+      else { c.forEach(function (x) { put(ownOr(v, x.id), x.id, x.set); }); n.forEach(function (x) { var id = newId('m-'); v.own.push(Object.assign({ id: id, who: 'cook' }, clone(x.set))); u.added.push(id); }); }
+      v.sheets = (v.sheets || []).concat(u).slice(-5);
     });
   }
-  function before() { var a = read(KEY + '-before-put-back'); return a.ok && !a.none ? { o: { food: a.v }, presses: a.v.log.length, now: S.log.length, sessions: [] } : null; }
-  function sheets() { return { meals: T.mealsOut(all()), eaten: T.eatenOut(S), foods: T.foodsOut(S) }; }
+  function ownOr(v, id) { var m = v.own.filter(function (x) { return x.id === id; })[0]; return m || (v.meals[id] = v.meals[id] || {}); }
+  // the last spreadsheet and nothing else: each figure it changed goes back unless he changed it again himself; a new meal he has eaten since is hidden, a new food that a meal uses stays
+  function sheetLast() { return (S.sheets || [])[(S.sheets || []).length - 1] || null; }
+  function undoSheet() {
+    var u = sheetLast(), left = []; if (!u) return { bad: 'There is nothing to undo.', left: left }; var bad = change('Took back the spreadsheet of ' + T.dmy(R.dayOf(u.t, 0)), function (v) {
+      var top = (v.sheets || [])[(v.sheets || []).length - 1]; if (!top || top.t !== u.t) return 'This was changed in another window. Look again.'; v.sheets.pop();
+      top.was.forEach(function (w) { var o = top.kind === 'foods' ? v.foods[w.id] : ownOr(v, w.id); if (!o) return; Object.keys(w.f).forEach(function (k) { var x = w.f[k]; if (JSON.stringify(o[k]) !== JSON.stringify(x[2])) return left.push(o.en || o.name || (meal(w.id) || {}).name || w.id); if (x[0]) o[k] = x[1]; else delete o[k]; }); if (top.kind !== 'foods' && v.meals[w.id] && !Object.keys(v.meals[w.id]).length) delete v.meals[w.id]; });
+      top.added.forEach(function (id) {
+        if (top.kind === 'foods') { var used = function (m) { return (m.parts || []).some(function (x) { return x[0] === id; }); }; if (!v.foods[id]) return; if (v.own.some(used) || Object.keys(v.meals).some(function (k) { return used(v.meals[k]); }) || Object.keys(v.pots).some(function (k) { return used(v.pots[k]); }) || v.shop.extra.some(function (x) { return x.food === id; })) return left.push(v.foods[id].en); delete v.foods[id]; delete v.home[id]; return; }
+        if (v.log.some(function (e) { return e.meal === id; })) { ownOr(v, id).hidden = true; return; } v.own = v.own.filter(function (m) { return m.id !== id; }); delete v.shop.picks[id];
+      });
+    }); return { bad: bad, left: Object.keys(setOf(left)) };
+  }
+  function sheets() { return { meals: T.mealsOut(all()), eaten: T.eatenOut(S), foods: T.foodsOut(S), gym: T.gymOut(gym()) }; }
 
-  window.FD = { v: 21, init: function (foods, start) { FOODS = foods.foods; START = start; load(); }, load: function () { made = null; load(); }, S: function () { return S; }, said: function () { return said; }, R: R, change: change, today: today, all: all, meal: meal, food: food, foodList: foodList, mealList: mealList, mondays: mondays, height: height, weights: weights, ranges: ranges, daysSince: daysSince, lifts: lifts, soon: soon, training: training, trained: trained, at: at, next: next, eat: eat, takeBack: takeBack, size: size, days: days, away: away, setMeal: setMeal, addMeal: addMeal, setPot: setPot, setFood: setFood, setting: setting, weight: weight, weightRight: weightRight, raise: raise, fileText: fileText, copied: copied, look: look, putBack: putBack, lookSheet: lookSheet, takeSheet: takeSheet, before: before, sheets: sheets, small: small };
+  window.FD = { v: 21, init: function (foods, start) { FOODS = foods.foods; START = start; load(); }, load: function () { made = null; load(); }, S: function () { return S; }, said: function () { return said; }, R: R, change: change, today: today, all: all, meal: meal, food: food, foodList: foodList, mealList: mealList, mondays: mondays, height: height, weights: weights, ranges: ranges, daysSince: daysSince, lifts: lifts, soon: soon, training: training, trained: trained, at: at, next: next, eat: eat, takeBack: takeBack, size: size, days: days, away: away, setMeal: setMeal, addMeal: addMeal, setPot: setPot, setFood: setFood, setting: setting, weight: weight, weightRight: weightRight, raise: raise, fileText: fileText, copied: copied, look: look, putBack: putBack, lookSheet: lookSheet, takeSheet: takeSheet, asides: asides, restore: restore, sheetLast: sheetLast, undoSheet: undoSheet, sheets: sheets, small: small };
 })();

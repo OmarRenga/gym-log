@@ -3,11 +3,13 @@
 A small workout log for the phone. It runs entirely in the browser and keeps everything on the phone (no account, no server, no tracking).
 "Send to PC" shares a JSON file that the owner's own desktop app reads.
 
+How to use it, and what to do when something is wrong: `GUIDE.md`.
+
 Open it, then add it to the home screen (iPhone: Share > Add to Home Screen; Android: Chrome menu > Add to Home screen).
 
 One page since 24/12/2026 (`index.html`, `style.css`): the front page shows the day as one list with Start; the session is one list of sets, each ticked with one tap; History, Settings, and at most one question at a time at the end.
 - `engine.js`: the session and what is saved. Its first lines hold the three rules of the saved data. `view.js`: what the pages look like. `ui.js`: the presses. `sync.js`: finished sessions go to the PC by themselves.
-- `days.js`: his own days, exercises and times (v20). Nothing saved = the programme of 16/12/2026. Every change can be taken back, also after the app was closed; a session that is done keeps the plan of its own day. `edit.js`: the pages for it ("My days", "Change this day", choosing, making one).
+- `days.js`: his own days, exercises and times (v20). Nothing saved = the programme of 16/12/2026. Every change can be taken back, also after the app was closed; a session that is done keeps the plan of its own day. A change made on an old list (a second window) is refused. `edit.js`: the pages for it ("My days", "Change this day", choosing, making one).
 - `exercises.js`: the exercises to choose from, made by `node tools/make-exercises.js` from `tools/exercise-list.txt` (change that file; the rule for the lower-back mark is at its top). Names from the Free Exercise DB, public domain; no pictures.
 - A day of the programme on another weekday gets the programme's numbers for its own weekday of that week (`fillFor` in `engine.js`). His own exercises are saved with a key that starts with `x-`, so they never move the programme's weights.
 - `gym-plan.js` (the same file the PC app uses, built by its `tools/gym-plan.js` from the programme) and `gym-fill.js` (every number arrives filled in).
@@ -16,8 +18,8 @@ One page since 24/12/2026 (`index.html`, `style.css`): the front page shows the 
 Food (v21), one press from the gym at the top of the front page:
 - `food.html` with `food/food-data.js` (what is kept, and the one way to write it), `food/food.js` (Eat, a meal, weighing, pots, foods, settings), `food/food-more.js` (Shop, Am I changing), `food/food-sheets.js` (spreadsheets out and back in, and the page for a dietitian; the desktop app's Gym page uses the same file). The app opens on the one used last, unless a session is going on or a link asks for a day.
 - `food/food-rules.js` (every sum and check), `food/food-examples.js` (the worked examples; "Check the figures" does them on the phone), `food/foods.json` and `food/meals.json` (the food table, USDA FoodData Central, public domain, and the first meals). These four and `food-sheets.js` are kept the same as in the desktop app's `public/food`; change both.
-- It reads the gym's weight, waist, lifts and days, and never writes them, but for "Put back from a copy", which adds sessions this phone does not have and replaces none. A press keeps a copy of its figures, so weighing a meal again never changes the past. No range ever goes down by itself.
-- Saved on the phone: `food-v1`, `food-v1-day-before` (opens by itself when `food-v1` is damaged), `food-v1-unreadable`, `food-v1-before-put-back`, `food-screen-v1` (the page and an unfinished weighing), `gym-last`.
+- It reads the gym's weight, waist, lifts and days, and never writes them, but for "Put back from a copy", which adds sessions this phone does not have and replaces none. A spreadsheet put in keeps what each figure was (`sheets` in the record), so it is undone by itself. A press keeps a copy of its figures, so weighing a meal again never changes the past. No range ever goes down by itself.
+- Saved on the phone: `food-v1`, `food-v1-day-before` (opens by itself when `food-v1` is damaged), `food-v1-unreadable`, `food-v1-asides` (the last five records that something else took the place of, each with the presses that came in; bringing one back keeps what he did since), `food-screen-v1` (the page, and an unfinished weighing until it is saved or thrown away), `gym-last`.
 
 Saved on the phone: `ttc-gym-session-v1` (sessions, equipment; the shape is unchanged since 17/12/2026, so the version before this one, commit b4b43d4, can be put back at any time and reads it), `gym.v1` (the old plan, read only but for its "sent" marks), `ttc-gym-sync-v1` (sending), `gym-day-v1` (what is typed but not ticked), `gym-copy-before-v19` (everything as it was before version 19 first wrote), `gym-plan-mine-v1` (his days, his exercises, the changes that can be taken back).
 
