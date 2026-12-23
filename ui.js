@@ -1,7 +1,7 @@
 /* Every press, the number pad, the rest countdown, the sheets, history, settings and the end of a session (24/12/2026). What is saved, and how, is in engine.js. */
 (function () {
   'use strict';
-  var G = window.GE, V = window.GV, st = G.st, esc = V.esc, I = V.I, f = G.fnum, stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), restEl = document.getElementById('rest'), live = document.getElementById('live'), troubleEl = document.getElementById('trouble');
+  var G = window.GE, V = window.GV, D = window.GD, X = window.GX, st = G.st, esc = V.esc, I = V.I, f = G.fnum, stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), restEl = document.getElementById('rest'), live = document.getElementById('live'), troubleEl = document.getElementById('trouble');
   var q = new URLSearchParams(location.search), rest = st.rest || null, pad = null, lastFocus = null, just = '', lastLog = 0, stopped = false;
   function setRest(r) { rest = r; st.rest = r; }
   function isDate(d) { return /^\d{4}-\d\d-\d\d$/.test(d || ''); }
@@ -21,7 +21,7 @@
   function render(top) {
     var y = window.scrollY, ss = S(), foc = document.activeElement && stage.contains(document.activeElement) ? keyOf(document.activeElement) : '';
     document.body.dataset.screen = st.screen;
-    stage.innerHTML = st.screen === 'session' ? V.pages.session(ss) : st.screen === 'finish' ? finishHtml(ss) : st.screen === 'history' ? historyHtml() : st.screen === 'settings' ? settingsHtml() : V.pages.home(ss);
+    stage.innerHTML = st.screen === 'session' ? V.pages.session(ss) : st.screen === 'finish' ? finishHtml(ss) : st.screen === 'history' ? historyHtml() : st.screen === 'settings' ? settingsHtml() : X.pages[st.screen] ? X.pages[st.screen]() : V.pages.home(ss);
     window.scrollTo(0, top ? 0 : y); if (foc) { var b = stage.querySelector(foc); if (b) b.focus({ preventScroll: true }); }
     if (just) { var j = stage.querySelector('.tick[data-tick="' + just + '"]'); if (j) j.classList.add('pop'); just = ''; }
     tickClock(); kept();
@@ -32,7 +32,7 @@
     if (stopped) return; stopped = true; closeSheet(); restEl.hidden = true; var blocked = G.problem() === 'blocked';
     document.body.dataset.screen = 'stop'; stage.innerHTML = '<main class="finish"><h1>' + (blocked ? 'This phone is not letting the app keep anything' : 'The saved sessions cannot be read') + '</h1><p>' + (blocked ? 'Private browsing is the usual reason. Open the app from its icon, or in an ordinary window.' : 'Nothing was changed and nothing will be written over them. Do not delete the app or clear the website data. Send a copy to the computer first.') + '</p>' + (blocked ? '' : '<button class="go" data-copyraw="1">Send a copy</button>') + '<button class="line" data-again="1">Try again</button></main>';
   }
-  function keyOf(el) { var r = ''; Array.prototype.forEach.call(el.attributes, function (a) { if (!r && /^data-(tick|num|warm|more|go|view|pm|toggle|act|day|q|shoe)$/.test(a.name)) r = '[' + a.name + '="' + a.value + '"]'; }); return r; }
+  function keyOf(el) { var r = ''; Array.prototype.forEach.call(el.attributes, function (a) { if (!r && /^data-(tick|num|warm|more|go|view|pm|toggle|act|day|q|shoe|e|soft|editday)$/.test(a.name)) r = '[' + a.name + '="' + a.value + '"]'; }); return r; }
 
   // ---- clock and rest
   function clockWord(ss) { if (!ss.start) return '0:00'; var s = ((ss.end && !ss.again ? Date.parse(ss.end) : Date.now()) - Date.parse(ss.start)) / 1000; return s >= 0 && s < 6 * 3600 ? mmss(s) : ''; }
@@ -95,22 +95,28 @@
       var j = G.nextSet(x); if (j < 0) j = x.sets.length - 1; b.push('<button data-warm="' + i + ':' + j + '">Set ' + (j + 1) + (x.sets[j].warm ? ' counts again' : ' is a warm-up') + '</button>');
     }
     if (x.kind === 'run') x.sets.forEach(function (z, j) { b.push('<button data-shoe="' + i + ':' + j + '">Run ' + (j + 1) + '<b>' + ({ shoes: 'Running shoes', barefoot: 'Barefoot', 'barefoot shoes': 'Barefoot shoes' })[z.shoe] + '</b></button>'); });
-    if (x.kind === 'run' || x.orig) b.push('<button data-bike="' + i + '">' + (x.orig ? 'I ran after all' : 'I did the easy bike instead') + '</button>');
-    if (x.kind === 'ride') ['Heart rate from', 'Heart rate to'].forEach(function (a, n) { b.push('<button data-hrs="' + i + ':' + n + '">' + a + '<b>' + x.hr[n] + '</b></button>'); });
+    if (x.orig && x.id !== 'runs-bike') b.push('<button data-unsoft="' + i + '">Back to ' + esc(x.orig.name) + '</button>');
+    if (x.kind === 'run' || x.id === 'runs-bike') b.push('<button data-bike="' + i + '">' + (x.orig ? 'I ran after all' : 'I did the easy bike instead') + '</button>');
+    if (x.kind === 'ride' && x.hr[0] != null) ['Heart rate from', 'Heart rate to'].forEach(function (a, n) { b.push('<button data-hrs="' + i + ':' + n + '">' + a + '<b>' + x.hr[n] + '</b></button>'); });
     if (x.kind === 'ride' && x.efforts) [['n', 'Hard efforts'], ['len', 'Minutes each'], ['easy', 'Easy minutes between']].forEach(function (a) { b.push('<button data-eff="' + i + ':' + a[0] + '">' + a[1] + '<b>' + x.efforts[a[0]] + '</b></button>'); });
     if (b.length) h += '<div class="menu">' + b.join('') + '</div>';
     if (x.kind === 'lift') { var hs = G.hist(x.key); h += '<h3>Past sessions</h3>' + (hs.length ? chart(hs, x) : '<p>None yet.</p>'); }
     h += '<h3>Notes</h3><ul class="notes">' + (x.full !== x.name ? '<li>' + esc(x.full) + '.</li>' : '') + x.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
     showSheet(head(x.name) + h, x.name);
   }
+  // the gentler exercise: today only, or on this day from now on
+  function soft(i) {
+    var ss = S(), x = ss.steps[i], n = G.softName(x, ss.src), e = D.TWIN[x.p] ? D.ex(D.TWIN[x.p]) : null, to = x.own ? x.soft : e && e.back, always = to && x.item != null && D.day(ss.dow) && ss.plan === JSON.stringify(D.day(ss.dow));
+    showSheet(head(n) + '<p class="ask">In place of ' + esc(x.name) + ', which loads the lower back.</p><div class="pe col"><button class="go" ' + (x.kind === 'run' ? 'data-bike="' : 'data-softnow="') + i + '">Today only</button>' + (always ? '<button class="line" data-softplan="' + i + ':' + to + '">Every ' + G.NAMES[ss.dow] + ' from now on</button>' : '') + '<button class="line" data-close>Keep ' + esc(x.name) + '</button></div>', n);
+  }
   function mode() {
-    var ss = S(), nm = function (k) { return G.namesOf(ss.date, k); }, sw = nm('swap'), o = [['full', 'Back 0 to 2. Everything as written.'], ['swap', 'Back 3. Gentler exercises today.'], ['minimum', 'Short of time. The first lifts only.'], ['walk', 'Back 4 to 6. A walk or an easy ride.']]; if (ss.dow === 3) o[2][1] = 'Short of time. A 20-minute ride.'; if (ss.dow === 5) o[2][1] = 'Short of time. A short bike session.';
-    o[1][2] = sw.length ? sw.join(', ') : 'Nothing to swap, only go more gently'; o[2][2] = nm('minimum').join(', ');
+    var ss = S(), nm = function (k) { return G.namesOf(ss.date, k); }, sw = nm('swap'), o = [['full', 'Back 0 to 2. Everything as written.'], ['swap', 'Back 3. Gentler exercises today.'], ['minimum', 'Short of time. The first lifts only.'], ['walk', 'Back 4 to 6. A walk or an easy ride.']]; if (ss.src === 3) o[2][1] = 'Short of time. A 20-minute ride.'; if (ss.src === 5) o[2][1] = 'Short of time. A short bike session.';
+    o[1][2] = sw.length ? sw.join(', ') : 'Nothing to swap, only go more gently'; o[2][2] = ss.src ? nm('minimum').join(', ') : ''; if (!ss.src) o.splice(2, 1);   // the short version belongs to the programme's days
     showSheet(head('Today’s version') + '<div class="menu two">' + o.map(function (a) { return '<button data-kept="' + a[0] + '" aria-pressed="' + (ss.kept === a[0]) + '">' + G.KEPT[a[0]] + '<small>' + a[1] + '</small>' + (a[2] ? '<small>Today: ' + esc(a[2]) + '</small>' : '') + '</button>'; }).join('') + '</div><p class="ask">Any of these counts as training today. Sets you logged stay. Back at 7 or more, or a numb or weak leg: stop, see a doctor or physiotherapist.</p>', 'Today’s version');
   }
 
   // ---- the end: at most one question on the screen, then the result
-  function questions(ss) { var a = [], run = ss.steps.filter(function (x) { return x.kind === 'run' && G.doneN(x); })[0]; a.push('pain'); if (run) { a.push('tight'); if (run.sets.some(function (z) { return z.done && z.shoe !== 'shoes'; })) a.push('foot'); } if (ss.dow === 1) a.push('body'); a.push('sum'); return a; }
+  function questions(ss) { var a = [], run = ss.steps.filter(function (x) { return x.kind === 'run' && G.doneN(x); })[0]; a.push('pain'); if (run) { a.push('tight'); if (run.sets.some(function (z) { return z.done && z.shoe !== 'shoes'; })) a.push('foot'); } if (ss.dow === G.bodyDay()) a.push('body'); a.push('sum'); return a; }
   function finish(sure) {
     var ss = S(); if (!G.counts(ss).done) { toast('Tick a set first.'); return; }
     var open_ = 0, blank_ = 0; ss.steps.forEach(function (x) { if (G.doneN(x)) x.sets.forEach(function (z) { if (!z.done && !z.warm) { open_++; if (G.lacks(x, z)) blank_++; } }); });
@@ -122,14 +128,14 @@
     if (k === 'pain') h = '<h1>How is your back now?</h1><p>0 is no pain, 10 is the worst.</p><div class="pain">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button data-q="pain:' + n + '" aria-pressed="' + (ss.pain === n) + '">' + n + '</button>'; }).join('') + '</div>' + skip;
     if (k === 'tight') h = '<h1>Tight thighs or calves after the runs?</h1><p>No answer counts as yes.</p><div class="yn"><button data-q="tight:no">No</button><button data-q="tight:yes">Yes</button></div>' + skip;
     if (k === 'foot') h = '<h1>Foot, calf or Achilles pain?</h1><p>No answer counts as yes: next Monday in shoes.</p><div class="yn"><button data-q="foot:no">No</button><button data-q="foot:yes">Yes</button></div>' + skip;
-    if (k === 'body') { var B = [['kg', 'Weight', 'kg'], ['waist', 'Waist', 'cm'], ['rhr', 'Resting heart rate', 'bpm']]; if (!G.past().some(function (r) { return r.body && r.body.height; })) B.push(['height', 'Height', 'cm']); var LB = G.lastBody(ss.date); h = '<h1>Monday numbers</h1><p>Only if you measured today.' + (LB ? ' Last time was ' + G.dmy(LB.date) + '.' : '') + '</p><div class="menu">' + B.map(function (b) { return '<button data-body="' + b[0] + '"><span>' + b[1] + (LB && LB.b[b[0]] != null && LB.b[b[0]] !== '' ? '<small>last ' + f(LB.b[b[0]]) + ' ' + b[2] + '</small>' : '') + '</span><b>' + (ss.body[b[0]] != null ? f(ss.body[b[0]]) + ' ' + b[2] : 'Add') + '</b></button>'; }).join('') + '</div><button class="go" data-q="next">Continue</button>'; }
+    if (k === 'body') { var B = [['kg', 'Weight', 'kg'], ['waist', 'Waist', 'cm'], ['rhr', 'Resting heart rate', 'bpm']]; if (!G.past().some(function (r) { return r.body && r.body.height; })) B.push(['height', 'Height', 'cm']); var LB = G.lastBody(ss.date); h = '<h1>' + (ss.dow === 1 ? 'Monday numbers' : 'This week’s numbers') + '</h1><p>Only if you measured today.' + (LB ? ' Last time was ' + G.dmy(LB.date) + '.' : '') + '</p><div class="menu">' + B.map(function (b) { return '<button data-body="' + b[0] + '"><span>' + b[1] + (LB && LB.b[b[0]] != null && LB.b[b[0]] !== '' ? '<small>last ' + f(LB.b[b[0]]) + ' ' + b[2] + '</small>' : '') + '</span><b>' + (ss.body[b[0]] != null ? f(ss.body[b[0]]) + ' ' + b[2] : 'Add') + '</b></button>'; }).join('') + '</div><button class="go" data-q="next">Continue</button>'; }
     if (k === 'sum') { var m = G.summary(ss), T = [['Time', m.secs != null && m.secs < 6 * 3600 ? mmss(m.secs) : 'Not known'], ['Sets', m.sets]]; if (m.runs) T.push(['Runs', m.runs]); if (m.kg) T.push(['Lifted', m.kg.toLocaleString('en-GB') + ' kg']); if (m.rides) T.push(['Ridden', m.km ? m.km + ' km' : m.rides + (m.rides === 1 ? ' ride' : ' rides')]); if (!m.sets) T.splice(1, 1);
       h = '<h1>' + G.NAMES[ss.dow] + ' done</h1><p>' + (m.news.length ? '' : 'No new best this time.') + '</p>' + (m.news.length ? '<ul class="best">' + m.news.map(function (n) { return '<li>New best: ' + esc(n) + '</li>'; }).join('') + '</ul>' : '') + '<dl class="tot">' + T.map(function (t) { return '<div><dt>' + t[0] + '</dt><dd>' + t[1] + '</dd></div>'; }).join('') + '</dl><p>' + (G.trouble() ? 'Not kept on this phone: see the line below.' : 'Kept on this phone.' + (sync() ? ' It goes to the computer by itself.' : ' To send it to the computer: Settings, Send by hand.')) + '</p><button class="go" data-q="done">Done</button>'; }
     return '<main class="finish"><button class="ic" data-q="back" aria-label="Back">' + I.back + '</button>' + h + '</main>';
   }
   function sync() { return !!(window.GymSync && window.GymSync.on()); }
   function ride(c) { var km = +c.km > 0 ? +c.km : 0, min = +c.min > 0 ? +c.min : 0; return [min ? f(min) + ' min' : '', km ? f(Math.round(km * 10) / 10) + ' km' : '', km && min ? f(Math.round(km / min * 600) / 10) + ' km/h' : '', +c.hr > 0 ? f(c.hr) + ' bpm' : ''].filter(Boolean).join(', '); }
-  function pieces(r) { var n = (r.exercises || []).length, a = []; if (n) a.push(n + (n === 1 ? ' exercise' : ' exercises')); if (r.runs && (r.runs.done || (r.runs.ran || []).some(Boolean))) a.push('runs'); (r.cardio || []).forEach(function (c) { a.push('ride ' + ride(c)); }); if (r.painAfter != null) a.push('back ' + r.painAfter); return a.join(', ') || 'Nothing ticked'; }
+  function pieces(r) { var n = (r.exercises || []).length, a = []; if (n) a.push(n + (n === 1 ? ' exercise' : ' exercises')); if (r.runs && (r.runs.done || (r.runs.ran || []).some(Boolean))) a.push('runs'); (r.cardio || []).forEach(function (c) { a.push((c.name ? c.name.toLowerCase() : 'ride') + ' ' + ride(c)); }); if (r.painAfter != null) a.push('back ' + r.painAfter); return a.join(', ') || 'Nothing ticked'; }
   function historyHtml() {
     var p = G.past(), o = G.old(), u = G.oldUnsent().length;
     return '<main class="sub-page"><header class="hh"><button class="ic" data-act="home" aria-label="Back to the front page">' + I.back + '</button><h1>History</h1></header>' + (p.length ? '<ul class="hist">' + p.map(function (r) { return '<li><button data-past="' + esc(r.date) + '"><b>' + G.NAMES[G.dow(r.date)] + ' ' + G.dmy(r.date) + '</b><small>' + esc(pieces(r)) + (G.has(r) && !G.isSent(r) ? ', not sent' : '') + '</small></button></li>'; }).join('') + '</ul>' : '<p class="none">Nothing saved on this phone yet.</p>') + (G.oldBad() ? '<h2>Old plan</h2><p class="none">The old workouts cannot be read. They were not changed.</p>' : '') + (o.length ? '<h2>Old plan</h2>' + (u ? '<button class="line flush" data-sendold="1">Send ' + u + ' old ' + (u === 1 ? 'workout' : 'workouts') + ' to the computer</button>' : '') + '<ul class="hist">' + o.slice(0, 80).map(function (r) { var top = (r.exercises || []).filter(function (e) { return e.lift; }).map(function (e) { var t = 0, n = 0; (e.sets || []).forEach(function (z) { if (!z.warm && +z.kg >= t) { t = +z.kg; n = z.reps; } }); return e.name + ' ' + f(t) + ' × ' + n; }); return '<li><div><b>' + G.dmy(r.date) + '</b><small>' + esc([r.day, pieces(r)].concat(top).filter(Boolean).join(', ')) + '</small></div></li>'; }).join('') + '</ul>' : '') + '</main>';
@@ -137,7 +143,7 @@
   function pastSheet(d) {
     var r = G.past().filter(function (x) { return x.date === d; })[0]; if (!r) return; var set = function (z) { return (+z.kg > 0 ? f(z.kg) + ' × ' : '') + (f(z.reps) || (f(z.sec) ? f(z.sec) + ' s' : '–')); };
     var R = r.runs, secs = R ? (R.secs || []).filter(function (x) { return +x > 0; }) : [], len = r.start && r.end ? (Date.parse(r.end) - Date.parse(r.start)) / 1000 : 0;
-    showSheet(head(G.NAMES[G.dow(d)] + ' ' + G.dmy(d)) + '<ul class="past">' + (R && (R.done || (R.ran || []).some(Boolean)) ? '<li><span>Runs</span><span>' + (R.ran ? R.ran.filter(Boolean).length + ' of ' : '') + R.runs + ' × ' + esc(R.dist) + (secs.length ? ', ' + secs.map(f).join(', ') + ' s' : '') + '</span></li>' : R && R.swap ? '<li><span>Runs</span><span>easy bike instead</span></li>' : '') + (r.exercises || []).map(function (e) { return '<li><span>' + esc(e.name) + '</span><span>' + (e.sets || []).map(set).join(', ') + '</span></li>'; }).join('') + (r.cardio || []).map(function (c) { return '<li><span>Ride</span><span>' + ride(c) + '</span></li>'; }).join('') + (r.painAfter != null ? '<li><span>Back after</span><span>' + r.painAfter + ' of 10</span></li>' : '') + (len > 0 && len < 6 * 3600 ? '<li><span>Time</span><span>' + mmss(len) + '</span></li>' : '') + (r.body ? [['kg', 'Weight', 'kg'], ['waist', 'Waist', 'cm'], ['rhr', 'Resting heart rate', 'bpm']].map(function (b) { return r.body[b[0]] ? '<li><span>' + b[1] + '</span><span>' + f(r.body[b[0]]) + ' ' + b[2] + '</span></li>' : ''; }).join('') : '') + '</ul><button class="line flush" data-openday="' + d + '">Change this session</button>', 'Session');
+    showSheet(head(G.NAMES[G.dow(d)] + ' ' + G.dmy(d)) + '<ul class="past">' + (R && (R.done || (R.ran || []).some(Boolean)) ? '<li><span>Runs</span><span>' + (R.ran ? R.ran.filter(Boolean).length + ' of ' : '') + R.runs + ' × ' + esc(R.dist) + (secs.length ? ', ' + secs.map(f).join(', ') + ' s' : '') + '</span></li>' : R && R.swap ? '<li><span>Runs</span><span>easy bike instead</span></li>' : '') + (r.exercises || []).map(function (e) { return '<li><span>' + esc(e.name) + '</span><span>' + (e.sets || []).map(set).join(', ') + '</span></li>'; }).join('') + (r.cardio || []).map(function (c) { return '<li><span>' + esc(c.name || 'Ride') + '</span><span>' + ride(c) + '</span></li>'; }).join('') + (r.painAfter != null ? '<li><span>Back after</span><span>' + r.painAfter + ' of 10</span></li>' : '') + (len > 0 && len < 6 * 3600 ? '<li><span>Time</span><span>' + mmss(len) + '</span></li>' : '') + (r.body ? [['kg', 'Weight', 'kg'], ['waist', 'Waist', 'cm'], ['rhr', 'Resting heart rate', 'bpm']].map(function (b) { return r.body[b[0]] ? '<li><span>' + b[1] + '</span><span>' + f(r.body[b[0]]) + ' ' + b[2] + '</span></li>' : ''; }).join('') : '') + '</ul><button class="line flush" data-openday="' + d + '">Change this session</button>', 'Session');
   }
   var EQ = [['handle', 'Empty dumbbell handle', 1], ['dbMax', 'Heaviest dumbbell', 5], ['dbStep', 'Dumbbell step', 5], ['cableStep', 'Cable notch', 0.5]];
   function settingsHtml() {
@@ -166,6 +172,13 @@
     if (d.connect) { var rr = window.GymSync.connect(document.getElementById('syncLink').value); if (rr.kind === 'ok') window.GymSync.flush(); render(); return toast(rr.text); }
     if (d.openday) { closeSheet(); if (!G.get(d.openday)) return; st.date = d.openday; st.fin = 0; st.screen = 'session'; setRest(null); return render(true); }
     if (d.close != null) return closeSheet();
+    if (d.e) return X.press(d.e);
+    if (d.go) { if (d.go === 'edit' && D.day((st.edit || {}).dow) == null) d = { go: 'days' }; if (d.go === 'home' && st.screen === 'days') st.date = G.mainDay(); st.screen = d.go; return render(true); }
+    if (d.editday) { X.open(+d.editday, d.from || 'home'); st.screen = 'edit'; return render(true); }
+    if (d.soft) return soft(+d.soft);
+    if (d.softnow) { G.soften(ss, +d.softnow); closeSheet(); return render(); }
+    if (d.unsoft) { x = ss.steps[+d.unsoft]; if (G.doneN(x)) { closeSheet(); return toast('You have ticked sets of this one. Take those back first.'); } G.soften(ss, +d.unsoft); closeSheet(); return render(); }
+    if (d.softplan) { a = d.softplan.split(':'); x = ss.steps[+a[0]]; var np = D.replace(ss.dow, x.item, a[1]); closeSheet(); render(); return toast(np || 'Changed on every ' + G.NAMES[ss.dow] + '. Undo is in My days.'); }
     if (d.act) { if (d.act === 'start') { st.screen = 'session'; render(true); reveal(); } else if (d.act === 'finish') finish(); else if (d.act === 'mode') mode(); else { if (d.act !== 'home') window.GymNote = null; st.screen = d.act; render(true); } return; }
     if (d.day) { st.date = d.day; st.fin = 0; setRest(null); render(); return; }
     if (d.tick) { a = d.tick.split(':'); return log(+a[0], +a[1]); }
@@ -190,8 +203,8 @@
     if (d.key) return press(d.key);
     if (d.pok) return pad.done(d.pok === '1');
     if (d.fin) { if (d.fin === 'yes') ss.steps.forEach(function (o) { if (G.doneN(o)) o.sets.forEach(function (z2) { if (!z2.warm && !G.lacks(o, z2)) z2.done = true; }); }); closeSheet(); return finish(true); }
-    if (d.body) { return onePad('Monday numbers', { kg: 'kg', waist: 'cm at the navel', rhr: 'beats, on waking', height: 'cm' }[d.body], d.body === 'kg' ? 0.5 : 1, ss.body[d.body], function (v) { if (v === '') delete ss.body[d.body]; else ss.body[d.body] = v; closeSheet(); render(); }); }
-    if (d.eq) { x = EQ.filter(function (e) { return e[0] === d.eq; })[0]; return onePad(x[1], 'kg', x[2], G.equip(d.eq), function (v) { if (d.eq === 'dbStep' && (!(v > 0) || v % 5)) { pad.ask = 'Use 5, 10 or 15: both ends stay the same'; drawPad(); return; } if (v > 0) { var be = G.setEquip(d.eq, v); if (be) toast(be); G.refill(); } closeSheet(); render(); }, 'Used in every session not started yet'); }
+    if (d.body) { return onePad(ss.dow === 1 ? 'Monday numbers' : 'This week’s numbers', { kg: 'kg', waist: 'cm at the navel', rhr: 'beats, on waking', height: 'cm' }[d.body], d.body === 'kg' ? 0.5 : 1, ss.body[d.body], function (v) { if (v === '') delete ss.body[d.body]; else ss.body[d.body] = v; closeSheet(); render(); }); }
+    if (d.eq) { x = EQ.filter(function (e) { return e[0] === d.eq; })[0]; return onePad(x[1], 'kg', x[2], G.equip(d.eq), function (v) { if (d.eq === 'dbStep' && (!(v > 0) || v % 5)) { pad.ask = 'Use 5, 10 or 15: both ends stay the same'; drawPad(); return; } if (v === 0) { pad.ask = 'Type a number, or delete it to leave it blank'; drawPad(); return; } if (v > 0 || v === '') { var be = G.setEquip(d.eq, v); if (be) toast(be); G.refill(); } closeSheet(); render(); }, 'Used in every session not started yet'); }
     if (d.past) return pastSheet(d.past);
     if (d.q) { a = d.q.split(':'); if (a[0] === 'back') { if (st.fin > 0) st.fin--; else st.screen = 'session'; } else if (a[0] === 'done') { st.screen = 'home'; st.fin = 0; } else { if (a[0] === 'pain') ss.pain = +a[1]; if (a[0] === 'tight') ss.tight = a[1]; if (a[0] === 'foot') ss.foot = a[1]; st.fin = (st.fin || 0) + 1; } render(true); if (st.screen === 'home' || questions(ss)[st.fin || 0] === 'sum') { if (window.GymSync) window.GymSync.flush(); } return; }
   });
@@ -203,9 +216,10 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 19 };
-  if (G.v !== 19 || V.v !== 19) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 20 };
+  if (G.v !== 20 || V.v !== 20 || !D || D.v !== 20 || !X || X.v !== 20 || !window.GymList) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
+  X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   q = new URLSearchParams(location.search); where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);
 })();

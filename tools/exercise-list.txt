@@ -1,0 +1,244 @@
+# The exercises he can choose from (24/12/2026). One line each; tools/make-exercises.js turns this into exercises.js and checks it.
+# Names, muscles and equipment were chosen from the Free Exercise DB (github.com/yuhonas/free-exercise-db, public domain under the Unlicense, read 23/12/2026). Its pictures and its instruction texts are not used: every how-to line here is our own.
+# Columns: id | name | main muscle | also | equipment | counted in | sets x low-high | rest in seconds | back | how to do it | name in the open list ("-" = not in it)
+# counted in: kg, reps, sec, kgsec (weight and seconds), km (minutes and kilometres). After it: /s = a side, /l = a leg, /e = the weight is for each dumbbell.
+# back: 0 = kind to the lower back. An id = it loads the lower back, and that id is the gentler one shown beside it. Set here by hand with this rule, never from a name:
+#   it loads the lower back when a weight rests on the shoulders or the hips, hangs from the hands with the trunk leaning forward, is carried or lifted heavy on one side, or is pressed overhead standing; when the spine bends, arches or twists under load; or when it runs or lands from a jump.
+#   The programme's own swaps for a sore back (section 5) decide where they speak: back squat, hip thrust, Romanian deadlift, the carry and the runs are marked, and the pull-through, goblet squat to the bench, floor bridge, side plank and easy bike are the gentler ones.
+# The home gym (17/10/2026): bar, rack, bench, dumbbells, kettlebells of 6 and 20 kg, cable with rope and lat bar, slam ball, ab wheel, mat, pull-up bar, bike.
+
+# ---- chest
+bench-press | Bench press | Chest | Triceps, Shoulders | bar rack bench | kg | 3x6-10 | 120 | 0 | Shoulder blades back, lower to the mid chest, press up. | Barbell Bench Press - Medium Grip
+incline-bar-press | Incline bench press, bar | Chest | Shoulders, Triceps | bar rack bench | kg | 3x6-10 | 120 | 0 | Bench at 30 degrees, lower to the upper chest. | Barbell Incline Bench Press - Medium Grip
+close-grip-bench | Close-grip bench press | Triceps | Chest, Shoulders | bar rack bench | kg | 3x8-12 | 90 | 0 | Hands shoulder-width, elbows close to the body. | Close-Grip Barbell Bench Press
+wide-grip-bench | Wide-grip bench press | Chest | Shoulders, Triceps | bar rack bench | kg | 3x8-12 | 90 | 0 | Hands a palm wider than usual, lighter than usual. | Wide-Grip Barbell Bench Press
+floor-press | Floor press, bar | Triceps | Chest, Shoulders | bar rack | kg | 3x6-10 | 90 | 0 | Lie on the floor, lower until the upper arms touch it. | Floor Press
+db-bench | Dumbbell bench press | Chest | Triceps, Shoulders | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Lower beside the chest, press up and slightly in. | Dumbbell Bench Press
+db-bench-neutral | Dumbbell bench press, palms in | Chest | Triceps, Shoulders | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Palms face each other, elbows at 45 degrees. | Dumbbell Bench Press with Neutral Grip
+db-incline | Incline dumbbell press | Chest | Shoulders, Triceps | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Bench at 30 to 45 degrees, lower to the upper chest. | Incline Dumbbell Press
+db-incline-in | Incline dumbbell press, palms in | Chest | Shoulders, Triceps | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Bench at 30 degrees, palms face each other. | Incline Dumbbell Bench With Palms Facing In
+db-floor-press | Dumbbell floor press | Triceps | Chest, Shoulders | dumbbells mat | kg/e | 3x8-12 | 90 | 0 | Lie on the mat, lower until the upper arms touch it. | Dumbbell Floor Press
+db-one-arm-bench | One-arm dumbbell bench press | Chest | Triceps, Core | dumbbell bench | kg/s | 3x8-12 | 90 | 0 | One dumbbell, keep both hips and shoulders on the bench. | One Arm Dumbbell Bench Press
+db-fly | Dumbbell fly | Chest | - | dumbbells bench | kg/e | 3x10-15 | 60 | 0 | Arms slightly bent, open wide, close as if hugging a tree. | Dumbbell Flyes
+db-incline-fly | Incline dumbbell fly | Chest | Shoulders | dumbbells bench | kg/e | 3x10-15 | 60 | 0 | Bench at 30 degrees, light weight, slow on the way down. | Incline Dumbbell Flyes
+db-pullover | Dumbbell pullover | Chest | Back, Triceps | dumbbell bench | kg | 3x10-12 | 60 | 0 | Lie along the bench, lower one dumbbell behind the head, ribs down. | Straight-Arm Dumbbell Pullover
+cable-fly-low | Low cable fly | Chest | Shoulders | cable | kg/s | 3x10-15 | 60 | 0 | Pulley low, sweep the hand up and across to eye level. | Low Cable Crossover
+cable-fly-one | One-arm cable fly | Chest | - | cable | kg/s | 3x10-15 | 60 | 0 | Pulley at chest height, bring the hand across the body. | Single-Arm Cable Crossover
+cable-chest-press | Cable chest press | Chest | Triceps, Shoulders | cable | kg/s | 3x10-15 | 60 | 0 | Stand side-on in a split stance, press straight forward. | Standing Cable Chest Press
+push-up | Push-up | Chest | Triceps, Shoulders, Core | mat | reps | 3x8-20 | 60 | 0 | Body straight, chest to the floor, push away. | Pushups
+push-up-incline | Push-up, hands on the bench | Chest | Triceps, Shoulders | bench | reps | 3x8-20 | 60 | 0 | Easier: hands on the bench, body straight. | Incline Push-Up
+push-up-feet-up | Push-up, feet on the bench | Chest | Shoulders, Triceps | bench | reps | 3x6-15 | 60 | 0 | Harder: feet on the bench, do not let the hips sag. | Decline Push-Up
+push-up-close | Close push-up | Triceps | Chest, Shoulders | mat | reps | 3x6-15 | 60 | 0 | Hands under the chest, elbows brush the ribs. | Push-Ups - Close Triceps Position
+push-up-wide | Wide push-up | Chest | Shoulders, Triceps | mat | reps | 3x8-20 | 60 | 0 | Hands a palm wider than the shoulders. | Push-Up Wide
+
+# ---- back
+pull-up | Pull-up | Back | Biceps | pullbar | reps | 3x4-10 | 120 | 0 | Palms away, chest up, chin over the bar, down all the way. | Pullups
+chin-up | Chin-up | Back | Biceps | pullbar | reps | 3x4-10 | 120 | 0 | Palms towards you, chin over the bar. | Chin-Up
+scap-pull-up | Shoulder-blade pull-up | Back | - | pullbar | reps | 3x6-12 | 60 | 0 | Hang with straight arms, pull only the shoulder blades down. | Scapular Pull-Up
+hang | Hang from the bar | Back | Forearms | pullbar | sec | 3x20-45 | 60 | 0 | Hang with relaxed shoulders, feet off the floor. | One Handed Hang
+bar-row-body | Bar row, body under the bar | Back | Biceps | bar rack | reps | 3x6-12 | 90 | 0 | Bar at hip height, lie under it, pull the chest to it, body straight. | Inverted Row
+lat-pulldown | Lat pulldown | Back | Biceps | cable latbar | kg | 3x8-12 | 90 | 0 | Sit tall, pull the bar to the upper chest. | Wide-Grip Lat Pulldown
+lat-pulldown-close | Lat pulldown, hands close | Back | Biceps | cable latbar | kg | 3x8-12 | 90 | 0 | Hands shoulder-width, elbows down to the ribs. | Close-Grip Front Lat Pulldown
+lat-pulldown-under | Lat pulldown, palms to you | Back | Biceps | cable latbar | kg | 3x8-12 | 90 | 0 | Palms towards you, lean back only a little. | Underhand Cable Pulldowns
+lat-pulldown-one | One-arm lat pulldown | Back | Biceps | cable | kg/s | 3x10-12 | 60 | 0 | One hand, elbow down to the hip, do not lean. | One Arm Lat Pulldown
+straight-arm-pulldown | Straight-arm pulldown | Back | - | cable latbar | kg | 3x10-15 | 60 | 0 | Arms almost straight, sweep the bar down to the thighs. | Straight-Arm Pulldown
+rope-pulldown | Straight-arm pulldown, rope | Back | - | cable rope | kg | 3x10-15 | 60 | 0 | Sweep the rope down beside the thighs, chest up. | Rope Straight-Arm Pulldown
+seated-cable-row | Seated cable row | Back | Biceps | cable | kg | 3x8-12 | 90 | 0 | Sit tall, pull to the belly, do not rock back and forth. | Seated Cable Rows
+seated-cable-row-one | Seated one-arm cable row | Back | Biceps | cable | kg/s | 3x10-12 | 60 | 0 | One hand to the ribs, shoulders stay square. | Seated One-arm Cable Pulley Rows
+kneeling-row | Kneeling high cable row | Back | Biceps | cable rope mat | kg | 3x10-12 | 60 | 0 | Kneel, pulley high, pull the rope to the upper chest. | Kneeling High Pulley Row
+db-row | One-arm dumbbell row | Back | Biceps | dumbbell bench | kg/s | 3x8-12 | 60 | 0 | One hand and knee on the bench, pull to the hip, back flat. | One-Arm Dumbbell Row
+db-chest-row | Dumbbell row, chest on the bench | Back | Biceps | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Lie face down on the sloped bench, pull both to the ribs. | Dumbbell Incline Row
+bent-over-row | Bent-over bar row | Back | Biceps, Lower back | bar | kg | 3x6-10 | 120 | db-chest-row | Hips back, back flat, pull the bar to the belly. | Bent Over Barbell Row
+bent-over-row-under | Bent-over bar row, palms up | Back | Biceps, Lower back | bar | kg | 3x6-10 | 120 | seated-cable-row | Palms up, back flat, pull to the belly. | Reverse Grip Bent-Over Rows
+db-bent-row | Bent-over dumbbell row | Back | Biceps, Lower back | dumbbells | kg/e | 3x8-12 | 90 | db-chest-row | Hips back, back flat, pull both to the ribs. | Bent Over Two-Dumbbell Row
+kb-row | One-arm kettlebell row | Back | Biceps | kettlebell bench | kg/s | 3x8-12 | 60 | 0 | Free hand on the bench, pull the bell to the hip. | One-Arm Kettlebell Row
+bench-pull | Bar row lying on the bench | Back | Biceps | bar bench | kg | 3x8-12 | 90 | 0 | Lie face down on the sloped bench, pull the bar up to it. | Incline Bench Pull
+renegade-row | Row in a push-up position | Back | Core, Chest | dumbbells mat | kg/s | 3x6-10 | 90 | db-row | Push-up position on two dumbbells, row one at a time, hips still. | Alternating Renegade Row
+shrug-bar | Bar shrug | Back | Forearms | bar rack | kg | 3x10-15 | 60 | shrug-db-seated | Arms long, lift the shoulders straight up, pause. | Barbell Shrug
+shrug-db-seated | Seated dumbbell shrug | Back | Forearms | dumbbells bench | kg/e | 3x10-15 | 60 | 0 | Sit tall on the bench, lift the shoulders straight up, pause. | Dumbbell Shrug
+superman | Superman | Lower back | Glutes | mat | sec | 3x10-30 | 45 | bird-dog | Lie face down, lift arms and legs a little, hold. | Superman
+bird-dog | Bird-dog | Core | Lower back, Glutes | mat | reps/s | 3x6-10 | 45 | 0 | On hands and knees, reach the opposite arm and leg, hold 2 seconds. | -
+
+# ---- shoulders
+bar-press-stand | Standing bar press | Shoulders | Triceps, Core | bar rack | kg | 3x5-8 | 120 | db-press-seat | Squeeze the buttocks, press straight up, ribs down. | Standing Military Press
+bar-press-seat | Seated bar press | Shoulders | Triceps | bar rack bench | kg | 3x6-10 | 120 | db-press-seat | Bench upright, back against it, press straight up. | Seated Barbell Military Press
+push-press | Push press | Shoulders | Quads, Triceps | bar rack | kg | 3x4-6 | 120 | db-press-seat | Short dip of the knees, then drive the bar up. | Push Press
+db-press-seat | Seated dumbbell press | Shoulders | Triceps | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Bench upright, back against it, press up from the ears. | Seated Dumbbell Press
+db-press-stand | Standing dumbbell press | Shoulders | Triceps, Core | dumbbells | kg/e | 3x8-12 | 90 | db-press-seat | Squeeze the buttocks, press up, do not lean back. | Standing Dumbbell Press
+arnold-press | Arnold press | Shoulders | Triceps | dumbbells bench | kg/e | 3x8-12 | 90 | 0 | Seated, start palms to you, turn them out as you press. | Arnold Dumbbell Press
+db-one-arm-press | One-arm dumbbell press | Shoulders | Triceps, Core | dumbbell | kg/s | 3x8-12 | 60 | db-press-seat | Stand tall, press one dumbbell, do not lean sideways. | Dumbbell One-Arm Shoulder Press
+kb-press | One-arm kettlebell press | Shoulders | Triceps, Core | kettlebell | kg/s | 3x5-10 | 90 | db-press-seat | Bell rests on the forearm, press up, ribs down. | One-Arm Kettlebell Military Press To The Side
+kb-press-seat | Seated kettlebell press | Shoulders | Triceps | kettlebell bench | kg/s | 3x6-10 | 60 | 0 | Sit tall against the upright bench, press one bell. | Kettlebell Seated Press
+lateral-raise | Side raise | Shoulders | - | dumbbells | kg/e | 3x10-15 | 60 | 0 | Light weight, lift out to the side up to shoulder height. | Side Lateral Raise
+lateral-raise-seat | Seated side raise | Shoulders | - | dumbbells bench | kg/e | 3x10-15 | 60 | 0 | Sit tall, lift out to shoulder height, no swing. | Seated Side Lateral Raise
+cable-lateral | Cable side raise | Shoulders | - | cable | kg/s | 3x10-15 | 60 | 0 | Pulley low, lift the far hand out to shoulder height. | Standing Low-Pulley Deltoid Raise
+front-raise | Front raise | Shoulders | Chest | dumbbells | kg/e | 3x10-15 | 60 | 0 | Light weight, lift forward to eye level, no swing. | Front Dumbbell Raise
+plate-raise | Front raise with a plate | Shoulders | - | plate | kg | 3x10-15 | 60 | 0 | Hold a plate at its sides, lift to eye level. | Front Plate Raise
+cable-front-raise | Cable front raise | Shoulders | - | cable | kg/s | 3x10-15 | 60 | 0 | Face away from a low pulley, lift forward to eye level. | Front Cable Raise
+rear-raise-bench | Rear raise, chest on the bench | Shoulders | Back | dumbbells bench | kg/e | 3x10-15 | 60 | 0 | Face down on the sloped bench, lift out to the sides. | Reverse Flyes
+rear-raise-side | Rear raise lying on your side | Shoulders | - | dumbbell bench | kg/s | 3x10-15 | 60 | 0 | Lie on one side, lift the top arm back and up. | Dumbbell Lying One-Arm Rear Lateral Raise
+face-pull | Face pull | Shoulders | Back | cable rope | kg | 3x12-15 | 60 | 0 | Pulley at eye level, pull the rope to the ears, elbows high. | Face Pull
+cable-rear-fly | Cable rear fly | Shoulders | Back | cable | kg/s | 3x10-15 | 60 | 0 | Pulley at shoulder height, open the arm out and back. | Cable Rear Delt Fly
+upright-row | Cable upright row | Shoulders | Back, Biceps | cable latbar | kg | 3x10-15 | 60 | 0 | Pull up to the lower chest only, elbows lead. | Upright Cable Row
+rot-out-cable | Turn the arm out, cable | Shoulders | - | cable | kg/s | 2x12-15 | 45 | 0 | Elbow stays at the ribs, turn the forearm outwards. | External Rotation with Cable
+rot-in-cable | Turn the arm in, cable | Shoulders | - | cable | kg/s | 2x12-15 | 45 | 0 | Elbow stays at the ribs, turn the forearm to the belly. | Cable Internal Rotation
+rot-out-db | Turn the arm out, dumbbell | Shoulders | - | dumbbell mat | kg/s | 2x12-15 | 45 | 0 | Lie on your side, elbow at the ribs, turn the forearm up. | External Rotation
+kb-halo | Kettlebell halo | Shoulders | Core | kettlebell | kg | 2x6-10 | 45 | 0 | Light bell, slow circles round the head, ribs down. | Kettlebell Halo
+turkish-get-up | Turkish get-up | Shoulders | Core, Glutes, Quads | kettlebell mat | kg/s | 3x1-3 | 90 | kb-press-seat | From lying to standing with the bell overhead, slowly. Light first. | Kettlebell Turkish Get-Up (Lunge style)
+
+# ---- biceps, triceps, forearms
+bar-curl | Bar curl | Biceps | Forearms | bar | kg | 3x8-12 | 60 | db-curl-seat | Stand tall, elbows still, do not swing the back. | Barbell Curl
+db-curl | Dumbbell curl | Biceps | Forearms | dumbbells | kg/e | 3x8-12 | 60 | 0 | Elbows still, turn the palms up as you lift. | Dumbbell Bicep Curl
+db-curl-seat | Seated dumbbell curl | Biceps | Forearms | dumbbells bench | kg/e | 3x8-12 | 60 | 0 | Sit tall against the bench, elbows still. | Seated Dumbbell Curl
+db-curl-incline | Incline dumbbell curl | Biceps | - | dumbbells bench | kg/e | 3x8-12 | 60 | 0 | Lean back on the sloped bench, arms hang, curl. | Incline Dumbbell Curl
+hammer-curl | Hammer curl | Biceps | Forearms | dumbbells | kg/e | 3x8-12 | 60 | 0 | Palms face each other all the way. | Hammer Curls
+hammer-curl-cross | Hammer curl across the body | Biceps | Forearms | dumbbells | kg/e | 3x8-12 | 60 | 0 | Lift each one towards the opposite shoulder. | Cross Body Hammer Curl
+concentration-curl | Concentration curl | Biceps | - | dumbbell bench | kg/s | 3x10-12 | 45 | 0 | Sit, elbow against the inner thigh, curl slowly. | Concentration Curls
+preacher-curl | One-arm curl over the bench | Biceps | - | dumbbell bench | kg/s | 3x8-12 | 60 | 0 | Upper arm on the sloped bench, do not lock the elbow hard. | One Arm Dumbbell Preacher Curl
+zottman-curl | Zottman curl | Biceps | Forearms | dumbbells | kg/e | 3x8-12 | 60 | 0 | Curl palms up, turn them down, lower slowly. | Zottman Curl
+reverse-curl | Reverse curl | Forearms | Biceps | bar | kg | 3x10-12 | 60 | db-reverse-curl | Palms down, light, elbows still. | Reverse Barbell Curl
+db-reverse-curl | Dumbbell reverse curl | Forearms | Biceps | dumbbells | kg/e | 3x10-12 | 60 | 0 | Palms down, light, elbows still. | Standing Dumbbell Reverse Curl
+cable-curl | Cable curl | Biceps | Forearms | cable latbar | kg | 3x10-15 | 60 | 0 | Pulley low, elbows still, slow on the way down. | Standing Biceps Cable Curl
+rope-curl | Rope hammer curl | Biceps | Forearms | cable rope | kg | 3x10-15 | 60 | 0 | Pulley low, palms face each other. | Cable Hammer Curls - Rope Attachment
+cable-curl-one | One-arm cable curl | Biceps | - | cable | kg/s | 3x10-15 | 45 | 0 | Pulley low, one hand, elbow at the ribs. | Standing One-Arm Cable Curl
+pushdown | Triceps pushdown | Triceps | - | cable latbar | kg | 3x10-15 | 60 | 0 | Elbows at the ribs, push down until straight. | Triceps Pushdown
+pushdown-rope | Rope pushdown | Triceps | - | cable rope | kg | 3x10-15 | 60 | 0 | Push down and open the rope at the bottom. | Triceps Pushdown - Rope Attachment
+pushdown-under | Pushdown, palms up | Triceps | - | cable latbar | kg | 3x10-15 | 60 | 0 | Palms up, lighter, elbows still. | Reverse Grip Triceps Pushdown
+rope-overhead | Rope press overhead | Triceps | - | cable rope | kg | 3x10-15 | 60 | 0 | Face away, elbows by the ears, straighten the arms. | Triceps Overhead Extension with Rope
+pushdown-one | One-arm triceps cable | Triceps | - | cable | kg/s | 3x10-15 | 45 | 0 | Elbow at the ribs, straighten one arm. | Cable One Arm Tricep Extension
+skull-crusher | Lying triceps press, dumbbells | Triceps | - | dumbbells bench | kg/e | 3x8-12 | 60 | 0 | Lie down, bend only the elbows, dumbbells beside the ears. | Lying Dumbbell Tricep Extension
+skull-crusher-bar | Lying triceps press, bar | Triceps | - | bar bench | kg | 3x8-12 | 60 | 0 | Light bar, bend only the elbows, bar towards the forehead. | Incline Barbell Triceps Extension
+db-overhead-seat | Seated triceps press | Triceps | - | dumbbell bench | kg | 3x10-12 | 60 | 0 | One dumbbell in both hands behind the head, back on the bench. | Seated Triceps Press
+kickback | Triceps kickback | Triceps | - | dumbbell bench | kg/s | 3x10-15 | 45 | 0 | Hand and knee on the bench, straighten the arm back. | Tricep Dumbbell Kickback
+tate-press | Tate press | Triceps | Chest | dumbbells bench | kg/e | 3x8-12 | 60 | 0 | Lie down, elbows out, lower the dumbbells to the chest. | Tate Press
+bench-dip | Bench dip | Triceps | Chest, Shoulders | bench | reps | 3x8-15 | 60 | 0 | Hands on the bench, go down only until the elbows are square. | Bench Dips
+wrist-curl | Wrist curl | Forearms | - | dumbbells bench | kg/e | 2x12-20 | 45 | 0 | Forearms on the bench, palms up, bend only the wrists. | Palms-Up Dumbbell Wrist Curl Over A Bench
+wrist-curl-down | Wrist curl, palms down | Forearms | - | dumbbells bench | kg/e | 2x12-20 | 45 | 0 | Forearms on the bench, palms down, light. | Palms-Down Dumbbell Wrist Curl Over A Bench
+plate-pinch | Plate pinch | Forearms | - | plate | kgsec/s | 3x15-40 | 45 | 0 | Pinch a plate between fingers and thumb, stand tall. | Plate Pinch
+
+# ---- core
+plank | Plank | Core | Shoulders | mat | sec | 3x20-60 | 45 | 0 | On the forearms, body straight, breathe. | Plank
+side-plank | Side plank | Core | - | mat | sec/s | 2x20-45 | 45 | 0 | On one forearm, hips up, body straight. | Side Bridge
+side-plank-knees | Side plank on the knees | Core | - | mat | sec/s | 2x15-40 | 45 | 0 | Easier: knees bent on the mat, hips up. | -
+dead-bug | Dead bug | Core | - | mat | reps/s | 2x6-12 | 45 | 0 | On your back, lower the opposite arm and leg, lower back stays down. | Dead Bug
+curl-up | Small curl-up | Core | - | mat | reps/s | 2x6-10 | 45 | 0 | One knee bent, hands under the lower back, lift only head and shoulders. | -
+pelvic-tilt | Pelvic tilt | Core | Glutes | mat | reps | 2x10-15 | 30 | 0 | On your back, press the lower back into the mat, let go. | -
+pallof | Pallof press | Core | Shoulders | cable | kg/s | 3x8-12 | 45 | 0 | Side-on to the pulley, press the hands forward, do not turn. | Pallof Press
+ab-wheel | Ab wheel on the knees | Core | Back, Shoulders | wheel mat | reps | 3x5-10 | 60 | plank | Buttocks tight, roll out only as far as the back stays flat. | Ab Roller
+hanging-knee-raise | Hanging knee raise | Core | Forearms | pullbar | reps | 3x6-12 | 60 | dead-bug | Lift the knees above the hips without swinging. | Alternating Hanging Knee Raises
+hanging-leg-raise | Hanging leg raise | Core | Forearms | pullbar | reps | 3x5-10 | 60 | dead-bug | Legs almost straight, slow down, no swing. | Hanging Leg Raise
+crunch | Crunch | Core | - | mat | reps | 3x10-20 | 45 | curl-up | Lift only the shoulder blades off the mat. | Crunches
+reverse-crunch | Reverse crunch | Core | - | mat | reps | 3x8-15 | 45 | dead-bug | Knees to the chest, lift the hips a little. | Reverse Crunch
+bicycle-crunch | Bicycle crunch | Core | - | mat | reps/s | 3x8-15 | 45 | dead-bug | Opposite elbow and knee come together, slowly. | Air Bike
+sit-up | Sit-up | Core | - | mat | reps | 3x8-15 | 45 | curl-up | Knees bent, curl all the way up, slow down. | Sit-Up
+cable-crunch | Cable crunch, kneeling | Core | - | cable rope mat | kg | 3x10-15 | 60 | plank | Kneel, rope at the ears, curl the ribs to the hips. | Cable Crunch
+russian-twist | Russian twist | Core | - | mat | reps/s | 3x8-15 | 45 | pallof | Sit back a little, turn from side to side. | Russian Twist
+wood-chop | Cable wood chop | Core | Shoulders | cable | kg/s | 3x8-12 | 60 | pallof | Pulley high, pull down across the body, turn the hips too. | Standing Cable Wood Chop
+side-bend | Dumbbell side bend | Core | - | dumbbell | kg/s | 3x10-15 | 45 | side-plank | One dumbbell, bend sideways, come up tall. | Dumbbell Side Bend
+flutter-kick | Flutter kicks | Core | - | mat | sec | 3x15-40 | 45 | dead-bug | Lower back pressed to the mat, small fast kicks. | Flutter Kicks
+mountain-climber | Mountain climbers | Core | Shoulders, Quads | mat | sec | 3x20-40 | 45 | plank | Push-up position, run the knees to the chest. | Mountain Climbers
+ball-slam | Ball slam | Core | Back, Shoulders | ball | kg | 3x6-12 | 60 | pallof | Lift the slam ball overhead, throw it down, squat to pick it up. | Overhead Slam
+suitcase-carry | One-hand carry | Core | Forearms | kettlebell | kgsec/s | 2x30-45 | 60 | side-plank | One bell at your side, walk tall, do not lean. | -
+farmers-walk | Two-hand carry | Forearms | Core, Back | dumbbells | kgsec/e | 3x20-45 | 90 | side-plank | A weight in each hand, short steps, walk tall. | Farmer's Walk
+
+# ---- glutes, quads, hamstrings, calves
+back-squat | Back squat | Quads | Glutes, Hamstrings, Lower back | bar rack | kg | 3x6-10 | 150 | goblet-bench | Safety bars set, chest up, as deep as the back stays flat. | Barbell Squat
+front-squat | Front squat | Quads | Glutes, Core | bar rack | kg | 3x5-8 | 150 | goblet-bench | Bar on the front of the shoulders, elbows high. | Front Barbell Squat
+box-squat | Back squat to the bench | Quads | Glutes, Hamstrings | bar rack bench | kg | 3x6-10 | 150 | goblet-bench | Sit back to the bench, touch it, stand up. | Barbell Squat To A Bench
+goblet-squat | Goblet squat | Quads | Glutes | kettlebell | kg | 3x8-12 | 90 | goblet-bench | Bell at the chest, elbows between the knees. | Goblet Squat
+goblet-bench | Goblet squat to the bench | Quads | Glutes | kettlebell bench | kg | 3x8-12 | 90 | 0 | Bell at the chest, sit to the bench lightly, stand up. | Dumbbell Squat To A Bench
+db-squat | Dumbbell squat | Quads | Glutes, Hamstrings | dumbbells | kg/e | 3x8-12 | 90 | goblet-bench | A dumbbell at each side, chest up. | Dumbbell Squat
+plie-squat | Wide squat with a dumbbell | Quads | Glutes | dumbbell | kg | 3x8-12 | 90 | goblet-bench | Feet wide, toes out, dumbbell hangs between the legs. | Plie Dumbbell Squat
+body-squat | Squat, no weight | Quads | Glutes | none | reps | 3x10-20 | 60 | 0 | Arms forward, sit down between the heels. | Bodyweight Squat
+split-squat | Rear-foot-elevated split squat | Quads | Glutes | dumbbell bench | kg/l | 3x8-15 | 90 | 0 | Back foot on the bench, weight at the chest, straight down. | Split Squat with Dumbbells
+goblet-split | Goblet split squat | Quads | Glutes | kettlebell | kg/l | 3x8-12 | 90 | 0 | Bell at the chest, long step, straight down, front heel stays down. | Split Squat with Dumbbells
+split-squat-floor | Split squat, both feet on the floor | Quads | Glutes | none | reps/l | 3x8-15 | 60 | 0 | Long step, straight down, front heel stays down. | -
+lunge-back | Dumbbell reverse lunge | Quads | Glutes, Hamstrings | dumbbells | kg/le | 3x8-12 | 90 | split-squat-floor | Step back, lower the knee gently, push up from the front foot. | Dumbbell Rear Lunge
+lunge-walk | Walking lunge, no weight | Quads | Glutes, Hamstrings | none | reps/l | 3x8-15 | 60 | 0 | Long calm steps, trunk upright. | Bodyweight Walking Lunge
+lunge-bar | Bar lunge | Quads | Glutes, Hamstrings | bar rack | kg/l | 3x6-10 | 120 | split-squat | Bar on the back, step forward, trunk upright. | Barbell Lunge
+step-up | Dumbbell step-up | Glutes | Quads, Hamstrings | dumbbells bench | kg/le | 3x8-12 | 90 | step-up-body | Whole foot on the bench, stand up on that leg. | Dumbbell Step Ups
+step-up-body | Step-up, no weight | Quads | Glutes | bench | reps/l | 3x8-15 | 60 | 0 | Whole foot on a low bench, stand up slowly, step down slowly. | Step-up with Knee Raise
+wall-sit | Wall sit | Quads | - | none | sec | 3x20-60 | 60 | 0 | Back flat on the wall, knees square, hold. | -
+romanian-deadlift | Romanian deadlift | Hamstrings | Glutes, Lower back | bar rack | kg | 3x6-10 | 150 | pull-through | Hips back, bar close, to just below the knee, back flat. | Romanian Deadlift
+deadlift | Deadlift | Hamstrings | Glutes, Lower back, Back | bar | kg | 3x3-6 | 180 | pull-through | Bar over the middle of the foot, back flat, push the floor away. | Barbell Deadlift
+sumo-deadlift | Sumo deadlift | Hamstrings | Glutes, Quads, Lower back | bar | kg | 3x3-6 | 180 | pull-through | Feet wide, hands inside the knees, chest up. | Sumo Deadlift
+rack-pull | Rack pull | Lower back | Glutes, Hamstrings, Back | bar rack | kg | 3x4-8 | 150 | bridge | Bar on the safeties at knee height, stand up with a flat back. | Rack Pulls
+db-rdl | Dumbbell Romanian deadlift | Hamstrings | Glutes, Lower back | dumbbells | kg/e | 3x8-12 | 90 | pull-through | Hips back, dumbbells close to the legs, back flat. | Stiff-Legged Dumbbell Deadlift
+kb-one-leg-dl | One-leg kettlebell deadlift | Hamstrings | Glutes, Lower back | kettlebell | kg/l | 3x6-10 | 60 | bridge-one | Stand on one leg, hips back, other leg long behind. | Kettlebell One-Legged Deadlift
+good-morning | Good morning | Hamstrings | Lower back, Glutes | bar rack | kg | 3x8-10 | 120 | pull-through | Very light bar on the back, hips back, back flat. | Good Morning
+pull-through | Cable pull-through | Glutes | Hamstrings | cable rope | kg | 3x10-15 | 60 | 0 | Rope between the legs from the low pulley, hips back, stand tall. | Pull Through
+kb-swing | Kettlebell swing | Hamstrings | Glutes, Lower back, Shoulders | kettlebell | kg | 3x8-15 | 90 | pull-through | Snap the hips, the bell floats to chest height, back flat. | One-Arm Kettlebell Swings
+hip-thrust | Hip thrust | Glutes | Hamstrings | bar bench | kg | 3x8-12 | 90 | bridge | Shoulders on the bench, bar over the hips, squeeze at the top. | Barbell Hip Thrust
+bridge-bar | Glute bridge with the bar | Glutes | Hamstrings | bar mat | kg | 3x8-12 | 90 | bridge | On the floor, bar over the hips, push the hips up. | Barbell Glute Bridge
+bridge | Floor glute bridge | Glutes | Hamstrings | mat | reps | 3x12-20 | 45 | 0 | Feet close, hips up, squeeze for 2 seconds. | Butt Lift (Bridge)
+bridge-one | One-leg glute bridge | Glutes | Hamstrings | mat | reps/l | 2x8-12 | 45 | 0 | One knee held to the chest, hips level. | Single Leg Glute Bridge
+bridge-one-bench | One-leg hip thrust | Glutes | Hamstrings | bench | reps/l | 2x8-12 | 60 | 0 | Shoulders on the bench, one foot down, hips level. | -
+kickback-cable | Cable kickback | Glutes | Hamstrings | cable | kg/l | 3x10-15 | 45 | 0 | Hold the rack, move the leg back without arching. | One-Legged Cable Kickback
+kickback-floor | Leg kickback on the mat | Glutes | - | mat | reps/l | 3x10-15 | 45 | 0 | On hands and knees, lift one bent leg, back still. | Glute Kickback
+clam | Clamshell | Glutes | - | mat | reps/l | 2x12-20 | 30 | 0 | On your side, knees bent, open the top knee. | -
+side-leg-raise | Side leg raise, lying | Glutes | - | mat | reps/l | 2x12-20 | 30 | 0 | On your side, lift the top leg, toes forward. | Side Leg Raises
+cable-hip-in | Leg pull in, cable | Glutes | Quads | cable | kg/l | 2x10-15 | 45 | 0 | Side-on, pull the near leg across, stand tall. | Cable Hip Adduction
+ham-slide | Hamstring slide | Hamstrings | Glutes | mat | reps | 3x6-12 | 60 | bridge | On your back, heels on a towel, slide out and pull in, hips up. | Platform Hamstring Slides
+nordic-curl | Nordic curl | Hamstrings | Glutes | mat | reps | 3x3-6 | 120 | ham-bridge | Feet held under the bar, lower the straight body slowly. | Natural Glute Ham Raise
+ham-bridge | Bridge with long legs | Hamstrings | Glutes | mat | sec | 3x20-40 | 45 | 0 | Heels far away, hips up, hold. | -
+calf-bar | Standing calf raise, bar | Calves | - | bar rack | kg | 3x10-15 | 60 | calf-seat-db | Bar on the back, up on the toes, slow down. | Standing Barbell Calf Raise
+calf-db | Standing calf raise, dumbbells | Calves | - | dumbbells | kg/e | 3x10-15 | 60 | 0 | Light dumbbells at your sides, up on the toes, pause at the top. | Standing Dumbbell Calf Raise
+calf-seat-db | Seated one-leg calf raise | Calves | - | dumbbell bench | kg/l | 3x12-20 | 45 | 0 | Sit, dumbbell on the knee, heel up and down. | Dumbbell Seated One-Leg Calf Raise
+calf-body | Calf raise, no weight | Calves | - | none | reps/l | 3x10-20 | 45 | 0 | One foot on a step, all the way down, all the way up. | -
+
+# ---- whole body and cardio
+kb-clean | Kettlebell clean | Hamstrings | Glutes, Shoulders, Lower back | kettlebell | kg/s | 3x5-8 | 90 | pull-through | Snap the hips, the bell lands softly on the forearm. | One-Arm Kettlebell Clean
+kb-snatch | Kettlebell snatch | Shoulders | Hamstrings, Glutes, Lower back | kettlebell | kg/s | 3x5-8 | 90 | kb-press-seat | Swing and punch up to a straight arm. Learn the swing first. | One-Arm Kettlebell Snatch
+kb-thruster | Kettlebell thruster | Shoulders | Quads, Triceps | kettlebell | kg | 3x6-10 | 90 | goblet-bench | Squat, then press the bell up as you stand. | Kettlebell Thruster
+power-clean | Power clean | Hamstrings | Glutes, Quads, Back, Lower back | bar | kg | 3x3-5 | 180 | bridge | Learn it with the empty bar: jump the bar to the shoulders. | Power Clean
+burpee | Burpee | Quads | Chest, Shoulders | none | reps | 3x5-12 | 90 | ride-easy | Hands down, feet back, up, small jump. | -
+jumping-jack | Jumping jacks | Cardio | Calves, Shoulders | none | sec | 3x30-60 | 45 | ride-easy | Soft landings, steady rhythm. | -
+high-knees | High knees | Cardio | Quads, Calves | none | sec | 3x20-40 | 60 | ride-easy | Run on the spot, knees to hip height. | -
+shadow-box | Shadow boxing | Cardio | Shoulders, Core | none | sec | 3x60-120 | 60 | 0 | Light feet, hands up, turn on the punches. | -
+ride-easy | Easy ride | Cardio | Quads | bike | km | 1x30-40 | 0 | 0 | You can talk in full sentences. | Bicycling
+ride-steady | Steady ride | Cardio | Quads | bike | km | 1x20-60 | 0 | 0 | You can say a short sentence. | Bicycling
+walk | Brisk walk | Cardio | Calves | outside | km | 1x20-60 | 0 | 0 | Arms swing, you can still talk. | -
+hike | Hill walk | Cardio | Glutes, Calves | outside | km | 1x30-90 | 0 | walk | Short steps up, slow down the hill. | -
+run-easy | Easy run | Cardio | Quads, Calves, Hamstrings | outside | km | 1x10-40 | 0 | ride-easy | Slow enough to talk. Only with a calm back and dry, flat ground. | Running, Outdoor
+swim | Swimming | Cardio | Back, Shoulders | pool | km | 1x20-45 | 0 | 0 | Easy lengths, rest at the wall when you need it. | -
+
+# ---- stretch and loosen
+cat-camel | Cat-camel | Stretch | Core | mat | reps | 1x6-10 | 0 | 0 | On hands and knees, round and arch the back gently. | Cat Stretch
+childs-pose | Child's pose | Stretch | Back | mat | sec | 2x20-40 | 0 | 0 | Sit back on the heels, arms long, breathe. | Child's Pose
+hip-flexor | Half-kneeling hip stretch | Stretch | Quads | mat | sec/s | 2x20-40 | 0 | 0 | One knee down, tuck the hips under, lean forward a little. | Kneeling Hip Flexor
+ham-stretch | Hamstring stretch, lying | Stretch | Hamstrings | mat | sec/s | 2x20-40 | 0 | 0 | On your back, one leg up, hold behind the thigh. | 90/90 Hamstring
+glute-stretch | Buttock stretch, lying | Stretch | Glutes | mat | sec/s | 2x20-40 | 0 | 0 | On your back, ankle on the other knee, pull the thigh in. | Lying Glute
+knee-to-chest | One knee to the chest | Stretch | Glutes | mat | sec/s | 2x20-40 | 0 | 0 | On your back, pull one knee in gently. | One Knee To Chest
+quad-stretch | Front of the thigh, on your side | Stretch | Quads | mat | sec/s | 2x20-40 | 0 | 0 | Lie on your side, heel to the buttock, hips forward. | On Your Side Quad Stretch
+calf-stretch | Calf stretch at the wall | Stretch | Calves | none | sec/s | 2x20-40 | 0 | 0 | Back leg straight, heel down, lean to the wall. | Calf Stretch Hands Against Wall
+chest-stretch | Chest stretch at the wall | Stretch | Chest | none | sec/s | 2x20-40 | 0 | 0 | Forearm on the wall, turn the body away. | -
+shoulder-stretch | Shoulder stretch | Stretch | Shoulders | none | sec/s | 2x20-30 | 0 | 0 | Arm across the chest, pull it in gently. | Shoulder Stretch
+adductor-stretch | Inner thigh stretch | Stretch | Glutes | mat | sec | 2x20-40 | 0 | 0 | Sit, soles together, knees fall out, back tall. | Adductor/Groin
+
+# ---- needs something his home gym does not have
+leg-press | Leg press | Quads | Glutes, Hamstrings | machine | kg | 3x8-12 | 120 | 0 | Lower back stays on the pad, do not lock the knees hard. | Leg Press
+leg-extension | Leg extension | Quads | - | machine | kg | 3x10-15 | 60 | 0 | Straighten slowly, pause, lower slowly. | Leg Extensions
+leg-curl | Seated leg curl | Hamstrings | - | machine | kg | 3x10-15 | 60 | 0 | Pull the heels under, slow back. | Seated Leg Curl
+leg-curl-lying | Lying leg curl | Hamstrings | - | machine | kg | 3x10-15 | 60 | 0 | Hips stay down, heels to the buttocks. | Lying Leg Curls
+hack-squat | Hack squat machine | Quads | Glutes | machine | kg | 3x8-12 | 120 | goblet-bench | Back on the pad, feet shoulder-width. | Hack Squat
+smith-squat | Smith machine squat | Quads | Glutes, Hamstrings | machine | kg | 3x8-12 | 120 | goblet-bench | Feet a little forward, chest up. | Smith Machine Squat
+hip-in-machine | Inner thigh machine | Glutes | - | machine | kg | 3x12-15 | 60 | 0 | Close slowly, open slowly. | Thigh Adductor
+hip-out-machine | Outer thigh machine | Glutes | - | machine | kg | 3x12-15 | 60 | 0 | Open slowly, close slowly. | Thigh Abductor
+calf-machine | Seated calf machine | Calves | - | machine | kg | 3x12-20 | 45 | 0 | All the way down, all the way up. | Seated Calf Raise
+chest-machine | Chest press machine | Chest | Triceps, Shoulders | machine | kg | 3x8-12 | 90 | 0 | Handles at mid chest, shoulder blades back. | Machine Bench Press
+pec-deck | Chest fly machine | Chest | - | machine | kg | 3x10-15 | 60 | 0 | Elbows slightly bent, close slowly. | Butterfly
+shoulder-machine | Shoulder press machine | Shoulders | Triceps | machine | kg | 3x8-12 | 90 | 0 | Back on the pad, press up. | Machine Shoulder (Military) Press
+rear-fly-machine | Rear fly machine | Shoulders | Back | machine | kg | 3x10-15 | 60 | 0 | Chest on the pad, open the arms. | Reverse Machine Flyes
+row-machine | Row machine | Back | Biceps | machine | kg | 3x8-12 | 90 | 0 | Chest on the pad if it has one, pull to the ribs. | Leverage Iso Row
+assisted-pull-up | Pull-up with a band | Back | Biceps | band pullbar | reps | 3x5-10 | 90 | 0 | Knee in the band, chin over the bar. | Band Assisted Pull-Up
+band-apart | Band pull-apart | Shoulders | Back | band | reps | 3x12-20 | 45 | 0 | Arms straight, pull the band to the chest. | Band Pull Apart
+dip-chest | Dip, leaning forward | Chest | Triceps, Shoulders | dipbars | reps | 3x5-12 | 90 | 0 | Lean forward, down until the elbows are square. | Dips - Chest Version
+dip-triceps | Dip, upright | Triceps | Chest, Shoulders | dipbars | reps | 3x5-12 | 90 | 0 | Body upright, elbows close. | Dips - Triceps Version
+ez-curl | Curl with the bent bar | Biceps | Forearms | ezbar | kg | 3x8-12 | 60 | 0 | Hands on the slopes of the bar, elbows still. | EZ-Bar Curl
+trap-deadlift | Trap bar deadlift | Quads | Glutes, Hamstrings, Lower back | trapbar | kg | 3x4-8 | 150 | goblet-bench | Stand in the middle, chest up, push the floor away. | Trap Bar Deadlift
+back-extension | Back extension bench | Lower back | Glutes, Hamstrings | machine | reps | 3x8-15 | 60 | bird-dog | Up only until the body is straight, no further. | Hyperextensions (Back Extensions)
+ball-leg-curl | Leg curl on a gym ball | Hamstrings | Glutes | gymball | reps | 3x8-15 | 60 | 0 | Heels on the ball, hips up, pull it in. | Ball Leg Curl
+rower | Rowing machine | Cardio | Back, Quads | rower | km | 1x10-30 | 0 | ride-easy | Legs first, then lean, then arms. Back flat. | Rowing, Stationary
+treadmill-walk | Treadmill walk, uphill | Cardio | Glutes, Calves | treadmill | km | 1x15-45 | 0 | 0 | Slope of 5 to 10, do not hold the rails. | Walking, Treadmill
+elliptical | Cross trainer | Cardio | Quads, Glutes | machine | km | 1x15-40 | 0 | 0 | Whole foot down, stand tall. | Elliptical Trainer
+rope-jump | Skipping rope | Cardio | Calves | skiprope | sec | 3x30-60 | 60 | ride-easy | Small jumps, turn the rope from the wrists. | Rope Jumping

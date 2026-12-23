@@ -170,6 +170,7 @@
     }
     function itemNow(key) { var x = (pl.lifts[+(key === 'bench' ? 1 : 4)] || []).filter(function (y) { return keyOf(y.name) === key; })[0]; return x ? itemFor(x) : null; }
     function fin(it, key, sp) {
+      it.plain = it.sets;   // the sets without a test week's test: the 20-minute version has no test
       // test weeks (13.3): Monday squat and bench set 1 is the test (5 reps, weight left for him), sets 2 and 3 are 8 reps at 80% of the test weight
       if (ty === 'test' && (key === 'squat' || key === 'bench') && it.sets.length >= 3) {
         var tt = lastTest(key), sug = tt ? tt.kg + 5 : '', back = sug !== '' ? Math.max(20, floor5(sug * 0.8)) : '';

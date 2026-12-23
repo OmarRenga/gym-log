@@ -1,0 +1,106 @@
+// His own days, exercises and times, without a browser: the real files run in a small stand-in for the phone (its storage and its clock). Made-up sessions only.
+// Run: node tests/days.test.js
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..');
+const SRC = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'engine.js'].map((f) => [f, new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f })]);
+let n = 0; const fails = [], J = JSON.stringify, C = (x) => JSON.parse(J(x));
+const t = (name, fn) => { try { fn(); n++; console.log('ok   ' + name); } catch (e) { fails.push(name + '\n     ' + String(e.stack).split('\n').slice(0, 4).join('\n     ')); } };
+// a phone: { store, now, full }; boot() opens the app on it
+function phone(now, store) {
+  const p = { store: store || {}, now: new Date(now).getTime(), full: false, at: (x) => { p.now = new Date(x).getTime(); } };
+  p.boot = (change) => {
+    const D = Date, F = function (...a) { return a.length ? new D(...a) : new D(p.now); }; F.prototype = D.prototype; F.now = () => p.now; F.parse = D.parse; F.UTC = D.UTC;
+    const ls = { getItem: (k) => (k in p.store ? p.store[k] : null), setItem: (k, v) => { if (p.full) throw new Error('full'); p.store[k] = String(v); }, removeItem: (k) => { delete p.store[k]; } };
+    const w = { localStorage: ls, Date: F, console, atob: (s) => Buffer.from(s, 'base64').toString('binary') }; w.window = w; const ctx = vm.createContext(w); SRC.forEach(([f, s]) => { s.runInContext(ctx); if (f === 'exercises.js' && change) change(w.GymList); }); p.G = w.GE; p.D = w.GD; p.L = w.GymList; return p;
+  };
+  return p.boot();
+}
+const EQ = { handle: 5, dbMax: 50, cableStep: 2.5, dbStep: 5, equipSet1812: 1, sent: {}, sessions: {} };
+const add = (d, k) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
+let seed = 7; const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
+const nums = (ss) => ss.steps.map((x) => [x.key, x.guide, x.kind === 'run' ? x.sets.length : x.sets.map((z) => [z.kg, z.v, z.min, !!z.test])]);
+// does a whole day: ticks everything, with these answers; gives the saved record
+function doDay(p, date, o) {
+  o = o || {}; p.at(date + 'T16:00:00'); const G = p.G; G.st.date = date; const ss = G.get(date); assert(ss, 'no session on ' + date);
+  ss.steps.forEach((x, i) => { if (o.skip && o.skip(x)) return; x.sets.forEach((z, j) => { if (G.lacks(x, z) === 'kg') G.setNum(x, j, 'kg', 40); if (o.v && x.kind === 'lift') z.v = o.v(x, z); if (G.lacks(x, z)) G.setNum(x, j, 'v', 8); z.done = true; G.stamp(ss); p.now += 60000; }); if (x.leftNow != null && o.left != null) x.leftNow = o.left; });
+  ss.pain = 1; ss.tight = 'no'; G.finish(ss); assert.strictEqual(G.keep(), ''); p.now += 3 * 3600e3; return JSON.parse(p.store['ttc-gym-session-v1']).sessions[date];
+}
+
+t('without changes it is the programme of 16/12: four days, and every exercise of each is found in the plan', () => {
+  const p = phone('2026-12-28T10:00:00'); assert(p.D.isPlain()); assert.deepStrictEqual(C(p.D.dows()), [1, 3, 4, 5]); assert(!('gym-plan-mine-v1' in p.store));
+  ['2026-12-28', '2026-12-30', '2026-12-31', '2027-01-01'].forEach((d) => { const ss = p.G.get(d); assert.strictEqual(ss.src, ss.dow); const it = p.D.items(ss.dow); assert.deepStrictEqual(C(ss.steps.filter((x) => !x.testOnly).map((x) => x.item)), C(it.map((x, i) => i)), d); });
+});
+
+t('the list: over 150 exercises, each with muscles, equipment, a way of counting and a line how; every one that loads the lower back has a gentler one that does not; no picture', () => {
+  const p = phone('2026-12-28T10:00:00'), a = p.L.all, ids = {}; assert(a.length >= 150, a.length); assert(p.D.find({}).length >= 150, 'home');
+  a.forEach((e) => { assert(!ids[e.id], 'twice ' + e.id); ids[e.id] = 1; assert(e.name && p.L.muscles.includes(e.main) && e.kit.length && e.kit.every((k) => p.L.kit[k]) && /^(kg|reps|sec|kgsec|km)$/.test(e.count) && e.how.length > 8 && e.how.length < 90 && e.lo > 0 && e.hi >= e.lo && e.sets > 0, J(e)); if (e.back) { const g = p.D.ex(e.back); assert(g && !g.back && !g.away, e.id + ' to ' + e.back); } assert(!/\.(png|jpg|gif)|http/.test(J(e))); });
+  ['squat', 'hipthrust', 'rdl', 'carry', 'runs'].forEach((k) => assert(p.D.ex(p.D.TWIN[k]).back, k + ' is swapped by the programme for a sore back, so it must be marked')); Object.keys(p.D.TWIN).forEach((k) => assert(p.D.ex(p.D.TWIN[k]), k));
+  assert(p.D.find({ text: 'dumbell' }).length === 0 && p.D.find({ text: 'pull up' }).some((e) => e.id === 'pull-up')); assert(p.D.find({ muscle: 'Chest', kit: 'dumbbells' }).every((e) => e.main === 'Chest' && /dumbbell/.test(e.kit.join())));
+});
+
+t('all four days moved one weekday on, twelve weeks long: every weight, rep and run is what the programme gives on its own days', () => {
+  const a = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }), b = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); [[5, 6], [4, 5], [3, 4], [1, 2]].forEach((m) => assert.strictEqual(b.D.moveDay(m[0], m[1]), '')); assert.deepStrictEqual(C(b.D.dows()), [2, 4, 5, 6]); let sets = 0;
+  for (let w = 0; w < 12; w++) [0, 2, 3, 4].forEach((o) => { const d = add('2026-12-28', w * 7 + o), e = add(d, 1); a.at(d + 'T10:00:00'); b.at(e + 'T10:00:00'); const x = a.G.get(d), y = b.G.get(e); assert.strictEqual(J(nums(y)), J(nums(x)), 'week ' + (w + 1) + ' ' + d); sets += x.steps.length; const s0 = seed, k = { left: 2 + rnd(5), v: (q, z) => (+z.v || 8) + (rnd(3) ? 0 : -1) }; const s1 = seed; void s0; const ra = doDay(a, d, k); seed = s1; const rb = doDay(b, e, k); assert.strictEqual(rb.src, [1, 3, 4, 5][[0, 2, 3, 4].indexOf(o)]); assert(!('src' in ra)); assert.deepStrictEqual(rb.exercises, ra.exercises); }); assert(sets > 200);
+});
+
+t('two days that changed places in one week: the bench of Monday, done on Thursday, still counts for next Monday', () => {
+  const p = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); doDay(p, '2026-12-28'); p.at('2027-01-03T10:00:00'); assert.strictEqual(p.D.moveDay(1, 4), ''); assert.deepStrictEqual([p.D.day(1).src, p.D.day(4).src], [4, 1]); doDay(p, '2027-01-04'); doDay(p, '2027-01-07', { v: (x, z) => 10, left: 9 });
+  p.at('2027-01-11T10:00:00'); const h = p.G.get('2027-01-14').steps.filter((x) => x.key === 'bench')[0], w = JSON.parse(p.store['ttc-gym-session-v1']).sessions['2027-01-07'].exercises.filter((e) => e.key === 'bench')[0].sets[0].kg; assert(h.sets[0].kg >= w, h.sets[0].kg + ' after ' + w);
+});
+
+t('an exercise of his own never moves the numbers of the programme, and its weight comes from his own last time', () => {
+  const p = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); doDay(p, '2026-12-28'); p.at('2026-12-29T10:00:00'); const was = J(nums(p.G.build('2027-01-04', 'full')));
+  assert.strictEqual(p.D.addDay(2), ''); assert.strictEqual(p.D.add(2, 'bench-press', { kg: 90 }), ''); assert.strictEqual(p.D.add(2, 'db-curl-seat'), ''); const ss = p.G.get('2026-12-29'); assert.strictEqual(ss.src, null); assert.deepStrictEqual(C(ss.steps.map((x) => [x.key, x.sets.length, x.sets[0].kg, x.sets[0].v])), [['x-bench-press', 3, 90, 6], ['x-db-curl-seat', 3, '', 8]]);
+  assert.strictEqual(p.G.lacks(ss.steps[1], ss.steps[1].sets[0]), 'kg', 'a blank weight must be asked'); const r = doDay(p, '2026-12-29', { v: () => 7 }); assert.strictEqual(r.src, 0); assert.strictEqual(r.exercises[0].key, 'x-bench-press');
+  assert.strictEqual(J(nums(p.G.build('2027-01-04', 'full'))), was); p.at('2027-01-05T10:00:00'); const nx = p.G.get('2027-01-05'); assert.deepStrictEqual(C(nx.steps.map((x) => [x.sets[0].kg, x.sets[0].v])), [[90, 7], [40, 8]]); assert(nx.steps[0].sets[0].last.kg === 90);
+});
+
+t('his own bench starts from the last bench of the programme; a weight he sets later wins; sets and rest of a programme lift can change without leaving the programme', () => {
+  const p = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); doDay(p, '2026-12-28'); p.at('2026-12-29T10:00:00'); p.D.addDay(2); p.D.add(2, 'bench-press'); assert.strictEqual(p.G.build('2026-12-29', 'full').steps[0].sets[0].kg, 40);
+  p.D.numbers(2, 0, { kg: 55 }); assert.strictEqual(p.G.build('2026-12-29', 'full').steps[0].sets[0].kg, 55); assert.strictEqual(p.D.numbers(4, 0, { sets: 4, rest: 200 }), ''); const x = p.G.build('2026-12-31', 'full'), plain = phone('2026-12-29T10:00:00', C(p.store)); void plain; assert(p.D.items(4)[0].p); const q = x.steps.filter((s) => s.item === 0)[0]; assert.strictEqual(q.sets.length, 4); assert.strictEqual(q.rest, 200); assert(p.D.numbers(1, 0, { sets: 9 }), 'the runs keep the programme\'s numbers');
+});
+
+t('2,000 random changes: nothing breaks, a reopened app shows the same days, sessions are never touched, and Undo leads back step by step', () => {
+  const p = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); doDay(p, '2026-12-28'); p.at('2026-12-29T10:00:00'); const ses = p.store['ttc-gym-session-v1'], ids = p.L.all.map((e) => e.id), pick = (a) => a[rnd(a.length)]; let trail = [], did = 0;
+  for (let i = 0; i < 2000; i++) { const D = p.D, before = J([D.dows().map((d) => D.day(d)), D.own()]), d = pick(C(D.dows())), l = D.items(d), k = l.length ? rnd(l.length) : 0, op = rnd(14); let r;
+    if (op === 0) r = D.addDay(rnd(7)); else if (op === 1) r = D.removeDay(d); else if (op === 2) r = D.moveDay(d, (d + 1 + rnd(6)) % 7); else if (op === 3) r = D.free().length ? D.copyDay(d, pick(C(D.free()))) : ''; else if (op === 4) r = D.rename(d, 'Day ' + i); else if (op === 5) r = D.times(d, (5 + rnd(17)) + ':' + ('0' + rnd(60)).slice(-2), 5 + rnd(100)); else if (op < 8) r = D.add(d, pick(ids)); else if (op === 8) r = l.length ? D.replace(d, k, pick(ids)) : ''; else if (op === 9) r = l.length ? D.remove(d, k) : ''; else if (op === 10) r = D.move(d, k, rnd(2) ? 1 : -1); else if (op === 11) r = l.length ? D.numbers(d, k, { sets: 1 + rnd(6), rest: rnd(300) }) : ''; else if (op === 12) r = l.length ? D.numbers(d, k, { lo: 1 + rnd(20), kg: rnd(80) }) : ''; else { r = D.addOwn({ name: 'Mine ' + i, main: pick(C(p.L.muscles)), count: pick(['kg', 'reps', 'sec', 'km']), back: pick(['yes', 'no', 'unsure']) }); r = r.bad || ''; p.now += 1000; }
+    const after = J([D.dows().map((q) => D.day(q)), D.own()]); if (r) assert.strictEqual(after, before, 'refused but changed: ' + r); if (after !== before) { trail.push(before); did++; } if (trail.length > 40) trail.shift(); assert(D.dows().length >= 1);
+    if (i % 20 === 0) { p.boot(); assert.strictEqual(J([p.D.dows().map((q) => p.D.day(q)), p.D.own()]), after, 'after reopening'); }
+    if (i % 10 === 0) p.D.dows().forEach((q) => { const date = add('2027-01-03', q || 7); ['full', 'swap', 'walk'].forEach((v) => { const b = p.G.build(date, v), u = {}; b.steps.forEach((x) => { assert(!u[x.id], 'same id ' + x.id); u[x.id] = 1; assert(x.name && x.guide && x.sets.length, J(x)); assert(!/undefined|NaN|null/.test(x.guide + x.name + x.notes.join()), J(x)); if (v !== 'full') assert(!x.load, v + ' still has ' + x.name); if (x.load) assert(p.G.softName(x, b.src), x.name); }); assert.strictEqual(b.steps.length >= p.D.items(q).filter((it) => !it.p).length || v === 'walk', true); }); });
+    if (i % 100 === 99) { for (let u = trail.length; u--;) { assert.strictEqual(p.D.undo(), ''); assert.strictEqual(J([p.D.dows().map((q) => p.D.day(q)), p.D.own()]), trail[u], 'undo ' + u); } trail = []; } }
+  assert(did > 1000, did); assert.strictEqual(p.store['ttc-gym-session-v1'], ses); assert(J(p.store).length < 1.5e6, 'storage ' + J(p.store).length); p.D.programme(); assert(p.D.isPlain()); assert.strictEqual(p.D.undo(), ''); assert(!p.D.isPlain(), 'Undo brings his days back');
+});
+
+t('a session that is done opens with the plan it was done with, and only a correction changes it', () => {
+  const p = phone('2026-12-27T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); doDay(p, '2026-12-28', { skip: (x) => x.key === 'sideplank' || x.key === 'bench' }); const s0 = p.store['ttc-gym-session-v1'], names = p.G.build('2026-12-28', 'full').steps.map((x) => x.name).join(); p.at('2026-12-28T20:00:00');
+  p.D.remove(1, 1); p.D.add(1, 'push-up'); p.D.rename(1, 'New'); const td = p.G.get('2026-12-28'); assert.strictEqual(td.steps.map((x) => x.name).join(), names, 'the evening of the same day'); assert.strictEqual(p.G.keep(), ''); assert.strictEqual(p.store['ttc-gym-session-v1'], s0);
+  p.at('2027-01-05T10:00:00'); p.D.removeDay(1); p.boot(); const old = p.G.get('2026-12-28'); assert.strictEqual(old.steps.map((x) => x.name).join(), names); p.G.st.date = '2026-12-28'; p.G.keep(); assert.strictEqual(p.store['ttc-gym-session-v1'], s0);
+  const i = old.steps.findIndex((x) => x.key === 'squat'); p.G.setNum(old.steps[i], 0, 'kg', 61); p.G.keep(); const a = JSON.parse(s0).sessions['2026-12-28'], b = JSON.parse(p.store['ttc-gym-session-v1']).sessions['2026-12-28']; const e = b.exercises.filter((q) => q.key === 'squat')[0]; assert.strictEqual(e.sets[0].kg, 61); assert.strictEqual(a.exercises.length, b.exercises.length); assert.strictEqual(a.day, b.day); assert.strictEqual(a.start + a.end, b.start + b.end);
+  assert.strictEqual(p.G.get('2027-01-11'), null, 'a day taken out is no training day');
+});
+
+t('the day changed in the middle of a session: every tick stays, what is new is there, and the record holds all of it', () => {
+  const p = phone('2026-12-28T16:00:00', { 'ttc-gym-session-v1': J(EQ) }), G = p.G; G.st.date = '2026-12-28'; let ss = G.get('2026-12-28'); const sq = ss.steps.filter((x) => x.key === 'squat')[0]; [0, 1].forEach((j) => { G.setNum(sq, j, 'kg', 50); sq.sets[j].done = true; G.stamp(ss); }); assert.strictEqual(G.keep(), '');
+  const at = p.D.items(1).findIndex((x) => x.p === 'squat'); p.D.remove(1, at); p.D.add(1, 'face-pull', { kg: 15 }); p.D.numbers(1, 1, { sets: 5 }); ss = G.get('2026-12-28'); assert.strictEqual(ss.steps.filter((x) => x.key === 'squat')[0].sets.length, 2); const fp = ss.steps.filter((x) => x.key === 'x-face-pull')[0]; assert.strictEqual(fp.sets[0].kg, 15); fp.sets[0].done = true; assert.strictEqual(G.keep(), '');
+  p.D.numbers(1, p.D.items(1).length - 1, { kg: 17.5, sets: 4 }); ss = G.get('2026-12-28'); const f2 = ss.steps.filter((x) => x.key === 'x-face-pull')[0]; assert.deepStrictEqual(C(f2.sets.map((z) => z.kg)), [15, 17.5, 17.5, 17.5]); G.keep(); p.boot(); p.G.st.date = '2026-12-28'; const r = JSON.parse(p.store['ttc-gym-session-v1']).sessions['2026-12-28']; assert.deepStrictEqual(r.exercises.map((e) => [e.key, e.sets.length]), [['squat', 2], ['x-face-pull', 1]]);
+  p.D.removeDay(1); ss = p.G.get('2026-12-28'); assert(ss && ss.steps.some((x) => x.key === 'squat' && x.sets[0].done), 'the day taken out in the middle: the session is still there'); p.G.keep(); assert.deepStrictEqual(JSON.parse(p.store['ttc-gym-session-v1']).sessions['2026-12-28'].exercises.length, 2);
+});
+
+t('the gentler one for today: the record says so, it opens the same after the app was closed, and the plan stays', () => {
+  const p = phone('2026-12-31T16:00:00', { 'ttc-gym-session-v1': J(EQ) }), G = p.G; G.st.date = '2026-12-31'; let ss = G.get('2026-12-31'), i = ss.steps.findIndex((x) => x.key === 'rdl'), names = ss.steps.length; G.soften(ss, i); assert.strictEqual(ss.steps[i].name, 'Cable pull-through'); ss.steps[i].sets.forEach((z) => { z.kg = 20; z.done = true; }); assert.strictEqual(G.keep(), ''); delete p.store['gym-day-v1']; p.boot(); ss = p.G.get('2026-12-31'); assert.strictEqual(ss.steps.length, names); assert.strictEqual(ss.steps[i].name, 'Cable pull-through'); assert(ss.steps[i].sets.every((z) => z.done)); assert(p.D.isPlain());
+  p.D.addDay(6); p.D.add(6, 'deadlift', { kg: 80 }); p.at('2027-01-02T16:00:00'); ss = p.G.get('2027-01-02'); assert(ss.steps[0].load && ss.steps[0].softName); p.G.soften(ss, 0); assert(!ss.steps[0].load); p.G.soften(ss, 0); assert.strictEqual(ss.steps[0].name, 'Deadlift');
+});
+
+t('an update that drops an exercise from the list: his day keeps it, with its name, numbers and way of counting', () => {
+  const p = phone('2026-12-29T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); p.D.addDay(2); p.D.add(2, 'farmer-walk' in {} ? '' : 'plank'); p.D.add(2, 'deadlift', { kg: 80 }); const keep = p.store['gym-plan-mine-v1']; p.boot((L) => { L.all = L.all.filter((e) => e.id !== 'plank' && e.id !== 'deadlift'); }); assert(!p.D.bad()); const b = p.G.build('2026-12-29', 'full'); assert.deepStrictEqual(C(b.steps.map((x) => [x.name, x.unit, x.sets.length, x.load])), [['Plank', 'sec', b.steps[0].sets.length, false], ['Deadlift', 'reps', 3, true]].map((x, i) => (i ? [x[0], x[1], b.steps[1].sets.length, true] : x))); assert.strictEqual(b.steps[1].sets[0].kg, 80); assert.strictEqual(p.store['gym-plan-mine-v1'], keep);
+});
+
+t('days that cannot be read: the programme is shown, nothing is written over them, and going back to the programme puts them aside', () => {
+  ['{"v":1,"days":{', '{"v":1,"days":{"9":{}},"own":[],"undo":[],"was":{}}', '[]', '{"v":2}'].forEach((raw) => { const p = phone('2026-12-29T10:00:00', { 'ttc-gym-session-v1': J(EQ), 'gym-plan-mine-v1': raw }); assert(p.D.bad(), raw); assert.strictEqual(p.G.build('2026-12-28', 'full').steps.length > 5, true); assert(/cannot be read/.test(p.D.add(1, 'plank'))); assert.strictEqual(p.store['gym-plan-mine-v1'], raw); assert.strictEqual(p.D.programme(), ''); assert.strictEqual(p.store['gym-plan-mine-v1-unreadable'], raw); assert(!p.D.bad()); assert.strictEqual(p.D.add(1, 'plank'), ''); });
+});
+
+t('a full phone says the change was not kept, and shows the days as they were', () => { const p = phone('2026-12-29T10:00:00', { 'ttc-gym-session-v1': J(EQ) }); p.D.add(1, 'plank'); const a = J(p.D.items(1)); p.full = true; assert(/full/.test(p.D.add(1, 'plank'))); assert.strictEqual(J(p.D.items(1)), a); p.full = false; });
+
+t('runs and a deadlift under two days apart are named', () => { const p = phone('2026-12-29T10:00:00'); assert(!p.D.close()); p.D.moveDay(1, 2); assert(!p.D.close(), 'Tuesday and Thursday are two days apart'); p.D.moveDay(2, 6); p.D.moveDay(4, 0); assert(p.D.close(), 'Saturday and Sunday'); });
+
+console.log(n + ' passed' + (fails.length ? '\nFAILED ' + fails.length + '\n' + fails.join('\n') : '')); process.exit(fails.length ? 1 : 0);
