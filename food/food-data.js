@@ -92,13 +92,17 @@
   function copied() { return change('', function (v) { v.copied = today(v); }); }
   function look(t) {   // what a file holds, before anything is changed
     var o; try { o = JSON.parse(String(t).replace(/^\uFEFF/, '')); } catch (e) { return { bad: 'This file cannot be read. Nothing was changed.' }; } if (!o || o.app !== 'food-and-gym' || !good(o.food)) return { bad: 'This is not a copy made by this app. Nothing was changed.' };
-    var have = {}; gym().forEach(function (r) { have[r.date] = 1; }); var g = o.gym && o.gym.sessions && typeof o.gym.sessions === 'object' ? Object.keys(o.gym.sessions).filter(function (d) { var x = o.gym.sessions[d]; return /^\d{4}-\d\d-\d\d$/.test(d) && x && typeof x === 'object' && !have[d]; }) : [];
-    return { o: o, made: o.made, presses: o.food.log.length, now: S.log.length, sessions: g };
+    var have = {}; gym().forEach(function (r) { have[r.date] = 1; }); var g = o.gym && o.gym.sessions && typeof o.gym.sessions === 'object' ? Object.keys(o.gym.sessions).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && !have[d]; }) : [], whole = g.filter(function (d) { return wholeSession(o.gym.sessions[d]); });
+    return { o: o, made: o.made, presses: o.food.log.length, now: S.log.length, sessions: whole, damaged: g.length - whole.length, days: !!o.days && !text('gym-plan-mine-v1') };
   }
+  // the gym app's own test of a session (engine.js, readKey): one damaged session put in would stop the gym app, so it is left out and he is told
+  function wholeSession(x) { return !!x && typeof x === 'object' && !Array.isArray(x) && [x.exercises, x.cardio].every(function (l) { return l == null || Array.isArray(l); }) && (x.runs == null || typeof x.runs === 'object') && (x.exercises || []).concat(x.cardio || []).every(function (e) { return !!e && typeof e === 'object' && [e.sets, e.warmups].every(function (l) { return l == null || (Array.isArray(l) && l.every(function (z) { return !!z && typeof z === 'object'; })); }); }); }
   function putBack(l) {   // the food record is replaced (what was here is kept aside); gym sessions this phone does not have are added, none is replaced
     try { var was = text(KEY); if (was) localStorage.setItem(KEY + '-before-put-back', was); localStorage.setItem(KEY, JSON.stringify(l.o.food)); } catch (e) { return FULL; } load(); made = null;
-    if (!l.sessions.length) return ''; var raw, v; try { raw = text(GYM); v = raw ? JSON.parse(raw) : { sessions: {}, sent: {} }; if (!v.sessions || typeof v.sessions !== 'object' || Array.isArray(v.sessions)) throw new Error(); } catch (e) { return 'The food is back. The gym sessions on this phone cannot be read, so none was added.'; }
-    l.sessions.forEach(function (d) { if (!v.sessions[d]) v.sessions[d] = l.o.gym.sessions[d]; }); try { localStorage.setItem(GYM, JSON.stringify(v)); if (l.o.days && !text('gym-plan-mine-v1')) localStorage.setItem('gym-plan-mine-v1', JSON.stringify(l.o.days)); } catch (e) { return FULL; } return '';
+    var raw, v, g = l.o.gym, days = !!l.o.days && !text('gym-plan-mine-v1'), more = []; try { raw = text(GYM); v = raw ? JSON.parse(raw) : { sessions: {}, sent: {} }; if (!v || !v.sessions || typeof v.sessions !== 'object' || Array.isArray(v.sessions)) throw new Error(); } catch (e) { return 'The food is back. The gym sessions on this phone cannot be read, so none was added.'; }
+    // on a phone that has none of it yet: his days and his equipment too. What this phone has already is never replaced
+    if (g && typeof g === 'object') more = Object.keys(g).filter(function (k) { return k !== 'sessions' && k !== 'sent' && v[k] == null; }); if (g && more.indexOf('equipSet1812') < 0) more = more.filter(function (k) { return ['handle', 'dbMax', 'cableStep'].indexOf(k) < 0; });   // a number he cleared here stays cleared
+    try { if (l.sessions.length || more.length) { l.sessions.forEach(function (d) { if (!v.sessions[d]) v.sessions[d] = g.sessions[d]; }); more.forEach(function (k) { v[k] = g[k]; }); localStorage.setItem(GYM, JSON.stringify(v)); } if (days) localStorage.setItem('gym-plan-mine-v1', JSON.stringify(l.o.days)); } catch (e) { return FULL; } return '';
   }
 
   // ---- a spreadsheet changed on the computer: only the meals and foods in it are changed; what he ate stays. Everything as it was is put aside first
