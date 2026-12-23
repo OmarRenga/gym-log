@@ -155,8 +155,19 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
     await page.$eval('.lift-card[data-key=rdl] [data-fold]', (e) => e.click()); assert(await page.$eval('.lift-card[data-key=rdl]', (e) => !e.classList.contains('fold')), 'tap opens a folded exercise');
     const legacy = await st9(); legacy.sessions['2026-12-24'].exercises = [{ name: 'Romanian deadlift from the rack', key: 'rdl', sets: [10, 10, 10].map((r) => ({ kg: 60, reps: r })) }]; delete legacy.sessions['2026-12-24'].start; delete legacy.sessions['2026-12-24'].end; await page.evaluate((v) => localStorage.setItem('ttc-gym-session-v1', v), JSON.stringify(legacy));
     await page.goto(base + 'gym-session.html?d=2026-12-24', { waitUntil: 'load' }); assert.deepStrictEqual(await page.$$eval('.lift-card[data-key=rdl] .setrow[data-set]', (r) => r.map((x) => x.classList.contains('ticked'))), [true, true, true]); assert.strictEqual(await txt('#prog').then((t) => t.split(' ')[0]), '3'); ok('an old-format saved session (no set numbers, no warm-ups) reloads with its sets ticked');
+    // 7b. 23/12/2026 (deep review C15): two session pages open. A save changes only its own day, and a shorter save never drops a fuller one
+    { const other = await browser.newPage(); other.on('pageerror', (e) => fails.push('page error: ' + e.message));
+      const open = (pg, d) => pg.goto(base + 'gym-session.html?d=' + d, { waitUntil: 'load' });
+      const tick = (pg, many) => pg.evaluate((m) => { let k = 0; document.querySelectorAll('.lift-card:not([data-cardio]) [data-tick]').forEach((b) => { const row = b.closest('.setrow'), kg = row.querySelector('input[data-k=kg]'); if (k < m && !row.classList.contains('ticked')) { if (kg && !kg.value) kg.value = '10'; b.click(); k++; } }); return k; }, many);
+      const day = (d) => page.evaluate((x) => { const st = JSON.parse(localStorage.getItem('ttc-gym-session-v1')), r = st.sessions[x]; const c = (q) => (q.exercises || []).reduce((a, e) => a + e.sets.length, 0); return { sets: r ? c(r) : 0, kept: (st.older || []).filter((o) => o.date === x).map(c) }; }, d);
+      await open(page, '2026-12-28'); await open(other, '2026-12-31'); assert.strictEqual(await tick(other, 4), 4); await wait(600);
+      await tick(page, 1); await wait(600);
+      assert.strictEqual((await day('2026-12-31')).sets, 4, 'the other page\'s day is still there after this page saves'); assert.strictEqual((await day('2026-12-28')).sets, 1); ok('two pages open: a save changes only its own day');
+      await open(page, '2027-01-04'); await open(other, '2027-01-04'); await tick(other, 3); await wait(600); await tick(page, 1); await wait(600);
+      const d4 = await day('2027-01-04'); assert.strictEqual(d4.sets, 1); assert(d4.kept.indexOf(3) >= 0, 'the fuller copy is kept: ' + JSON.stringify(d4)); ok('a shorter save over a fuller one keeps the older copy');
+      await other.close(); }
     // 8. service worker cache bumped and covers the new files
-    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v18/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js', 'sync.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v11 and holds the session page, plan and pre-fill');
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v19/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js', 'sync.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v11 and holds the session page, plan and pre-fill');
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
   if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log(n + ' passed');
 })();

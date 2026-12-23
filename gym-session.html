@@ -150,6 +150,9 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   if (isNaN(wk)) wk = T.weekOf(null, date);
 
   var store; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; } if (!store.sessions) store.sessions = {}; if (!store.sent) store.sent = {};
+  // 23/12/2026 (deep review C15): two session pages can be open. Every write reads the saved log again and changes only its own part
+  function keep(change) { var f; try { f = JSON.parse(localStorage.getItem(KEY)) || store; } catch (e) { f = store; } if (!f.sessions) f.sessions = {}; if (!f.sent) f.sent = {}; change(f); localStorage.setItem(KEY, JSON.stringify(f)); store = f; }
+  function sizeOf(r) { return (r.exercises || []).reduce(function (a, e) { return a + (e.sets || []).length + (e.warmups || []).length; }, (r.cardio || []).length + (r.runs && r.runs.done ? 1 : 0)); }
   // 18/12/2026, Omar (For you 663): "One empty dumbbell handle is like 4kg but just say it's 5. The most one empty dumbbell can take it probably 50kg. Smallest step in the cable is 2.5kg". Used until he changes them under Equipment (filled once into blank fields; a field he clears later stays blank).
   if (!store.equipSet1812) { [['handle', 5], ['dbMax', 50], ['cableStep', 2.5]].forEach(function (d) { if (store[d[0]] === undefined || store[d[0]] === '' || store[d[0]] === null) store[d[0]] = d[1]; }); store.equipSet1812 = 1; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   var importMsg = window.GymSync && window.GymSync.arrived();
@@ -379,7 +382,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     if (b.hasAttribute('data-kept')) { kept = b.getAttribute('data-kept'); mark(); autosave(); fold(true); }
     else if (b.id === 'vsum') { fold(b.getAttribute('aria-expanded') === 'true'); }
     else if (b.hasAttribute('data-pain')) { pain = +b.getAttribute('data-pain'); mark(); autosave(); }
-    else if (b.hasAttribute('data-pull')) { store.pull = b.getAttribute('data-pull'); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} Array.prototype.forEach.call(app.querySelectorAll('[data-pull]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-pull') === store.pull)); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullname]'), function (x) { x.textContent = pullName(); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullalt]'), function (x) { x.textContent = pullName() === 'Pull-up' ? 'bar row' : 'pull-up'; }); }
+    else if (b.hasAttribute('data-pull')) { store.pull = b.getAttribute('data-pull'); try { var pv = store.pull; keep(function (f) { f.pull = pv; }); } catch (e) {} Array.prototype.forEach.call(app.querySelectorAll('[data-pull]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-pull') === store.pull)); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullname]'), function (x) { x.textContent = pullName(); }); Array.prototype.forEach.call(app.querySelectorAll('[data-pullalt]'), function (x) { x.textContent = pullName() === 'Pull-up' ? 'bar row' : 'pull-up'; }); }
     else if (b.hasAttribute('data-shoe')) {
       var ix = +b.getAttribute('data-run'), want = b.getAttribute('data-shoe');
       if (want !== 'shoes' && fw) {
@@ -445,11 +448,10 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     else if (b.hasAttribute('data-noplates')) {
       var pi = +b.getAttribute('data-noplates'), pm = 0; Array.prototype.forEach.call(cardEl(pi).querySelectorAll('input[data-k=kg]'), function (e) { var v = num(e.value); if (v !== '' && v === v && v > pm) pm = v; });
       if (!pm) { say('Type the weight you used first, then press this: that weight becomes the heaviest dumbbell.', 'bad'); return; }
-      store.dbMax = pm; try { localStorage.setItem(KEY, JSON.stringify(store)); say('Heaviest dumbbell kept: ' + pm + ' kg each. A step above it is never filled in from the next time a session opens.', 'ok'); } catch (e) { say('This phone could not keep it (its storage is full or blocked).', 'bad'); }
+      try { keep(function (f) { f.dbMax = pm; }); say('Heaviest dumbbell kept: ' + pm + ' kg each. A step above it is never filled in from the next time a session opens.', 'ok'); } catch (e) { say('This phone could not keep it (its storage is full or blocked).', 'bad'); }
     }
     else if (b.id === 'dbsave') { var dv = num(document.getElementById('dbstep').value); if (dv === '' || dv !== dv || dv <= 0 || dv % 5 !== 0) { say('The dumbbell step must be a multiple of 5 kg (5, 10, ...): one more or fewer 2.5 kg plate on only one end is never used. Nothing changed.', 'bad'); return; } var eq = {}, eqBad = ''; [['handle', 'hdl', 'Handle weight'], ['dbMax', 'dbmax', 'Heaviest dumbbell'], ['cableStep', 'cstep', 'Cable notch']].forEach(function (q) { var v = num(document.getElementById(q[1]).value); if (v !== '' && (v !== v || v <= 0)) eqBad = q[2] + ' must be a number above 0, or left blank.'; eq[q[0]] = v; }); if (eqBad) { say(eqBad + ' Nothing changed.', 'bad'); return; }
-      Object.keys(eq).forEach(function (k) { if (eq[k] === '') delete store[k]; else store[k] = eq[k]; });
-      store.dbStep = dv; try { localStorage.setItem(KEY, JSON.stringify(store)); say('Equipment kept (dumbbell step ' + dv + ' kg per dumbbell), from the next time a session opens.', 'ok'); } catch (e) { say('This phone could not keep it (its storage is full or blocked).', 'bad'); } }
+      try { keep(function (f) { Object.keys(eq).forEach(function (k) { if (eq[k] === '') delete f[k]; else f[k] = eq[k]; }); f.dbStep = dv; }); say('Equipment kept (dumbbell step ' + dv + ' kg per dumbbell), from the next time a session opens.', 'ok'); } catch (e) { say('This phone could not keep it (its storage is full or blocked).', 'bad'); } }
     else if (b.id === 'send') send();
     else if (b.id === 'syncUse') { var r0 = window.GymSync.connect(document.getElementById('syncLink').value); say(r0.text, r0.kind); if (r0.kind === 'ok') { document.getElementById('syncLink').value = ''; window.GymSync.flush(); } sentLine(); }
   });
@@ -518,8 +520,10 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     return { rec: rec, bad: bad };
   }
   function persist(rec, show) {
-    store.sessions[date] = rec; delete store.sent[date];
-    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { say('This phone could not keep it (its storage is full or blocked). Nothing was saved.', 'bad'); return null; }
+    // a shorter save never replaces a fuller one without keeping it (the fullest copy of each day, in "older")
+    try { keep(function (f) { var was = f.sessions[date], old = (f.older || []).filter(function (o) { return o.date === date; })[0];
+      if (was && sizeOf(was) > sizeOf(rec) && !(old && sizeOf(old) >= sizeOf(was))) f.older = (f.older || []).filter(function (o) { return o.date !== date; }).concat([was]).slice(-30);
+      f.sessions[date] = rec; delete f.sent[date]; }); } catch (e) { say('This phone could not keep it (its storage is full or blocked). Nothing was saved.', 'bad'); return null; }
     if (show) say('Saved on this phone: ' + ({ full: 'whole session', swap: 'easier-on-my-back session', minimum: 'short version, 20 minutes' })[rec.kept] + ' for ' + dmy(date) + ', ' + rec.exercises.length + ' exercises' + (rec.cardio.length ? ', ' + rec.cardio.length + ' ride' : '') + '. It counts as kept.', 'ok');
     sentLine(); return rec;
   }
@@ -575,7 +579,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     var sm = summary(r), rides = (r.cardio || []).length;
     app.innerHTML = '<h1>Session saved</h1><p class="sub">' + esc(NAMES[s.dow]) + ' ' + esc(dmy(date)) + ': ' + esc(s.day) + '. It counts as kept.</p><section class="card first" id="summary"><h2>Summary</h2><div class="sumgrid"><div><span class="small">Time taken</span><b id="sumTime">' + esc(sm.time) + '</b></div><div><span class="small">Sets done</span><b id="sumSets">' + sm.sets + '</b></div>' +
       (sm.kg ? '<div><span class="small">Total lifted</span><b id="sumKg">' + sm.kg + ' kg</b></div>' : '') + (rides ? '<div><span class="small">Ridden</span><b id="sumKm">' + (sm.km ? sm.km + ' km' : 'no km typed') + '</b></div>' : '') + '</div>' +
-      '<p id="sumBest">' + (sm.news.length ? '<b>New best:</b> ' + sm.news.map(esc).join('; ') + '.' : 'No new best this time.') + '</p><p class="small">' + (window.GymSync && window.GymSync.on() ? 'Saved on this phone. It is sent to the PC by itself, and tried again until it arrives.' : 'Saved on this phone. Use Send to PC from the session page if you have not sent it yet.') + '</p><button type="button" class="main" id="sumDone" style="width:100%;margin-top:8px">Done</button></section>';
+      '<p id="sumBest">' + (sm.news.length ? '<b>New best:</b> ' + sm.news.map(esc).join('; ') + '.' : 'No new best this time.') + '</p><p class="small">' + (window.GymSync && window.GymSync.on() ? 'Saved on this phone. It is sent by itself, and tried again until it leaves the phone. The phone cannot see whether Google took it: check the Gym page on the PC.' : 'Saved on this phone. Use Send to PC from the session page if you have not sent it yet.') + '</p><button type="button" class="main" id="sumDone" style="width:100%;margin-top:8px">Done</button></section>';
     window.scrollTo(0, 0);
     if (window.GymSync) window.GymSync.flush();
   }
@@ -599,7 +603,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     var ds = Object.keys(store.sessions).sort(), all = ds.map(function (d) { return store.sessions[d]; }).filter(function (x) { return (x.exercises || []).length || (x.cardio || []).length || x.runs; });
     if (!all.length) { say('Nothing is saved yet, so there is nothing to send. Tick a set first.', 'bad'); return; }
     var blob = new Blob([JSON.stringify({ app: 'gym-log', version: 2, made: new Date().toISOString(), sessions: all }, null, 1)], { type: 'application/json' }), name = 'training-' + date + '.json';
-    function markSent() { all.forEach(function (x) { store.sent[x.date] = new Date().toISOString(); }); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} sentLine(); }
+    function markSent() { try { keep(function (f) { all.forEach(function (x) { if (JSON.stringify(f.sessions[x.date]) === JSON.stringify(x)) f.sent[x.date] = new Date().toISOString(); }); }); } catch (e) {} sentLine(); }
     var file; try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { file = null; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).then(function () { markSent(); say('Sent. Save it in OneDrive > Life > Health > Gym > Phone log.', 'ok'); }, function (e) { if (e && e.name !== 'AbortError') say('The file was not sent: ' + (e.message || e) + '. Your numbers are saved on this phone.', 'bad'); }); return; }
     try { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); markSent(); say('The file ' + name + ' was downloaded. Put it in OneDrive > Life > Health > Gym > Phone log.', 'ok'); }

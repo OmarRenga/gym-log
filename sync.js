@@ -38,7 +38,7 @@
   function late() { var o = oldest(); return !!o && Date.now() - o > DAY; }
   function line() {
     if (!on()) return { kind: 'none', text: '' };
-    var p = pending(); if (!p.length) return { kind: 'ok', text: 'Every finished session has been sent to the PC.' };
+    var p = pending(); if (!p.length) return { kind: 'ok', text: 'Every finished session has left this phone. It cannot see whether Google took it: check the Gym page on the PC.' };
     if (late()) return { kind: 'bad', text: 'Not sent to the PC yet: no connection.' };
     return { kind: 'wait', text: 'Waiting to send to the PC. It tries again by itself.' };
   }
