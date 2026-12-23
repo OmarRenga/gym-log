@@ -69,7 +69,7 @@
   function next(n) { return R.eatNext(all().meals.filter(function (m) { return !m.broken; }), at(Date.now()), n || 3).map(function (x) { return x.meal; }); }
   function eat(id, x, day) {   // day: a day gone by, when he forgot to press; it is put at noon
     var m = meal(id); if (!m || m.broken) return { bad: 'This meal has a part that is not in the list any more. Open it and change that part.' }; var now = Date.now(), t = day && day !== today() ? new Date(day + 'T12:00:00').getTime() : now, twice = !day && R.twiceCheck(S.log, id, now), n = 0;
-    var bad = change('', function (v) { v.log = R.press(v.log, m, t, { x: x || 1, start: v.set.start }); var e = v.log[v.log.length - 1]; n = e.n; if (day) e.day = day; }); return bad ? { bad: bad } : { n: n, twice: !!twice };
+    var bad = change('', function (v) { v.log = R.press(v.log, m, t, { x: x || 1, start: v.set.start }); var e = v.log[v.log.length - 1]; n = e.n; if (day) { e.day = day; e.at = now; } }); return bad ? { bad: bad } : { n: n, twice: !!twice };
   }
   function takeBack(n) { return change('', function (v) { v.log = R.undo(v.log, n); }); }
   function size(n, x) { return change('', function (v) { v.log = R.resize(v.log, n, x); }); }
@@ -99,16 +99,16 @@
   }
   // the gym app's own test of a session (engine.js, readKey): one damaged session put in would stop the gym app, so it is left out and he is told
   function wholeSession(x) { return !!x && typeof x === 'object' && !Array.isArray(x) && [x.exercises, x.cardio].every(function (l) { return l == null || Array.isArray(l); }) && (x.runs == null || typeof x.runs === 'object') && (x.exercises || []).concat(x.cardio || []).every(function (e) { return !!e && typeof e === 'object' && [e.sets, e.warmups].every(function (l) { return l == null || (Array.isArray(l) && l.every(function (z) { return !!z && typeof z === 'object'; })); }); }); }
-  // ---- records put aside: whatever is replaced is kept whole first, the last five, each with the presses that came in its place ('brought'), so an undo can tell his own later meals from them
+  // ---- records put aside: whatever is replaced is kept whole first, the last five, each with the presses that only a file brought in its place ('brought'), so what he pressed here since can be told from them
   function keys(log) { var c = {}; return log.map(function (e) { var k = e.t + '|' + e.meal + '|' + e.day; c[k] = (c[k] || 0) + 1; return k + '|' + c[k]; }); }
   function setOf(l) { var o = {}; l.forEach(function (k) { o[k] = 1; }); return o; }
   function asideRaw() { var t = text(ASIDE), v; if (!t) return { list: [] }; try { v = JSON.parse(t); } catch (e) {} return v && v.v === 1 && Array.isArray(v.list) && v.list.every(function (a) { return a && a.at > 0 && typeof a.raw === 'string' && Array.isArray(a.brought); }) ? { list: v.list } : { list: [], bad: t }; }
   function opened(a) { try { var v = JSON.parse(a.raw); return good(v) ? v : null; } catch (e) { return null; } }
   function asides() { try { return asideRaw().list.map(function (a) { var v = opened(a); return v && { at: a.at, presses: v.log.length }; }).filter(Boolean).reverse(); } catch (e) { return []; } }
-  function replaceWith(v) {   // the one way a whole record takes the place of another. Aside first; when anything does not fit on the phone, all stays as it was
+  function replaceWith(v, file) {   // the one way a whole record takes the place of another. Aside first; when anything does not fit on the phone, all stays as it was
     var was, before; try {
       was = text(KEY); before = text(ASIDE); if (was) {
-        var r = asideRaw(), l = r.list, had = setOf(keys(JSON.parse(was).log)), brought = keys(v.log).filter(function (k) { return !had[k]; }), last = l.length ? l[l.length - 1].at : 0; if (r.bad) localStorage.setItem(ASIDE + '-unreadable', r.bad);
+        var r = asideRaw(), l = r.list, had = setOf([].concat.apply(keys(JSON.parse(was).log), l.map(opened).filter(Boolean).map(function (o) { return keys(o.log); }))), brought = file ? keys(v.log).filter(function (k) { return !had[k]; }) : [], last = l.length ? l[l.length - 1].at : 0; if (r.bad) localStorage.setItem(ASIDE + '-unreadable', r.bad);
         l = l.filter(function (a) { if (a.raw !== was) return true; brought = Object.keys(setOf(brought.concat(a.brought))); return false; }).concat({ at: Math.max(Date.now(), last + 1), raw: was, brought: brought }).slice(-5);
         for (;;) { try { localStorage.setItem(ASIDE, JSON.stringify({ v: 1, list: l })); break; } catch (e) { if (l.length === 1) throw e; l = l.slice(1); } }
       } localStorage.setItem(KEY, JSON.stringify(v));
@@ -120,7 +120,7 @@
     var later = l.slice(i + 1).map(opened).filter(Boolean).concat(cur.v), out = setOf([].concat.apply([], l.slice(i).map(function (a) { return a.brought; }))), have = setOf(keys(v.log)), d0 = R.dayOf(at, v.set.start), start = setOf(START.pots.map(function (p) { return p.id; }));
     var born = function (id) { var t = parseInt(String(id).split('-')[1].slice(0, 8), 36); return !start[id] && t > at && t <= Date.now(); }, since = function (x) { return !!x && x.weighed > d0; };
     later.forEach(function (c) {
-      var ks = keys(c.log); c.log.forEach(function (e, n) { if (!have[ks[n]] && !out[ks[n]]) { have[ks[n]] = 1; v.log.push(e); } });
+      var ks = keys(c.log); c.log.forEach(function (e, n) { if ((e.at || e.t) > at && !have[ks[n]] && !out[ks[n]]) { have[ks[n]] = 1; v.log.push(e); } });
       c.kg.forEach(function (x) { var same = v.kg.filter(function (y) { return y.date === x.date; })[0]; if (x.date < d0 || (same && x.date === d0)) return; v.kg = v.kg.filter(function (y) { return y.date !== x.date; }).concat(x); if (c.okw[x.date]) v.okw[x.date] = c.okw[x.date]; });
       c.raises.forEach(function (x) { if (x.date > d0 && !v.raises.some(function (y) { return y.date === x.date && y.by === x.by; })) v.raises.push(x); }); c.hist.forEach(function (x) { if (x.t > at && !v.hist.some(function (y) { return y.t === x.t && y.what === x.what; })) v.hist.push(x); });
       c.own.forEach(function (m) { var k = v.own.map(function (y) { return y.id; }).indexOf(m.id); if (k >= 0 ? since(m) : born(m.id)) { if (k >= 0) v.own[k] = m; else v.own.push(m); } }); Object.keys(c.meals).forEach(function (id) { if (since(c.meals[id])) v.meals[id] = c.meals[id]; }); Object.keys(c.pots).forEach(function (id) { if (since(c.pots[id]) || (!v.pots[id] && born(id))) v.pots[id] = c.pots[id]; }); Object.keys(c.foods).forEach(function (id) { if (!v.foods[id] && born(id)) v.foods[id] = c.foods[id]; });
@@ -130,7 +130,7 @@
   }
 
   function putBack(l) {   // the food record is replaced (what was here is put aside); gym sessions this phone does not have are added, none is replaced
-    var no = replaceWith(l.o.food); if (no) return no;
+    var no = replaceWith(l.o.food, true); if (no) return no;
     var raw, v, g = l.o.gym, days = !!l.o.days && !text('gym-plan-mine-v1'), more = []; try { raw = text(GYM); v = raw ? JSON.parse(raw) : { sessions: {}, sent: {} }; if (!v || !v.sessions || typeof v.sessions !== 'object' || Array.isArray(v.sessions)) throw new Error(); } catch (e) { return 'The food is back. The gym sessions on this phone cannot be read, so none was added.'; }
     // on a phone that has none of it yet: his days and his equipment too. What this phone has already is never replaced
     if (g && typeof g === 'object') more = Object.keys(g).filter(function (k) { return k !== 'sessions' && k !== 'sent' && v[k] == null; }); if (g && more.indexOf('equipSet1812') < 0) more = more.filter(function (k) { return ['handle', 'dbMax', 'cableStep'].indexOf(k) < 0; });   // a number he cleared here stays cleared
