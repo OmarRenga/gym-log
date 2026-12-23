@@ -66,6 +66,13 @@
   }
   function said(r) { var a = []; if (r.changed.length) a.push(r.changed.length + (r.kind === 'meals' ? r.changed.length === 1 ? ' meal' : ' meals' : r.changed.length === 1 ? ' food' : ' foods') + ' changed'); if (r.added.length) a.push(r.added.length + ' new'); r.bad.slice(0, 3).forEach(function (b) { a.push((b.no ? 'line ' + b.no + ' can’t be read: ' : '') + b.why); }); if (r.bad.length > 3) a.push(r.bad.length - 3 + ' more lines can’t be read'); return a.length ? cap(a.join(', ')) + '.' : 'Nothing in this file is different.'; }
 
+  // the gym app's sessions as a list, oldest first; the Monday numbers in them with the weights typed in Food over them; the days with work in them
+  function sessions(v) { var s = v && v.sessions; return s && typeof s === 'object' && !Array.isArray(s) ? Object.keys(s).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && s[d] && typeof s[d] === 'object'; }).sort().map(function (d) { return Object.assign({}, s[d], { date: d }); }) : []; }
+  function mondays(list, kg) { var o = {}; list.forEach(function (r) { var b = r.body; if (!b || typeof b !== 'object') return; var w = +b.waist > 0 ? +b.waist : 0, k = +b.kg > 0 ? +b.kg : 0; if (w || k) o[r.date] = { date: r.date, waist: w, kg: k }; }); kg.forEach(function (x) { o[x.date] = Object.assign({ date: x.date, waist: 0 }, o[x.date], { kg: x.kg }); }); return Object.keys(o).sort().map(function (d) { return o[d]; }); }
+  function trained(list) { return list.filter(function (r) { return [r.exercises, r.cardio].some(function (l) { return Array.isArray(l) && l.length > 0; }); }).map(function (r) { return r.date; }); }
+  // is this a whole food record? Read before anything is made of it
+  function good(v) { return !!v && v.v === 1 && Array.isArray(v.log) && v.log.every(function (e) { return e && typeof e.t === 'number' && /^\d{4}-\d\d-\d\d$/.test(e.day) && e.fig && typeof e.fig.p === 'number' && e.x > 0; }) && ['meals', 'pots', 'foods', 'me', 'okw', 'set', 'home', 'shop'].every(function (k) { return v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]); }) && ['own', 'kg', 'raises', 'hist'].every(function (k) { return Array.isArray(v[k]); }) && !!v.shop.picks && Array.isArray(v.shop.extra); }
+
   // ---- the page for a dietitian: sums only. o = { S, from, to, ranges, mondays, trained: [dates] }
   var MIN = ['ca', 'fe', 'mg', 'k', 'zn', 'ph'], VIT = ['vc', 'fol', 'b12', 'va', 'vd'];
   function report(o) {
@@ -84,5 +91,5 @@
       '<h2>Weight and waist</h2>' + (r.body.length ? t(['Date', 'Weight', 'Waist'], r.body.map(function (b) { return [dmy(b.date), b.kg > 0 ? R.fmt(b.kg) + ' kg' : '', b.waist > 0 ? R.fmt(b.waist) + ' cm' : '']; })) : '<p>None recorded.</p>') + '<h2>Training</h2><p>' + (r.trained.length ? r.trained.length + ' days: ' + r.trained.map(function (d) { return dmy(d).slice(0, 5); }).join(', ') : 'No training day recorded.') + '</p>' +
       '<p class="small">Figures: USDA FoodData Central. Daily figures for fibre, minerals and vitamins: EFSA 2017, men of 25 or more. ' + (r.presses ? r.about + '% of the meals are “about”, not weighed. ' : '') + 'Added salt is not counted. Vitamin D comes mostly from the sun.</p>';
   }
-  return { v: 21, all: all, small: small, mealsOut: mealsOut, eatenOut: eatenOut, foodsOut: foodsOut, lines: lines, kind: kind, read: read, said: said, report: report, page: page, dmy: dmy };
+  return { v: 21, all: all, small: small, mealsOut: mealsOut, eatenOut: eatenOut, foodsOut: foodsOut, lines: lines, kind: kind, read: read, said: said, report: report, page: page, dmy: dmy, sessions: sessions, mondays: mondays, trained: trained, good: good };
 });

@@ -7,7 +7,7 @@
   var R = window.FoodRules, T = window.FoodSheets, small = T.small, KEY = 'food-v1', PREV = 'food-v1-day-before', GYM = 'ttc-gym-session-v1', FOODS = null, START = null, said = '';
   var BLANK = { v: 1, log: [], meals: {}, own: [], pots: {}, foods: {}, me: {}, kg: [], raises: [], okw: {}, set: { start: 7, usual: 3, factor: 1.55 }, home: {}, shop: { picks: {}, extra: [], got: {} }, hist: [], copied: '' };
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function good(v) { return !!v && v.v === 1 && Array.isArray(v.log) && v.log.every(function (e) { return e && typeof e.t === 'number' && /^\d{4}-\d\d-\d\d$/.test(e.day) && e.fig && typeof e.fig.p === 'number' && e.x > 0; }) && ['meals', 'pots', 'foods', 'me', 'okw', 'set', 'home', 'shop'].every(function (k) { return v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]); }) && ['own', 'kg', 'raises', 'hist'].every(function (k) { return Array.isArray(v[k]); }) && v.shop.picks && Array.isArray(v.shop.extra); }
+  var good = T.good;
   function text(k) { return localStorage.getItem(k); }
   // { ok, v } ; empty when nothing was ever saved
   function read(k) { var t; try { t = text(k); } catch (e) { return { why: 'blocked' }; } if (t === null || t === '') return { ok: true, none: true, v: clone(BLANK) }; try { var v = JSON.parse(t); return good(v) ? { ok: true, v: v } : { why: 'unreadable' }; } catch (e) { return { why: 'unreadable' }; } }
@@ -43,8 +43,8 @@
   }
 
   // ---- his body, from the gym app's Monday numbers and what he typed here
-  function gym() { try { var v = JSON.parse(text(GYM) || '{}'), s = v && v.sessions; return s && typeof s === 'object' && !Array.isArray(s) ? Object.keys(s).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && s[d] && typeof s[d] === 'object'; }).sort().map(function (d) { return Object.assign({}, s[d], { date: d }); }) : []; } catch (e) { return []; } }
-  function mondays() { var o = {}; gym().forEach(function (r) { var b = r.body; if (!b || typeof b !== 'object') return; var w = +b.waist > 0 ? +b.waist : 0, k = +b.kg > 0 ? +b.kg : 0; if (w || k) o[r.date] = { date: r.date, waist: w, kg: k }; }); S.kg.forEach(function (x) { o[x.date] = Object.assign({ date: x.date, waist: 0 }, o[x.date], { kg: x.kg }); }); return Object.keys(o).sort().map(function (d) { return o[d]; }); }
+  function gym() { try { return T.sessions(JSON.parse(text(GYM) || '{}')); } catch (e) { return []; } }
+  function mondays() { return T.mondays(gym(), S.kg); }
   function height() { if (S.me.cm > 0) return S.me.cm; var h = gym().filter(function (r) { return r.body && +r.body.height > 0; }).pop(); return h ? +h.body.height : 0; }
   // the weights the ranges are made from. One more than 3 kg away from the one before is not used until he says it is right.
   function weights() { var out = [], ask = null, last = 0; mondays().forEach(function (x) { if (!(x.kg > 0)) return; if (x.kg < 30 || x.kg > 300 || (R.weightCheck(x.kg, last) && S.okw[x.date] !== x.kg)) { ask = { date: x.date, kg: x.kg, last: last }; return; } ask = null; last = x.kg; out.push({ date: x.date, kg: x.kg }); }); return { list: out, ask: ask }; }
@@ -61,7 +61,7 @@
   // the training of a day: his own days in the gym app (days.js), else none
   function training(d) { var D = window.GD, x = D && D.dayAt(new Date(d + 'T12:00:00').getDay()); return x && D ? x.start : ''; }
   // a day gone by was a training day when a session with work in it is kept for it
-  function trained(d) { return gym().some(function (r) { return r.date === d && [r.exercises, r.cardio].some(function (l) { return Array.isArray(l) && l.length > 0; }); }); }
+  function trained(d) { return T.trained(gym()).indexOf(d) >= 0; }
   function soon(now) { var s = training(today()); if (!s) return ''; var h = new Date(now), m = h.getHours() * 60 + h.getMinutes(), a = +s.slice(0, 2) * 60 + +s.slice(3); return m >= a - 240 && m < a - 60 ? s : ''; }
 
   // ---- the day
