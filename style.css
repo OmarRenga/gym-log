@@ -23,6 +23,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top)
 /* front pages */
 .home { padding: 0 var(--side) 190px; } .hh { display: flex; align-items: center; min-height: 56px; } .hh > :first-child { flex: 1; } .hh > .ic:first-child { flex: none; margin-left: -12px; } .hh .ic:last-child { margin-right: -10px; }
 .foot { position: fixed; inset: auto 0 0; padding: 10px var(--side) calc(var(--bot) + 14px); background: var(--bg); }
+.foot p { font-size: 13px; line-height: 17px; font-weight: 600; margin-bottom: 8px; } .must { padding: 0 var(--side) 4px; font-size: 15px; font-weight: 600; }
 .streak { font-size: 15px; color: var(--mut); } .streak b { color: var(--ink); font-size: 20px; }
 .days { display: grid; grid-template-columns: repeat(4, 1fr); } .days button { height: 56px; display: grid; align-content: center; gap: 1px; color: var(--mut); border-radius: 0; border-bottom: 2px solid transparent; } .days b { font-weight: 600; } .days [aria-current] { color: var(--ink); border-bottom-color: var(--blue); } .days small { font-size: 12px; }
 .sub { display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin-top: 12px; } .sub h2 { font-size: 22px; font-weight: 700; }
