@@ -82,6 +82,10 @@ const F = JSON.parse(fs.readFileSync(path.join(K.ROOT, 'food/foods.json'), 'utf8
     // thrown away only when he says so; an untouched one leaves nothing behind
     await p.tap('[data-dropdraft]'); assert(/Throw/.test(await text(p, '#sheet'))); await aud(p, bad, 'throw it away'); await p.tap('[data-dropok]'); assert(!/Go on weighing/.test(await text(p))); await p.tap('[data-new="meal"]'); await p.tap('.hh [data-go="eat"]'); assert(!/Go on weighing/.test(await text(p)), 'nothing typed, nothing to go on with'); assert.strictEqual((await food(p)).log.length, 0);
   });
+  await t('two windows: a pot begun in one is not wiped by a press in the other, and is there in both', async (bad) => {
+    const p = await open(bad), q = await kit.page({ bad, now: NOW, ctx: p.kitCtx }); await q.go('food.html'); await p.tap('[data-new="pot"]'); await name(p, 'dn', 'Two pot'); await pick(p, 'ful-boiled'); await keys(p, '750'); await p.tap('[data-pok]'); await q.tap('[data-eat="koshari"]'); assert(/Go on weighing: Two pot/.test(await text(q)));
+    const r = await kit.page({ bad, now: NOW, ctx: p.kitCtx }); await r.go('food.html'); assert(/Two pot/.test(await text(r))); await q.tap('[data-new="meal"]'); assert(/still weighing Two pot/.test(await text(q, '#sheet'))); await q.tap('#sheet [data-ondraft]'); assert(/750 g/.test(await text(q)));
+  });
   await t('what he changed shows the taste and the maker it had', async (bad) => {
     const p = await open(bad); await p.tap('[data-meal="koshari"]'); await p.tap('[data-taste="love"]'); await p.tap('[data-maker="order"]'); const h = (await food(p)).hist.map((x) => x.what); assert(/love it, was fine/.test(h[0]), h.join()); assert(/order, was /.test(h[1]), h.join());
   });

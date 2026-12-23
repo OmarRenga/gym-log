@@ -10,7 +10,7 @@ function phone(now, store) {
   const p = { store: store || {}, now: new Date(now).getTime(), full: false, at: (x) => { p.now = new Date(x).getTime(); } };
   p.boot = (change) => {
     const D = Date, F = function (...a) { return a.length ? new D(...a) : new D(p.now); }; F.prototype = D.prototype; F.now = () => p.now; F.parse = D.parse; F.UTC = D.UTC;
-    const ls = { getItem: (k) => (k in p.store ? p.store[k] : null), setItem: (k, v) => { if (p.full) throw new Error('full'); p.store[k] = String(v); }, removeItem: (k) => { delete p.store[k]; } };
+    const ls = { getItem: (k) => (k in p.store ? p.store[k] : null), setItem: (k, v) => { if (p.full || (p.limit && J(p.store).length - String(p.store[k] || '').length + String(v).length > p.limit)) throw new Error('full'); p.store[k] = String(v); }, removeItem: (k) => { delete p.store[k]; } };
     const w = { localStorage: ls, Date: F, console, atob: (s) => Buffer.from(s, 'base64').toString('binary') }; w.window = w; const ctx = vm.createContext(w); SRC.forEach(([f, s]) => { s.runInContext(ctx); if (f === 'exercises.js' && change) change(w.GymList); }); p.G = w.GE; p.D = w.GD; p.L = w.GymList; return p;
   };
   return p.boot();
@@ -138,4 +138,34 @@ t('two windows: a change made on an old list is refused and the new list is read
 
 t('what he changed can be read back with its date, newest first', () => { const p = phone('2026-12-29T09:00:00'); p.D.addDay(2); p.at('2026-12-30T09:00:00'); p.D.add(2, 'plank'); assert.deepStrictEqual(C(p.D.changes()), [{ date: '2026-12-30', what: 'Added Plank (Tuesday)' }, { date: '2026-12-29', what: 'Added Tuesday' }]); });
 
+// ---- mends after the recheck of 24/12/2026: each failed on the version it checked (450da9b)
+// a phone where bench or squat stood far higher in the programme, then was done at 25 with his own numbers, then went back to the programme
+function lowered(key) {
+  const p = phone('2026-12-28T09:00:00', { 'ttc-gym-session-v1': J(EQ) }); p.D.items(1); p.G.st.date = '2026-12-28'; const ss = p.G.get('2026-12-28'); p.at('2026-12-28T16:00:00'); ss.steps.forEach((x) => { if (x.key !== key) return; x.sets.forEach((z, j) => { p.G.setNum(x, j, 'kg', 60); z.v = 6; z.done = true; p.G.stamp(ss); }); }); p.G.finish(ss); assert.strictEqual(p.G.keep(), '');
+  p.at('2027-01-03T10:00:00'); assert.strictEqual(p.D.numbers(1, p.D.items(1).findIndex((x) => x.p === key), { sets: 3, lo: 5, hi: 8, kg: 25 }), ''); doDay(p, '2027-01-04', { skip: (x) => x.key !== 'x-' + p.D.TWIN[key] }); p.at('2027-01-05T10:00:00'); assert.strictEqual(p.D.programme(), ''); p.boot(); return p;
+}
+const one = (p, d, key, kept) => { p.at(d + 'T10:00:00'); p.boot(); return p.G.build(d, kept || 'full').steps.filter((x) => x.key === key)[0]; }, light = (x, says) => { assert(x.sets.every((z) => !(z.kg > 25)), x.key + ' ' + J(x.sets.map((z) => z.kg))); if (says) assert(/last did 25 kg/.test(x.must || ''), x.key + ': says so'); };
+t('back to the programme: the light bench of another day, a lighter week or the short version does not bring the heavy weight back', () => {
+  let p = lowered('bench'); const day = [1, 3, 4, 5].find((d) => p.D.items(d).some((x) => x.p === 'benchblock')); assert(day); const wd = add('2027-01-04', day - 1); light(one(p, wd, 'benchblock'), 1); doDay(p, wd, { skip: (x) => x.key !== 'benchblock' }); light(one(p, '2027-01-11', 'bench')); light(one(p, add(wd, 7), 'benchblock'));
+  doDay(p, '2027-01-11', { skip: (x) => x.key !== 'bench' }); light(one(p, '2027-01-25', 'bench'), 1); light(one(p, add(wd, 21), 'benchblock')); doDay(p, '2027-01-25', { skip: (x) => x.key !== 'bench', v: () => 8, left: 3 }); const x = one(p, '2027-02-01', 'bench'); assert(x.sets[0].kg >= 25 && x.sets[0].kg <= 30 && !x.must, 'from there the programme goes on by itself: ' + x.sets[0].kg);
+});
+t('back to the programme in a test week: the short version is held down as well', () => {
+  for (const key of ['squat', 'bench']) { const p = lowered(key); light(one(p, '2027-01-18', key)); light(one(p, '2027-01-18', key, 'minimum'), 1); p.at('2027-01-18T10:00:00'); p.G.st.date = '2027-01-18'; const ss = p.G.get('2027-01-18'); p.G.setKept(ss, 'minimum'); ss.steps.filter((x) => x.key === key).forEach(light); assert(ss.steps.some((x) => x.key === key)); }
+});
+t('Easier on my back stays when the day is changed before the first tick, and when the equipment is; what he typed stays too', () => {
+  const p = phone('2026-12-28T15:00:00', { 'ttc-gym-session-v1': J(EQ) }), G = p.G, run = (s) => s.steps.some((x) => x.kind === 'run' || x.key === 'squat'); G.st.date = '2026-12-28'; let ss = G.get('2026-12-28'); assert(run(ss)); G.setKept(ss, 'swap'); G.keep(); assert(!run(G.get('2026-12-28'))); p.D.add(1, 'plank'); ss = G.get('2026-12-28'); assert.strictEqual(ss.kept, 'swap'); assert(!run(ss)); assert(ss.steps.some((x) => /plank/i.test(x.name)));
+  G.setEquip('cableStep', 5); G.refill(); ss = G.get('2026-12-28'); assert.strictEqual(ss.kept, 'swap'); assert(!run(ss)); p.boot(); p.G.st.date = '2026-12-28'; assert.strictEqual(p.G.get('2026-12-28').kept, 'swap'); assert.strictEqual(J(JSON.parse(p.store['ttc-gym-session-v1']).sessions), '{}');
+  const q = phone('2026-12-28T15:00:00', { 'ttc-gym-session-v1': J(EQ) }); q.G.st.date = '2026-12-28'; ss = q.G.get('2026-12-28'); const b = ss.steps.findIndex((x) => x.key === 'bench'); q.G.setNum(ss.steps[b], 0, 'kg', 33); q.G.keep(); q.D.add(1, 'plank'); assert.strictEqual(q.G.get('2026-12-28').steps.find((x) => x.key === 'bench').sets[0].kg, 33);
+});
+t('one run ticked, then his back hurts: no easy bike is offered whose tick could not be kept', () => {
+  const p = phone('2026-12-28T15:00:00', { 'ttc-gym-session-v1': J(EQ) }), G = p.G; G.st.date = '2026-12-28'; let ss = G.get('2026-12-28'); const r = ss.steps.find((x) => x.kind === 'run'); r.sets[0].done = true; G.stamp(ss); G.keep(); G.setKept(ss, 'swap'); G.keep(); const good = (s) => { assert(s.steps.some((x) => x.kind === 'run' && x.sets[0].done)); assert(!s.steps.some((x) => x.runs)); }; good(ss); delete p.store['gym-day-v1']; p.boot(); p.G.st.date = '2026-12-28'; good(p.G.get('2026-12-28'));
+});
+t('a session of days ago entered after he lowered the weight does not bring the old weight back; own runs called Treadmill or 5 k carry the condition', () => {
+  const p = phone('2026-12-29T09:00:00', { 'ttc-gym-session-v1': J(EQ) }); p.D.addDay(2); p.D.add(2, 'goblet-bench', { kg: 24 }); p.at('2026-12-31T09:00:00'); p.D.numbers(2, 0, { kg: 16 }); p.at('2027-01-01T09:00:00'); p.G.st.date = '2026-12-29'; const ss = p.G.get('2026-12-29'); p.G.setNum(ss.steps[0], 0, 'kg', 24); ss.steps[0].sets.forEach((z) => { z.done = true; p.G.stamp(ss); }); p.G.finish(ss); assert.strictEqual(p.G.keep(), ''); p.at('2027-01-05T10:00:00'); p.boot(); assert.deepStrictEqual(C(p.G.build('2027-01-05', 'full').steps[0].sets.map((z) => z.kg)), [16, 16, 16]);
+  const q = phone('2026-12-29T09:00:00', { 'ttc-gym-session-v1': J(EQ) }); q.D.addDay(2); ['Treadmill', 'My 5 k', '5 km walk', 'Bike 20 km'].forEach((nm) => { q.D.add(2, q.D.addOwn({ name: nm, main: 'Cardio', count: 'km', back: 'no' }).id); q.now += 5000; }); assert.deepStrictEqual(C(q.G.build('2026-12-29', 'full').steps.map((x) => !!x.must)), [true, true, false, false]);
+});
+t('What I changed keeps the number it was', () => { const p = phone('2026-12-29T09:00:00'); p.D.addDay(2); p.D.add(2, 'goblet-bench', { kg: 24 }); p.D.numbers(2, 0, { kg: 16 }); assert(/\(Tuesday\), weight was 24 kg$/.test(p.D.last()), p.D.last()); p.D.numbers(2, 0, { sets: 5 }); assert(/, sets was \d+$/.test(p.D.last()), p.D.last()); p.D.times(2, '18:30', 45); assert(/, was 16:00, 60 minutes$/.test(p.D.last()), p.D.last()); });
+t('a full phone: the oldest food record put aside gives way before a set of today is refused', () => {
+  const p = phone('2026-12-28T15:00:00', { 'ttc-gym-session-v1': J(EQ), 'food-v1-asides': J({ v: 1, list: [1, 2, 3].map((at) => ({ at, raw: 'x'.repeat(9000), brought: [] })) }) }); p.limit = J(p.store).length + 200; const G = p.G; G.st.date = '2026-12-28'; const ss = G.get('2026-12-28'); ss.steps[1].sets.forEach((z, j) => { G.setNum(ss.steps[1], j, 'kg', 40); z.done = true; G.stamp(ss); }); assert.strictEqual(G.keep(), ''); assert(JSON.parse(p.store['ttc-gym-session-v1']).sessions['2026-12-28']); const l = JSON.parse(p.store['food-v1-asides']).list; assert(l.length < 3 && l[l.length - 1].at === 3, 'the newest stays');
+});
 console.log(n + ' passed' + (fails.length ? '\nFAILED ' + fails.length + '\n' + fails.join('\n') : '')); process.exit(fails.length ? 1 : 0);
