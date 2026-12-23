@@ -20,6 +20,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>
+// opens on the one he used last: Food only when nothing else was asked for and no session is going on
+try { if (!location.search && !location.hash && localStorage.getItem('gym-last') === 'food' && !/"screen":"(session|finish)"/.test(localStorage.getItem('gym-day-v1') || '')) location.replace('food.html'); } catch (e) {}
+</script>
 <div id="stage"></div>
 <div id="trouble" role="alert" hidden></div>
 <div id="rest" hidden></div>

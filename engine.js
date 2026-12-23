@@ -14,7 +14,7 @@
   function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
   function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v19', V = 20;
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v19', V = 21;
   var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
   // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
   function readKey(k, list) {
@@ -45,7 +45,7 @@
 
   // what is on the screen and what is typed but not ticked. Only a help: when it cannot be read it starts empty.
   var st = { v: V, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
-  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && (w0.v === V || w0.v === 19) && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: V }); if (w0.v === 19) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
+  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && (w0.v === V || w0.v === 20 || w0.v === 19) && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: V }); if (w0.v === 19) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
   function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
   function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
   // called after every press: keeps what is typed, and writes the session when it changed. Returns '' or why it could not be kept.

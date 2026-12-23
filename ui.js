@@ -216,10 +216,10 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 20 };
-  if (G.v !== 20 || V.v !== 20 || !D || D.v !== 20 || !X || X.v !== 20 || !window.GymList) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 21 };
+  if (G.v !== 21 || V.v !== 21 || !D || D.v !== 21 || !X || X.v !== 21 || !window.GymList) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-  q = new URLSearchParams(location.search); where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);
+  q = new URLSearchParams(location.search); try { localStorage.setItem('gym-last', 'gym'); } catch (e) {} where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);
 })();

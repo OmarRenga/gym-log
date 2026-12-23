@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Food (24/12/2026), inside the Gym log app: Eat, Shop, Am I changing. food/food-data.js keeps it, food/food.js and food/food-more.js draw it, food/food-rules.js holds the sums. No sign-in, nothing leaves the phone but a file he sends himself. -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym log">
+<meta name="referrer" content="no-referrer">
+<title>Food</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-dumbbell.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-dumbbell-180.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="food/food.css">
+</head>
+<body class="food">
+<div id="stage"></div>
+<div id="trouble" role="alert" hidden></div>
+<div id="strip" hidden></div>
+<div id="sheet" hidden></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<script>
+window.FoodHalf = function () { document.getElementById('stage').innerHTML = '<main class="finish"><h1>Food has not all arrived</h1><p>What you saved is safe on this phone. Open it again when there is a signal.</p><button class="go" onclick="location.reload()">Try again</button><a class="line" href="index.html">Gym</a></main>'; };
+window.addEventListener('load', function () { if (!window.FU) window.FoodHalf(); });
+</script>
+<script src="gym-plan.js"></script>
+<script src="gym-fill.js"></script>
+<script src="exercises.js"></script>
+<script src="days.js"></script>
+<script src="sync.js"></script>
+<script src="food/food-rules.js"></script>
+<script src="food/food-examples.js"></script>
+<script src="food/food-sheets.js"></script>
+<script src="food/food-data.js"></script>
+<script src="food/food.js"></script>
+<script src="food/food-more.js"></script>
+</body>
+</html>

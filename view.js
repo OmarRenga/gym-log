@@ -39,7 +39,7 @@
   function late() { var s = window.GymSync; return s && s.on() && s.late() ? '<p class="wk">' + esc(s.line().text) + '</p>' : ''; }
   var list = {
     home: function (ss) {
-      return '<main class="home list"><header class="hh"><h1>' + when(ss.date) + '</h1>' + gear() + '</header><nav class="days" aria-label="This week" style="--n:' + G.week().length + '">' + G.week().map(function (d) { return '<button data-day="' + d.date + '"' + (d.date === ss.date ? ' aria-current="date"' : '') + '><b>' + d.name.slice(0, 3) + '</b><small>' + (d.done ? 'done' : d.today ? 'today' : G.dmy(d.date).slice(0, 5)) + '</small></button>'; }).join('') + '</nav>' +
+      return '<main class="home list"><header class="hh both"><b>Gym</b><a href="food.html">Food</a>' + gear() + '</header><h1>' + when(ss.date) + '</h1><nav class="days" aria-label="This week" style="--n:' + G.week().length + '">' + G.week().map(function (d) { return '<button data-day="' + d.date + '"' + (d.date === ss.date ? ' aria-current="date"' : '') + '><b>' + d.name.slice(0, 3) + '</b><small>' + (d.done ? 'done' : d.today ? 'today' : G.dmy(d.date).slice(0, 5)) + '</small></button>'; }).join('') + '</nav>' +
         '<div class="sub"><h2>' + esc(title(ss)) + '</h2>' + mode(ss) + '</div>' + note() + '<ol class="plain">' + ss.steps.map(function (x) { return '<li' + (G.isDone(x) ? ' class="done"' : '') + '><span>' + esc(x.name) + '</span><span>' + (G.isDone(x) ? 'done' : esc(brief(x))) + '</span></li>'; }).join('') + '</ol>' + (ss.steps.length ? '' : '<p class="none">Nothing in this day yet.</p>') + '<div class="two-t">' + (D.day(ss.dow) && !(ss.end && ss.date < G.today()) ? '<button class="txt" data-editday="' + ss.dow + '">Change this day</button>' : '') + '<button class="txt" data-go="days">My days</button></div><p class="streak">' + weeks() + '</p><p class="wk">' + wk(ss) + '</p>' + late() + '</main><div class="foot"><p>' + BACK + '</p>' + (ss.steps.length ? '<button class="go" data-act="start">' + startWord(ss) + ' ' + G.NAMES[ss.dow] + '</button>' : '<button class="go" data-editday="' + ss.dow + '">Choose exercises</button>') + '</div>';
     },
     session: function (ss) {
@@ -48,5 +48,5 @@
     }
   };
 
-  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 20 };
+  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 21 };
 })();
