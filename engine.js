@@ -132,7 +132,7 @@
   function easyBike(id, min, name, guide, note) { return { id: id, key: 'easy', kind: 'ride', name: name, full: name, guide: guide, notes: [note], test: false, efforts: null, hr: [125, 145], rest: 0, sets: [{ min: min, km: '', hr: '', lastKm: null, done: false }] }; }
   function runInfo(x) { return { runs: x.sets.length, dist: x.dist, effort: x.effort, rest: x.restWord, step: x.stepName }; }
   // the easy bike in place of the runs, with his reason; the runs are kept inside it, so he can go back
-  function bikeForRuns(ss, i, why) { var x = ss.steps[i]; if (why === '') { if (x.orig) ss.steps[i] = x.orig; return; } if (x.orig) { x.why = why; return; } var b = easyBike('runs-bike', 10, 'Easy bike', 'In place of the runs, heart rate 125 to 145', 'Never move the runs to another day.'); b.orig = x; b.runs = runInfo(x); b.why = why; ss.steps[i] = b; }
+  function bikeForRuns(ss, i, why) { var x = ss.steps[i]; if (why !== '' && !x.orig && x.sets.some(function (z) { return z.done; })) return; if (why === '') { if (x.orig) ss.steps[i] = x.orig; return; } if (x.orig) { x.why = why; return; } var b = easyBike('runs-bike', 10, 'Easy bike', 'In place of the runs, heart rate 125 to 145', 'Never move the runs to another day.'); b.orig = x; b.runs = runInfo(x); b.why = why; ss.steps[i] = b; }
   function swapStep(x, dow) {
     var was = 'In place of: ' + x.full + '.';
     if (x.key === 'runs') { var eb = easyBike('sw-runs', 10, 'Easy bike', 'Heart rate 125 to 145', was + ' No running with your back at 3 or more.'); eb.runs = runInfo(x); eb.item = x.item; eb.why = 'back'; return eb; }
@@ -219,10 +219,14 @@
   function whole(x) { x.sets.concat(x.hidden || []).forEach(function (z, n) { if (z.o == null) z.o = n; }); if (x.hidden) { x.sets = x.sets.concat(x.hidden).sort(function (a, b) { return a.o - b.o; }); delete x.hidden; } return x; }
   function setKept(ss, kept) { if (kept !== ss.kept) merge(ss, kept); }
   function merge(ss, kept) {
-    var n = build(ss.date, kept), plan = kept === ss.kept, all = {}, order = [], away = [], extra = [];
+    var n = build(ss.date, kept), plan = kept === ss.kept, all = {}, order = [], away = [], extra = []; ss.tests = record(ss).tests;   // a test he took back stays taken back
     ss.steps.concat(ss.away || []).forEach(function (x) { var k = keyOfStep(whole(x)); if (!all[k]) order.push(k); all[k] = x; });
     var shown = n.steps.map(function (m) {
-      var k = keyOfStep(m), x = all[k]; if (!x) return whole(m); delete all[k]; x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
+      var k = keyOfStep(m), x = all[k], y, d2;
+      // the test lift and its plain two sets of the 20-minute version ('squat' and 'squat:20') are one exercise: what is ticked in one goes on in the other
+      if (/:20$/.test(k) && (y = all[k.slice(0, -3)]) && y.sets.some(function (z) { return z.done; })) { delete all[k.slice(0, -3)]; d2 = y.sets.filter(function (z) { return z.done; }).length; y.hidden = y.sets.filter(function (z) { return !z.done && ++d2 > 2; }); if (y.hidden.length) y.sets = y.sets.filter(function (z) { return y.hidden.indexOf(z) < 0; }); else delete y.hidden; y.item = m.item; return y; }
+      if ((y = all[k + ':20']) && y.sets.some(function (z) { return z.done; })) { x = x || whole(m); y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
+      if (!x) return whole(m); delete all[k]; x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
       var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
       if (x.leftNow === x.left) x.leftNow = m.leftNow; x.left = m.left; if (plan && x.own) x.sets.forEach(function (z, j) { var o = m.sets[Math.min(j, m.sets.length - 1)]; if (!z.done && !z.mine && !z.typed) { ['kg', 'v', 'min'].forEach(function (k) { if (o[k] != null) z[k] = o[k]; }); z.f = clone(o.f); } });   // his new numbers, on the sets he has not touched
