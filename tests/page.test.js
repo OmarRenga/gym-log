@@ -167,7 +167,7 @@ const b64 = Buffer.from(JSON.stringify(seed), 'utf8').toString('base64').replace
       const d4 = await day('2027-01-04'); assert.strictEqual(d4.sets, 1); assert(d4.kept.indexOf(3) >= 0, 'the fuller copy is kept: ' + JSON.stringify(d4)); ok('a shorter save over a fuller one keeps the older copy');
       await other.close(); }
     // 8. service worker cache bumped and covers the new files
-    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v20/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js', 'sync.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v11 and holds the session page, plan and pre-fill');
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); assert(/gym-log-v21/.test(sw)); ['gym-session.html', 'gym-plan.js', 'gym-fill.js', 'sync.js'].forEach((f) => { assert(sw.includes("'" + f + "'") && fs.existsSync(path.join(ROOT, f)), f); }); ok('sw.js cache is v11 and holds the session page, plan and pre-fill');
   } catch (e) { fails.push(e.message); } finally { await browser.close(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
   if (fails.length) { console.log('FAIL ' + fails.join('\nFAIL ')); process.exit(1); } console.log(n + ' passed');
 })();

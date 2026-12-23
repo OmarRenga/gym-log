@@ -329,7 +329,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
     var un = Object.keys(store.sessions).filter(function (d) { var r = store.sessions[d]; return !store.sent[d] && !(sy && G.isSent(d, r)) && ((r.exercises || []).length || (r.cardio || []).length || r.runs); });
     if (box) box.hidden = !!sy;
     if (sy) { var l = G.line(); el.className = 'small syncline ' + l.kind; el.textContent = l.kind === 'ok' ? (un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '. A session is sent when you press Done at its end.' : l.text) : l.text; return; }
-    el.className = 'small'; el.textContent = un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '.' : 'Everything saved has been sent to the PC.';
+    el.className = 'small'; el.textContent = un.length ? 'Not yet sent to the PC: ' + un.map(dmy).join(', ') + '.' : 'Everything saved was sent, not confirmed by the PC.';
   }
   // ---- progress line, rest timer, sets
   var startISO = cur.start || null, endISO = null, finished = false, rest = { on: false, end: 0, buzzed: false, over: 0, total: 90 };
