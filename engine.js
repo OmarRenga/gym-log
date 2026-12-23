@@ -1,0 +1,291 @@
+/* The session behind the pages (24/12/2026). No screen code here.
+   SAVED DATA. 'ttc-gym-session-v1' holds his sessions, in the shape the app has used since 17/12/2026; sync.js and the PC read the same shape. Three rules:
+   1. Opening or looking never writes. A session is written only when its record differs from what it was when it was opened.
+   2. Every write reads the phone's storage again first and changes only this one day (or one setting), so nothing else can be lost.
+   3. Missing means empty. Unreadable means stop and say so: nothing is written over it.
+   'gym-day-v1' holds what is typed but not ticked yet, so a closed phone loses nothing. It never wins over a saved session. */
+(function () {
+  'use strict';
+  var T = window.Training, P = window.GYM_PLAN, F = window.Fill;
+  var NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DAYS = [1, 3, 4, 5];
+  function pad(n) { return ('0' + n).slice(-2); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dmy(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
+  function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
+  function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v19', V = 19;
+  var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
+  // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
+  function readKey(k, list) {
+    var t; try { t = localStorage.getItem(k); } catch (e) { return { ok: false, why: 'blocked' }; }
+    if (t === null || t === '') return { ok: true, v: { sessions: list ? [] : {}, sent: {} }, raw: null };
+    var v; try { v = JSON.parse(t); } catch (e) { return { ok: false, why: 'unreadable' }; }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return { ok: false, why: 'unreadable' };
+    if (v.sessions == null) v.sessions = list ? [] : {}; if (v.sent == null) v.sent = {};
+    if (typeof v.sessions !== 'object' || Array.isArray(v.sessions) !== !!list || typeof v.sent !== 'object') return { ok: false, why: 'unreadable' };
+    if (!list && Object.keys(v.sessions).some(function (d) { var x = v.sessions[d]; return !x || typeof x !== 'object' || (x.exercises != null && !Array.isArray(x.exercises)) || (x.cardio != null && !Array.isArray(x.cardio)); })) return { ok: false, why: 'unreadable' };
+    return { ok: true, v: v, raw: t };
+  }
+  function load() { var a = readKey(KEY, false), b = readKey(OLDKEY, true); if (a.ok) REAL = a.v; else problem = a.why; if (b.ok) OLD = b.v; else OLD.bad = true; return a.ok; }
+  load();
+  // the one way to write his store: read again, change one thing, write. Returns '' or a plain reason.
+  var FULL = 'This phone could not keep it: its storage is full or blocked.', BAD = 'The saved sessions on this phone cannot be read, so nothing was written over them.';
+  function change(fn) {
+    var a = readKey(KEY, false); if (!a.ok) { problem = a.why; return a.why === 'blocked' ? FULL : BAD; }
+    if (a.raw !== null) { try { if (localStorage.getItem(COPY) === null) localStorage.setItem(COPY, a.raw); } catch (e) {} }   // one copy of everything as it was before this version first wrote
+    var no = fn(a.v); if (no) { REAL = a.v; return no; } try { localStorage.setItem(KEY, JSON.stringify(a.v)); } catch (e) { return FULL; }
+    REAL = a.v; return '';
+  }
+  function today() { return ymd(new Date()); }
+
+  var SHORT = { squat: 'Back squat', bench: 'Bench press', benchblock: 'Bench press', pullup: 'Pull-up', hipthrust: 'Hip thrust', deadbug: 'Dead bug', sideplank: 'Side plank', bridge: 'Glute bridge', rdl: 'Romanian deadlift', incline: 'Incline dumbbell press', pulldown: 'Lat pulldown', pulldownblock: 'Lat pulldown', split: 'Rear-foot split squat', goblet: 'Goblet split squat', carry: 'Kettlebell carry' };
+  var MUSTKG = /^(bar|db|cable|ball|follow)$/;   // the real app's rule: these need a weight before a tick
+  var KEPT = { full: 'Whole session', swap: 'Easier on my back', minimum: '20 minutes', walk: 'Easy 20, no weights' };
+
+  // what is on the screen and what is typed but not ticked. Only a help: when it cannot be read it starts empty.
+  var st = { v: V, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
+  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && w0.v === V && w0.days && typeof w0.days === 'object') st = Object.assign(st, w0); } catch (e) {}
+  function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
+  function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
+  // called after every press: keeps what is typed, and writes the session when it changed. Returns '' or why it could not be kept.
+  function keep() {
+    var bad = '', ss = st.days[st.date];
+    if (ss) {
+      var r = record(ss), t = JSON.stringify(r);
+      if (t !== ss.base) {
+        if (anyDone(ss) || REAL.sessions[ss.date]) {
+          var clash = false, none = !anyDone(ss) && ss.fresh;   // he took back the only ticks of a session begun just now: it was never a session
+          bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (none) delete s.sessions[ss.date]; else s.sessions[ss.date] = r; delete s.sent[ss.date]; });
+          if (!bad) { ss.base = t; ss.sig = recText(ss.date); } else if (clash) delete st.days[ss.date];
+        }
+        ss.used = today();
+      }
+    }
+    var ds = Object.keys(st.days).sort(); ds.forEach(function (d) { var q = st.days[d]; if (d !== st.date && !q.used) delete st.days[d]; }); while ((ds = Object.keys(st.days).sort()).length > 4) delete st.days[ds[0] === st.date ? ds[1] : ds[0]];
+    try { localStorage.setItem(WORK, JSON.stringify(st)); } catch (e) { bad = bad || FULL; }
+    trouble = bad; return bad;
+  }
+  // equipment: his number; the standing numbers of 18/12/2026 until he sets one; blank when he cleared it in the earlier version
+  function equip(k) { var d = { handle: 5, dbMax: 50, cableStep: 2.5, dbStep: 5 }, v = REAL[k]; return v != null && v !== '' ? v : k === 'dbStep' || !REAL.equipSet1812 ? d[k] : ''; }
+  function setEquip(k, v) { return change(function (s) { s[k] = v; }); }
+  function pullName() { return REAL.pull === 'Bar row' ? 'Bar row' : 'Pull-up'; }
+
+  function sessionsBefore(date) { return Object.keys(REAL.sessions).filter(function (d) { return d < date; }).sort(); }
+  function exIn(rec, key) { return (rec.exercises || []).filter(function (x) { return (x.key || F.keyOf(x.name)) === key && !x.testOnly; })[0]; }
+  function lastSets(key, date) {
+    var ds = sessionsBefore(date).reverse();
+    for (var i = 0; i < ds.length; i++) { var e = exIn(REAL.sessions[ds[i]], key); if (e && (e.sets || []).some(function (z) { return z.kg || z.reps || z.sec; })) return (e.sets || []).filter(function (z) { return !z.test && !z.warmup; }); }
+    return [];
+  }
+  function hist(key) {
+    return Object.keys(REAL.sessions).sort().map(function (d) { var e = exIn(REAL.sessions[d], key); if (!e) return null; var ss = (e.sets || []).filter(function (z) { return !z.test && !z.warmup && (z.kg || z.reps || z.sec); }); return ss.length ? { date: d, sets: ss } : null; }).filter(Boolean);
+  }
+  function fillFor(date) { return F.build(T, P, Object.keys(REAL.sessions).filter(function (d) { return d !== date; }).map(function (d) { return clone(REAL.sessions[d]); }), date, { week: T.weekOf(null, date), pull: pullName(), dbStep: equip('dbStep'), handle: equip('handle'), dbMax: equip('dbMax'), cableStep: equip('cableStep') }); }
+
+  // ---- the steps of a day: each run block, lift or ride is one step with sets that are ticked
+  function liftStep(it, date) {
+    var unit = it.unit === 'seconds' ? 'sec' : 'reps', hasKg = !(it.type === 'bw' || it.type === 'bridge') && !it.testOnly, last = it.testOnly ? [] : lastSets(it.key, date), side = it.perSide ? (/split|goblet/.test(it.key) ? ' a leg' : ' a side') : '';
+    var g = it.testOnly ? 'As many clean reps as you can' : it.sets[0].test ? 'One hard set of 5, then ' + (it.sets.length - 1) + ' at 80%' : it.range[0] + ' to ' + it.range[1] + (unit === 'sec' ? ' seconds' : ' reps') + side + (it.left != null ? ', stop when you could do ' + it.left + ' more' : '');
+    var notes = [it.how, it.implement === 'ball' ? 'The slam ball.' : it.implement === 'db' && /split|goblet/.test(it.key) ? 'One adjustable dumbbell, upright at the chest.' : '', it.why].concat(it.notes || []).filter(Boolean);
+    return { id: it.key + (it.testOnly ? ':t' : ''), key: it.key, kind: 'lift', name: it.testOnly ? pullName() + ' test' : it.key === 'pullup' ? pullName() : (SHORT[it.key] || it.name), full: it.name, unit: unit, hasKg: hasKg, needKg: hasKg && MUSTKG.test(it.type), each: it.implement === 'db' && it.key === 'incline', side: side, guide: g, notes: notes, left: it.left, leftNow: it.left, rest: typeof it.rest === 'number' && it.rest > 0 ? it.rest : 90,
+      step: it.implement === 'db' ? equip('dbStep') : (it.type === 'cable' || it.key === 'pulldownblock') && equip('cableStep') > 0 ? equip('cableStep') : 2.5, notch: equip('cableStep') > 0 ? it.notch || (it.type === 'cable' ? { dir: 1, step: equip('cableStep') } : null) : null, cable: it.type === 'cable', db: it.implement === 'db', backoff: !!it.backoff, testKey: it.testKey || '', testOnly: !!it.testOnly, imp: it.implement || '',
+      sets: it.sets.map(function (z, j) { var l = last[Math.min(j, last.length - 1)] || null; return { kg: z.kg, v: unit === 'sec' ? z.sec : z.reps, f: { kg: z.kg, v: unit === 'sec' ? z.sec : z.reps }, test: !!z.test, warm: false, done: false, last: l ? { kg: l.kg, v: unit === 'sec' ? l.sec : l.reps } : null }; }) };
+  }
+  function rideStep(cd) {
+    var e = cd.efforts, g = cd.test ? '20 minutes, hard and steady' : e ? e.n + ' hard x ' + e.len + ' min, ' + e.easy + ' easy between' : 'Easy, heart rate ' + cd.hr[0] + ' to ' + cd.hr[1];
+    return { id: 'ride:' + cd.kind, key: cd.kind, kind: 'ride', name: cd.kind === 'finisher' ? 'Easy bike finish' : cd.name, full: cd.name, guide: g, notes: [cd.note, e ? 'Hard efforts: heart rate ' + cd.hard[0] + ' to ' + cd.hard[1] + ', never above ' + cd.hrMax + '. Easy between: 125 to 145.' : 'Heart rate ' + cd.hr[0] + ' to ' + cd.hr[1] + (cd.hrMax ? ', never above ' + cd.hrMax : '') + '.', 'Kilometres have no target. Leave them blank if you like.'].filter(Boolean), test: !!cd.test, efforts: e ? clone(e) : null, eff0: e ? clone(e) : null, hr: cd.hr, rest: 0,
+      hr0: cd.hr, sets: [{ min: cd.min, km: '', hr: '', f: { min: cd.min }, lastKm: cd.lastKm, done: false }] };
+  }
+  function runStep(r, fw) {
+    var sets = []; for (var i = 0; i < r.runs; i++) sets.push({ sec: '', shoe: 'shoes', done: false });
+    return { id: 'runs', key: 'runs', kind: 'run', name: 'Runs', full: 'Runs, before the squat', dist: r.dist, guide: r.dist + ' at ' + r.effort + ', rest: ' + r.rest.toLowerCase(), effort: r.effort, restWord: r.rest, stepName: r.step, fw: fw, rest: /min/.test(r.rest) ? n0(r.rest) * 60 : 0, step: 0.5,
+      notes: ['Warm up first: easy jog for 3 minutes, then the drills.', r.buildup ? 'Two build-up runs of 60 m first, at about 60% and 80%, in running shoes. They are not counted.' : '', 'Run only if your back is 0 to 2, your legs are not sore and the ground is dry and flat. Otherwise 10 minutes of easy bike.', r.easy ? 'Easy runs only this week, never sprints.' : '', '60% is relaxed with long strides. 75 to 80% is quick but relaxed. 90 to 95% is nearly flat out but smooth.', fw.locked ? fw.why + '.' : 'Barefoot or barefoot shoes on at most ' + fw.cap + ' of the ' + r.runs + '. Fully barefoot only on short even grass or a clean smooth track.', r.why].filter(Boolean), sets: sets };
+  }
+  // what each version of the day changes, word for word from the programme's own swap list and short version
+  function plainLift(id, name, guide, sets, kg, v, unit, note) { return { id: id, key: id, kind: 'lift', name: name, full: name, unit: unit || 'reps', hasKg: kg !== null, needKg: false, side: '', guide: guide, notes: [note], left: null, leftNow: null, rest: 90, step: 2.5, notch: null, sets: Array.apply(null, Array(sets)).map(function () { return { kg: kg === null ? '' : kg, v: v, test: false, warm: false, done: false, last: null }; }) }; }
+  function easyBike(id, min, name, guide, note) { return { id: id, key: 'easy', kind: 'ride', name: name, full: name, guide: guide, notes: [note], test: false, efforts: null, hr: [125, 145], rest: 0, sets: [{ min: min, km: '', hr: '', lastKm: null, done: false }] }; }
+  function runInfo(x) { return { runs: x.sets.length, dist: x.dist, effort: x.effort, rest: x.restWord, step: x.stepName }; }
+  // the easy bike in place of the runs, with his reason; the runs are kept inside it, so he can go back
+  function bikeForRuns(ss, i, why) { var x = ss.steps[i]; if (why === '') { if (x.orig) ss.steps[i] = x.orig; return; } if (x.orig) { x.why = why; return; } var b = easyBike('runs-bike', 10, 'Easy bike', 'In place of the runs, heart rate 125 to 145', 'Never move the runs to another day.'); b.orig = x; b.runs = runInfo(x); b.why = why; ss.steps[i] = b; }
+  function swapStep(x, dow) {
+    var was = 'In place of: ' + x.full + '.';
+    if (x.key === 'runs') { var eb = easyBike('sw-runs', 10, 'Easy bike', 'Heart rate 125 to 145', was + ' No running with your back at 3 or more.'); eb.runs = runInfo(x); eb.why = 'back'; return eb; }
+    if (x.key === 'squat') return plainLift('sw-squat', 'Goblet squat to the bench', '8 to 12 reps, bell at the chest', 3, 20, 8, 'reps', was);
+    if (x.key === 'hipthrust' || x.key === 'bridge') return plainLift('sw-' + x.key, 'Floor glute bridge', '12 reps, one leg if easy', dow === 1 ? 3 : 2, null, 12, 'reps', was);
+    if (x.key === 'rdl') return plainLift('sw-rdl', 'Cable pull-through', '10 to 12 reps, feel the glutes', 3, '', 10, 'reps', was + ' Rope on the low pulley.');
+    if (x.key === 'carry') return plainLift('sw-carry', 'Side plank', '20 seconds a side', 2, null, 20, 'sec', was);
+    if (x.key === 'split' || x.key === 'goblet') { x.name = x.full = 'Goblet split squat, foot low'; x.guide = 'Or step-ups on a low bench'; x.notes.unshift(was); return x; }
+    if (x.kind === 'ride') { if (x.efforts || x.test) return easyBike('sw-ride', x.sets[0].min, 'Easy ride', 'No hard efforts today', was + ' Handlebar higher, or sit more upright.'); x.guide = 'Handlebar higher, sit upright'; }
+    return x;
+  }
+  // a saved session on a day the programme has nothing for: only what was saved
+  function bare(date) { return { date: date, dow: dowOf(date), week: 0, type: '', practice: false, day: '', title: '', inPlan: false, kept: 'full', steps: [], start: null, end: null, pain: null, tight: '', foot: '', body: {}, at: 0 }; }
+  function build(date, kept) {
+    var f = fillFor(date); if (!f) return null; var s = f.s, steps = [], items = f.items.slice(), rides = f.cardio.slice(), dow = s.dow;
+    if (f.run) steps.push(runStep(f.run, T.footwearRule(sessionsBefore(date).map(function (d) { return REAL.sessions[d]; }), date, f.run)));
+    items.filter(function (z) { return z.testOnly; }).forEach(function (z) { steps.push(liftStep(z, date)); });
+    var used = {}; s.lifts.forEach(function (x) { if (x.cardio) { var c = rides.shift(); if (c) steps.push(rideStep(c)); return; } for (var i = 0; i < items.length; i++) if (items[i].name === x.name && !items[i].testOnly && !used[i]) { used[i] = 1; steps.push(liftStep(items[i], date)); break; } });
+    if (kept === 'swap') steps = steps.map(function (x) { return swapStep(x, dow); });
+    if (kept === 'walk') steps = [easyBike('walk', 20, 'Easy walk or upright ride', 'No weights today', 'Your back is at 4 to 6: easy walking or an upright easy ride only.')];
+    if (kept === 'minimum') {
+      if (dow === 3) steps = [easyBike('min-ride', 20, 'Easy ride or brisk walk', 'Warm-up included', 'The short version of Wednesday.')];
+      else if (dow === 5) { var r5 = easyBike('min-ride', 17, 'Short bike', '3 hard x 1 min, 2 easy between', '5 minutes easy, 3 hard efforts of 1 minute with 2 minutes easy between, 5 minutes easy.'); r5.efforts = { n: 3, len: 1, easy: 2 }; steps = [r5]; }
+      else { var two = steps.filter(function (x) { return x.kind === 'lift' && !x.testOnly; }).slice(0, 2); two.forEach(function (x) { x.sets = x.sets.slice(0, 2); if (x.left != null) { x.left = x.leftNow = 2; if (!x.sets[0].test) x.guide = x.guide.replace(/could do \d+ more/, 'could do 2 more'); } });
+        steps = [easyBike('min-warm', 2, 'Bike warm-up', 'Easy, 2 minutes', 'The short version starts here.'), plainLift('birddog', 'Bird-dog', 'One set, 8 is only a starting number', 1, null, 8, 'reps', 'The programme names one set and no number of reps.'), plainLift('deadbug', 'Dead bug', 'One set, 8 is only a starting number', 1, null, 8, 'reps', 'The programme names one set and no number of reps.')].concat(two); }
+    }
+    var GAP = { 'cable notch': [/^(cable)$/, 'The size of one cable notch is not set yet (Settings). Type the new weight yourself.'], 'dumbbell weight': [/^(db)$/, 'The dumbbell handle weight is not set yet (Settings). Type what you load, handle included.'], 'dumbbell floor': [/^(db)$/, 'One dumbbell step down. Not below the handle plus one 2.5 kg plate on each end.'], 'dumbbell maximum': [/^(db)$/, 'The next step is above your heaviest dumbbell, so the weight stays.'] };
+    f.gaps.forEach(function (g) { if (GAP[g]) steps.forEach(function (x) { if (x.kind === 'lift' && (x.db ? 'db' : x.cable ? 'cable' : '').match(GAP[g][0])) { x.gap = GAP[g][1]; x.notes.unshift(x.gap); } }); });
+    return { date: date, dow: dow, week: f.week, type: f.type, practice: f.practice, day: s.day, title: s.title, inPlan: true, kept: kept, steps: steps, start: null, end: null, pain: null, tight: '', foot: '', body: {}, at: 0 };
+  }
+  function get(date) {
+    var ss = st.days[date], r = REAL.sessions[date] || null, t = recText(date);
+    if (ss && ss.used && ss.sig === t && (anyDone(ss) || ss.used === today())) return ss;   // what he typed, as long as the saved session is still the one it belongs to
+    if (ss && !ss.used && ss.sig === t && ss.made === today()) return ss;
+    ss = build(date, 'full'); if (!ss && !r) return null; ss = ss || bare(date); if (r) ss = restore(ss, r);
+    ss.fresh = !r; ss.sig = t; ss.made = today(); ss.base = JSON.stringify(record(ss)); st.days[date] = ss; return ss;
+  }
+  function less(o, ks) { var n = {}; Object.keys(o).forEach(function (k) { if (ks.indexOf(k) < 0) n[k] = clone(o[k]); }); return n; }
+  // a session already saved for this day opens with its ticks. Anything saved that this version does not know is carried along and written back.
+  function restore(s, r) {
+    var kept = r.version && KEPT[r.version] ? r.version : r.kept; if (s.inPlan && kept && kept !== 'full' && KEPT[kept]) s = build(s.date, kept); else if (KEPT[kept]) s.kept = kept;
+    if (!s.inPlan) { var p = String(r.day || '').split(': '); s.day = p[0]; s.title = p.slice(1).join(': '); s.week = r.week == null ? 0 : r.week; s.practice = !!r.practice; }
+    s.more = less(r, ['exercises', 'cardio', 'runs', 'body', 'tests', 'version']); s.tests = clone(r.tests || {});
+    var took = [];
+    (r.exercises || []).forEach(function (e) {
+      var k = e.key || F.keyOf(e.name), all = (e.sets || []).concat(e.warmups || []), x = k ? s.steps.filter(function (q) { return q.kind === 'lift' && q.key === k && !!q.testOnly === !!e.testOnly && took.indexOf(q) < 0; })[0] : null, unit = all.some(function (z) { return z.sec != null && z.sec !== ''; }) ? 'sec' : 'reps';
+      if (x && x.unit !== unit && all.some(function (z) { return z.reps || z.sec; })) x = null;
+      if (!x) { x = plainLift('was-' + took.length + '-' + (k || 'x'), e.name, 'Saved before', 0, all.some(function (z) { return +z.kg > 0; }) ? 0 : null, 0, unit, 'From the session saved on this phone.'); x.key = k; x.left = x.leftNow = null; s.steps.push(x); }
+      x.nth = took.length; took.push(x); x.more = less(e, ['sets', 'warmups', 'filled']); if (e.filled != null) x.was = e.filled; x.saved = true; if (x.key === 'pullup' && e.name && !x.testOnly) x.name = e.name;
+      if (all.some(function (z) { return +z.kg > 0; }) && !x.hasKg) x.hasKg = true;
+      var shape = all.some(function (z) { return z.n != null; });
+      all.forEach(function (z, i) { var n = shape && z.n != null ? z.n : i, was; if (x.sets[n] && x.sets[n].done) n = x.sets.length; was = x.sets[n]; while (x.sets.length < n) x.sets.push({ kg: '', v: '', test: false, warm: false, done: false, last: null });
+        x.sets[n] = { kg: z.kg == null ? '' : z.kg, v: z[x.unit] == null ? '' : z[x.unit], f: was && was.f, test: !!z.test, warm: !!z.warmup, done: true, last: was ? was.last : null, more: less(z, ['kg', x.unit, 'n', 'test', 'warmup', 'left']) }; if (z.left != null) { x.leftNow = z.left; if (x.left == null) x.left = z.left; } });
+    });
+    (r.cardio || []).forEach(function (c) { var x = s.steps.filter(function (q) { return q.kind === 'ride' && took.indexOf(q) < 0 && !q.runs && (q.key === c.kind || (q.test && c.test)); })[0]; if (!x) { x = easyBike('was-ride-' + took.length, '', 'Ride', 'Saved before', 'From the session saved on this phone.'); x.key = c.kind; x.hr = [c.hrLo, c.hrHi]; s.steps.push(x); } x.nth = took.length; took.push(x); x.more = less(c, ['min', 'km', 'hr', 'filled', 'efforts']); if (c.filled != null) x.was = c.filled; x.saved = true; x.sets[0] = Object.assign(x.sets[0], { min: c.min == null ? '' : c.min, km: c.km == null ? '' : c.km, hr: c.hr == null ? '' : c.hr, done: true }); if (c.hrLo && c.hrHi) x.hr = [c.hrLo, c.hrHi]; if (c.efforts) { x.efforts = clone(c.efforts); if (x.eff0) x.guide = effWord(x.efforts); } });
+    if (r.runs) { s.oldRuns = clone(r.runs); var hit = false; s.steps.forEach(function (x, i) { if (hit) return; if (x.kind === 'run') { hit = true; if (r.runs.swap) { bikeForRuns(s, i, r.runs.swap); s.steps[i].sets[0].done = true; return; } x.sets.forEach(function (z, j) { z.sec = (r.runs.secs || [])[j]; if (z.sec == null) z.sec = ''; z.shoe = (r.runs.shoes || [])[j] || 'shoes'; z.done = !!r.runs.done || !!(r.runs.ran || [])[j]; }); } else if (x.runs && r.runs.swap) { hit = true; x.why = r.runs.swap; x.sets[0].done = true; } }); s.tight = r.runs.tight || ''; s.foot = r.runs.pain || ''; }
+    s.pain = r.painAfter == null ? null : r.painAfter; s.body = clone(r.body || {}); s.start = r.start || null; s.end = r.end || null; s.at = nextStep(s); return s;
+  }
+  function effWord(e) { return e.n + ' hard x ' + e.len + ' min, ' + e.easy + ' easy between'; }
+  // Changing the version never loses anything he logged, typed or added: a set or an exercise the new version leaves out is put aside whole (hidden sets, ss.away) and comes back as it was.
+  // An exercise with logged sets that the new version leaves out stays at the top with those sets, as in the real app.
+  function touched(z) { return z.done || z.typed || z.added; }
+  function keyOfStep(x) { return x.id === 'runs-bike' ? 'runs' : x.id; }
+  function whole(x) { x.sets.concat(x.hidden || []).forEach(function (z, n) { if (z.o == null) z.o = n; }); if (x.hidden) { x.sets = x.sets.concat(x.hidden).sort(function (a, b) { return a.o - b.o; }); delete x.hidden; } return x; }
+  function setKept(ss, kept) {
+    if (kept === ss.kept) return; var n = build(ss.date, kept), all = {}, order = [], away = [], extra = [];
+    ss.steps.concat(ss.away || []).forEach(function (x) { var k = keyOfStep(whole(x)); if (!all[k]) order.push(k); all[k] = x; });
+    var shown = n.steps.map(function (m) {
+      var k = keyOfStep(m), x = all[k]; if (!x) return whole(m); delete all[k]; if (x.id !== m.id) return x;
+      var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
+      var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
+      if (x.leftNow === x.left) x.leftNow = m.leftNow; x.left = m.left; if (!x.saved) { x.name = m.name; x.full = m.full; } x.notes = m.notes; if (!x.edited) x.guide = m.guide; return x;
+    });
+    order.forEach(function (k) { var x = all[k]; if (!x) return; var d = x.sets.filter(function (z) { return z.done; }); if (!d.length) return away.push(x); if (d.length < x.sets.length) { x.hidden = x.sets.filter(function (z) { return !z.done; }); x.sets = d; } extra.push(x); });
+    ss.kept = kept; ss.steps = extra.concat(shown); ss.away = away; ss.at = nextStep(ss);
+  }
+
+  // ---- sets
+  function isDone(x) { return x.sets.every(function (z) { return z.done; }); }
+  function doneN(x) { return x.sets.filter(function (z) { return z.done && !z.warm; }).length; }
+  function workN(x) { return x.sets.filter(function (z) { return !z.warm; }).length; }
+  function nextSet(x) { for (var i = 0; i < x.sets.length; i++) if (!x.sets[i].done) return i; return -1; }
+  function nextStep(ss) { for (var i = 0; i < ss.steps.length; i++) if (!isDone(ss.steps[i])) return i; return -1; }
+  function counts(ss) { var d = 0, t = 0; ss.steps.forEach(function (x) { d += doneN(x); t += workN(x); }); return { done: d, total: t }; }
+  function lacks(x, z) { return x.kind !== 'lift' ? '' : x.needKg && (z.kg === '' || z.kg == null) ? 'kg' : (z.v === '' || z.v == null || !(z.v > 0)) ? 'v' : ''; }
+  function setNum(x, i, k, val) {
+    var z = x.sets[i]; z[k] = val; z.mine = true; if (k === 'kg') { if (i > 0) z.typed = true;
+      x.sets.forEach(function (o, j) { if (j <= i || o.done || o.typed) return; o.kg = x.backoff && i === 0 && z.test ? Math.max(20, Math.floor(val * 0.8 / 5 + 1e-9) * 5) : (x.backoff && z.test ? o.kg : val); }); }
+  }
+  function addSet(x) { var l = x.sets[x.sets.length - 1], c = clone(l); c.done = false; delete c.more; delete c.f; c.test = false; c.warm = false; c.added = true; c.typed = false; c.o = 1 + Math.max.apply(null, x.sets.concat(x.hidden || []).map(function (z, n) { return z.o == null ? n : z.o; })); x.sets.push(c); }
+
+  // ---- the record: the shape the app has saved since 17/12/2026 (tests/record.test.js makes records with that version and compares)
+  function same(z, k) { return !z.f || z.f[k] === '' || z.f[k] == null || String(z[k]) === String(z.f[k]); }
+  function asFilled(x) {   // "filled": every number is still the one the app filled in
+    if (x.kind === 'ride') return same(x.sets[0], 'min') && x.hr[0] === (x.hr0 || x.hr)[0] && x.hr[1] === (x.hr0 || x.hr)[1] && (!x.eff0 || ['n', 'len', 'easy'].every(function (k) { return x.eff0[k] === x.efforts[k]; }));
+    return x.sets.concat(x.hidden || []).every(function (z) { return same(z, 'kg') && same(z, 'v'); }) && (x.left == null || x.leftNow === x.left);
+  }
+  // a saved exercise keeps its mark until he changes one of its numbers
+  function filled(x) { if (!x.saved || x.mine || x.sets.some(function (z) { return z.mine; })) return !/^was-/.test(x.id) && asFilled(x); return x.was == null ? asFilled(x) : x.was; }
+  var TESTS = { squat: 'Squat 5-rep best (kg)', bench: 'Bench press 5-rep best (kg)', pullup: 'Strict pull-ups (reps), or bar rows if you have no bar', km: '20-minute ride: distance (km)', hr: '20-minute ride: average heart rate (bpm)' };
+  function record(ss) {
+    var rec = Object.assign({ id: 'session-' + ss.date, day: ss.day + ': ' + ss.title, week: ss.week, practice: ss.practice, source: 'Phone' }, clone(ss.more || {}), { date: ss.date, kept: ss.kept === 'walk' ? 'minimum' : ss.kept, exercises: [], cardio: [], painAfter: ss.pain, tests: {} });
+    if (ss.kept === 'walk') rec.version = 'walk'; if (ss.start) rec.start = ss.start; else delete rec.start; if (ss.end) rec.end = ss.end; else delete rec.end;
+    var ran = ss.steps.some(function (x) { return x.kind === 'run' && x.sets.some(function (z) { return z.done; }); }), hasRuns = false, nth = new Map();   // what was saved keeps its order; what is new comes after it
+    ss.steps.forEach(function (x) {
+      if (x.kind === 'run' || x.runs) hasRuns = true;
+      var all = x.sets.map(function (z, n) { return { z: z, n: z.o == null ? n : z.o }; }), d = all.filter(function (q) { return q.z.done; }); if (!d.length) return;
+      if (x.kind === 'run') { var R = x.sets.concat(x.hidden || []).sort(function (a, b) { return (a.o || 0) - (b.o || 0); }), bare_ = R.some(function (z) { return z.shoe !== 'shoes'; }); rec.runs = { step: x.stepName, runs: R.length, dist: x.dist, effort: x.effort, rest: x.restWord, shoes: R.map(function (z) { return z.shoe; }), secs: R.map(function (z) { return z.sec; }), tight: ss.tight, swap: '', pain: bare_ ? ss.foot : '', level: bare_ ? x.fw.level : 0, done: d.length === R.length }; if (d.length < R.length) rec.runs.ran = R.map(function (z) { return !!z.done; }); return; }
+      if (x.kind === 'ride') {
+        if (x.runs) { if (!ran) rec.runs = ss.oldRuns && ss.oldRuns.swap === x.why ? clone(ss.oldRuns) : { step: x.runs.step, runs: x.runs.runs, dist: x.runs.dist, effort: x.runs.effort, rest: x.runs.rest, shoes: [], secs: [], tight: '', swap: x.why || 'other', pain: '', level: 0, done: false }; return; }
+        var z0 = d[0].z, nn = function (v) { return v === '' || v == null ? null : v; }, c = Object.assign({ type: 'Cycling', kind: x.key }, x.more || {}, { min: nn(z0.min), km: nn(z0.km), hr: nn(z0.hr) }); if (x.hr[0] != null) { c.hrLo = x.hr[0]; c.hrHi = x.hr[1]; }
+        if (x.efforts) c.efforts = clone(x.efforts); if (x.test) { c.test = true; if (c.km != null) rec.tests[TESTS.km] = c.km; if (c.hr != null) rec.tests[TESTS.hr] = c.hr; }
+        c.filled = filled(x); nth.set(c, x.nth); rec.cardio.push(c); return;
+      }
+      var e = Object.assign({ name: x.key === 'pullup' ? x.name.replace(/ test$/, '') : x.full, key: x.key }, x.more || {}, { sets: [] }); if (!x.saved) { if (x.imp) e.implement = x.imp; if (x.testOnly) e.testOnly = true; }
+      d.forEach(function (q) { var z = q.z, w = Object.assign({}, z.more || {}, { kg: z.kg, n: q.n }); w[x.unit] = z.v; if (z.warm) { w.warmup = true; (e.warmups = e.warmups || []).push(w); return; } if (z.test) w.test = true; else if (x.leftNow != null) w.left = x.leftNow; e.sets.push(w); });
+      if (!e.sets.length) return; e.filled = filled(x); nth.set(e, x.nth); rec.exercises.push(e);
+      if (x.testKey) { var t = e.sets.filter(function (z) { return z.test; })[0], tv = t && (x.testKey === 'pullup' ? t.reps : t.kg); if (tv !== '' && tv != null) rec.tests[TESTS[x.testKey]] = tv; }
+    });
+    if (!rec.runs && ss.oldRuns && !ss.oldRuns.done && !ss.oldRuns.swap && !ss.oldRuns.ran) rec.runs = clone(ss.oldRuns); if (!hasRuns && ss.oldRuns) rec.runs = clone(ss.oldRuns);   // runs saved on a day that shows none now
+    [rec.exercises, rec.cardio].forEach(function (l) { l.sort(function (a, b) { var i = nth.get(a), j = nth.get(b); return (i == null ? 1e3 : i) - (j == null ? 1e3 : j); }); });
+    if (Object.keys(ss.body).length) rec.body = clone(ss.body);
+    return rec;
+  }
+  function best(rec, key, kind) { if (kind === 'ride') return Math.max.apply(null, [0].concat((rec.cardio || []).filter(function (c) { return c.kind === key; }).map(function (c) { return n0(c.km); }))); var e = exIn(rec, key); if (!e) return 0; var w = e.sets.some(function (z) { return +z.kg > 0; }); return Math.max.apply(null, [0].concat(e.sets.filter(function (z) { return !z.test && !z.warmup; }).map(function (z) { return w ? n0(z.kg) : n0(z.reps) || n0(z.sec); }))); }
+  function summary(ss) {
+    var r = record(ss), sets = 0, kg = 0, km = 0, news = [], before = Object.keys(REAL.sessions).filter(function (d) { return d !== ss.date; });
+    function cmp(key, kind, name, unit) { var c = best(r, key, kind), p = Math.max.apply(null, [0].concat(before.map(function (d) { return best(REAL.sessions[d], key, kind); }))); if (p > 0 && c > p) news.push(name + ' ' + fnum(c) + ' ' + unit + ', was ' + fnum(p)); }
+    r.exercises.forEach(function (e) { e.sets.forEach(function (z) { sets++; kg += n0(z.kg) * n0(z.reps); }); cmp(e.key, '', e.name, e.sets.some(function (z) { return +z.kg > 0; }) ? 'kg' : e.sets[0].sec != null ? 's' : 'reps'); });
+    r.cardio.forEach(function (c) { km += n0(c.km); cmp(c.kind, 'ride', 'Ride', 'km'); });
+    var runs = 0; ss.steps.forEach(function (x) { if (x.kind === 'run') runs = doneN(x); });
+    return { secs: ss.start && ss.end ? Math.max(0, (Date.parse(ss.end) - Date.parse(ss.start)) / 1000) : null, sets: sets, kg: Math.round(kg), km: Math.round(km * 10) / 10, rides: r.cardio.length + (r.runs && r.runs.swap ? 1 : 0), runs: runs, news: news };
+  }
+
+  // the end of a session: now, on the day itself; the last tick when he presses Finish long after it. Correcting an old session never changes its length.
+  function finish(ss) {
+    var now = Date.now(), last = ss.lastLog ? Date.parse(ss.lastLog) : 0; if (ss.end && !ss.again) return;
+    if (ss.date === today() && (!last || now - last < 2 * 3600e3)) ss.end = new Date(now).toISOString(); else if (last) ss.end = ss.lastLog; else if (!ss.end && ss.date === today()) ss.end = new Date(now).toISOString(); ss.again = false;
+  }
+
+  // the clock of a session: the first tick starts it, later ticks move its end; a tick made hours later corrects the session, it does not lengthen it
+  function stamp(ss) {
+    var now = Date.now(), prev = ss.lastLog || ss.start; if (ss.end && ss.date !== today()) return; if (prev && now - Date.parse(prev) > 6 * 3600e3) return;
+    ss.lastLog = new Date(now).toISOString(); if (!ss.start) ss.start = ss.lastLog; if (ss.end) ss.again = true;
+  }
+
+  function dowOf(d) { return new Date(d + 'T12:00:00').getDay(); }
+  function dow5(date) { return new Date(date + 'T12:00:00').getDay() === 5; }
+  // ---- the week and the front page
+  function monday(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); }
+  function week() { var now = new Date(), m = monday(now); return [0, 2, 3, 4].map(function (o) { var x = new Date(m.getFullYear(), m.getMonth(), m.getDate() + o), k = ymd(x); return { date: k, name: NAMES[x.getDay()], today: k === today(), done: has(REAL.sessions[k]), past: k < today() }; }); }
+  function has(r) { return !!(r && ((r.exercises || []).length || (r.cardio || []).length || r.runs)); }
+  function mainDay() { var d = new Date(); for (var i = 0; i < 7; i++) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if (DAYS.indexOf(x.getDay()) >= 0) return ymd(x); } }
+  function streak() { var have = {}, w, c = 0; Object.keys(REAL.sessions).filter(function (d) { return has(REAL.sessions[d]) || REAL.sessions[d].kept; }).concat(OLD.sessions.map(function (x) { return (x && x.date) || ''; })).forEach(function (s) { if (/^\d{4}-\d\d-\d\d/.test(s)) have[ymd(monday(new Date(s.slice(0, 10) + 'T12:00:00')))] = 1; }); w = monday(new Date()); if (!have[ymd(w)]) w.setDate(w.getDate() - 7); while (have[ymd(w)]) { c++; w.setDate(w.getDate() - 7); } return c; }
+  function lastBody(date) { var d = sessionsBefore(date).filter(function (k) { return REAL.sessions[k].body; }).pop(); return d ? { date: d, b: clone(REAL.sessions[d].body) } : null; }
+  function weekWord(ss) { return ss.practice ? 'Practice day, week 1 starts ' + dmy(T.DEFAULT.weekOne) : 'Week ' + ss.week + (ss.type === 'test' ? ', test week' : ss.type === 'lighter' ? ', lighter week' : ''); }
+  function namesOf(date, kept) { var full = build(date, 'full').steps.map(function (x) { return x.name; }), n = build(date, kept).steps.map(function (x) { return x.name; }); return kept === 'swap' ? n.filter(function (x) { return full.indexOf(x) < 0; }) : n; }
+  var TITLE = {}; function dayTitle(date) { if (dow5(date)) { if (!TITLE[date]) { var b = build(date, 'full'); TITLE[date] = b && b.steps.some(function (x) { return x.test; }) ? '20-minute ride test' : 'Bike intervals'; } return TITLE[date]; } return { 1: 'Runs and legs', 3: 'Easy ride', 4: 'Hinge day' }[new Date(date + 'T12:00:00').getDay()]; }
+
+  // the first saved record can arrive in the link after "#start=" (made on the PC, never published): sessions this phone does not have are added once
+  function startLink(hash) {
+    var m = /^#start=([A-Za-z0-9_-]+)$/.exec(hash || ''); if (!m) return null;
+    try {
+      var j = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))), n = 0; if (!j || j.app !== 'gym-log' || !Array.isArray(j.sessions)) throw new Error('not a start link');
+      var bad = change(function (s) { j.sessions.forEach(function (x) { if (x && /^\d{4}-\d\d-\d\d$/.test(x.date) && !s.sessions[x.date]) { s.sessions[x.date] = x; n++; } }); }); if (bad) return { kind: 'bad', text: bad };
+      return { kind: 'ok', text: n ? 'Your starting numbers were added on this phone.' : 'Your starting numbers were already on this phone.' };
+    } catch (e) { return { kind: 'bad', text: 'The starting numbers in this link could not be read. Nothing was added.' }; }
+  }
+  // every saved session as one file, for sending by hand
+  function fileOf() { var all = Object.keys(REAL.sessions).sort().map(function (d) { return REAL.sessions[d]; }).filter(has); return { n: all.length, days: all.map(function (x) { return x.date; }), text: JSON.stringify({ app: 'gym-log', version: 2, made: new Date().toISOString(), sessions: all }, null, 1) }; }
+  function markSent(days) { var t = new Date().toISOString(); return change(function (s) { days.forEach(function (d) { s.sent[d] = t; }); }); }
+  function isSent(r) { return !!REAL.sent[r.date] || !!(window.GymSync && window.GymSync.isSent(r.date, r)); }
+  function oldUnsent() { return OLD.sessions.filter(function (x) { return x && !OLD.sent[x.id]; }); }
+  function markOldSent(ids) { var a = readKey(OLDKEY, true); if (!a.ok) return BAD; ids.forEach(function (id) { a.v.sent[id] = new Date().toISOString(); }); try { localStorage.setItem(OLDKEY, JSON.stringify(a.v)); } catch (e) { return FULL; } OLD = a.v; return ''; }
+  function setPull(v, ss) { var bad = change(function (s) { s.pull = v; }); if (!bad && ss) ss.steps.forEach(function (x) { if (x.key === 'pullup') { x.name = v + (x.testOnly ? ' test' : ''); if (x.more) delete x.more.name; } }); Object.keys(st.days).forEach(function (d) { if (st.days[d] !== ss && !st.days[d].used) delete st.days[d]; }); return bad; }
+  // after a change in the equipment, days he has not touched are filled in again
+  function refill() { Object.keys(st.days).forEach(function (d) { if (!anyDone(st.days[d])) delete st.days[d]; }); }
+
+  window.GE = { T: T, F: F, KEPT: KEPT, NAMES: NAMES, st: st, keep: keep, v: V, today: today, dmy: dmy, problem: function () { return problem; }, trouble: function () { return trouble; }, raw: function () { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }, finish: finish, stamp: stamp, has: has, setEquip: setEquip, setPull: setPull, refill: refill, startLink: startLink, fileOf: fileOf, markSent: markSent, isSent: isSent, oldUnsent: oldUnsent, markOldSent: markOldSent, oldBad: function () { return !!OLD.bad; }, effWord: effWord, load: load, fnum: fnum, n0: n0, equip: equip, pullName: pullName, hist: hist, get: get, build: build, setKept: setKept, isDone: isDone, doneN: doneN, workN: workN, nextSet: nextSet, nextStep: nextStep, counts: counts, lacks: lacks, setNum: setNum, addSet: addSet, record: record, summary: summary, week: week, mainDay: mainDay, streak: streak, dayTitle: dayTitle,
+    past: function () { return Object.keys(REAL.sessions).sort().reverse().map(function (d) { return clone(REAL.sessions[d]); }); }, old: function () { return clone(OLD.sessions).reverse(); }, dow: dowOf, bikeForRuns: bikeForRuns, lastBody: lastBody, weekWord: weekWord, namesOf: namesOf };
+})();

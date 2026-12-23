@@ -1,10 +1,12 @@
 <!doctype html>
-<!-- Front page (18/12/2026): opens today's session of the new programme; History lists every workout, old and new. No motion: No React Bits, a phone log. -->
+<!-- Gym log (24/12/2026): one page. view.js draws it, ui.js takes the presses, engine.js keeps the sessions, sync.js sends them to the PC. Plain white or plain black, one blue. -->
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3B1F4D">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,51 +17,24 @@
 <link rel="icon" href="icon-dumbbell.svg" type="image/svg+xml">
 <link rel="icon" href="icon-dumbbell-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-dumbbell-180.png">
-<style>
-:root { --purple: #3b1f4d; --accent: #3b1f4d; --accent-ink: #f5f0e1; --cream: #f5f0e1; --paper: #f3f0f6; --card: #fbfafc; --line: #ddd5e5; --line-strong: #c3b7cf; --ink: #1d1726; --ink-2: #463e52; --muted: #685f75; }
-@media (prefers-color-scheme: dark) { :root { --accent: #c4b0ea; --accent-ink: #1b1024; --paper: #261c2e; --card: #2e2338; --line: #45374f; --line-strong: #574766; --ink: #f3eddc; --ink-2: #cbc1d2; --muted: #b3a8c0; } }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-header { position: sticky; top: 0; z-index: 5; background: var(--purple); color: var(--cream); padding: calc(env(safe-area-inset-top) + 8px) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; }
-header h1 { font: 600 22px/1.2 "Sitka Display", Georgia, serif; margin: 0; }
-.sp { flex: 1; }
-nav { display: flex; gap: 4px; }
-nav button { background: none; border: 0; color: var(--cream); font: inherit; font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 8px; opacity: .8; touch-action: manipulation; }
-nav button[aria-current="page"] { opacity: 1; font-weight: 600; box-shadow: inset 0 -3px 0 var(--cream); border-radius: 0; }
-main { padding: 14px max(14px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(14px, env(safe-area-inset-left)); max-width: 640px; margin: 0 auto; }
-h2 { font: 600 24px/1.2 "Sitka Display", Georgia, serif; margin: 14px 0 8px; }
-h3 { font: 600 20px/1.2 "Sitka Subheading", Georgia, serif; margin: 0; }
-p { margin: 6px 0; }
-.muted { color: var(--muted); }
-.small { font-size: 14px; }
-.days { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; margin: 8px 0; }
-.days a.btn { margin: 0; }
-.btn { font: inherit; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); border-radius: 8px; padding: 12px 14px; min-height: 56px; touch-action: manipulation; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 18px; }
-.btn[aria-current="date"] { border: 2px solid var(--accent); }
-.btn:disabled { opacity: .5; }
-.note { border-radius: 8px; padding: 10px 12px; margin: 14px 0; background: var(--card); border: 1px solid var(--line); }
-.list { list-style: none; padding: 0; margin: 0; }
-.list li { padding: 4px 0; border-bottom: 1px solid var(--line); }
-.list li a { display: inline-block; min-height: 44px; padding: 10px 0 0; color: var(--accent); }
-.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 8px; font-size: 16px; z-index: 9; max-width: calc(100% - 28px); }
-.streak { margin: 4px 0 0; font-size: 16px; color: var(--ink-2); }
-.streak b, .tile b { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
-.streak b { font-size: 22px; color: var(--ink); }
-.tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
-.tile { display: inline-flex; align-items: baseline; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; color: var(--ink); }
-.tile b { font-size: 18px; }
-.tile small { font-size: 14px; color: var(--ink-2); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-header :focus-visible { outline-color: var(--cream); }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Gym log</h1><span class="sp"></span>
-<nav><button data-v="today" aria-current="page">Today</button><button data-v="history">History</button></nav></header>
-<main id="main"></main>
+<div id="stage"></div>
+<div id="trouble" role="alert" hidden></div>
+<div id="rest" hidden></div>
+<div id="sheet" hidden></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<script>
+// Half of the app is here and half is not (the signal went while a new version was arriving): say so, touch nothing.
+window.GymHalf = function () { document.getElementById('stage').innerHTML = '<main class="finish"><h1>The app has not all arrived</h1><p>Your sessions are safe on this phone. Open it again when there is a signal.</p><button class="go" onclick="location.reload()">Try again</button></main>'; };
+window.addEventListener('load', function () { if (!window.GU) window.GymHalf(); });
+</script>
+<script src="gym-plan.js"></script>
+<script src="gym-fill.js"></script>
 <script src="sync.js"></script>
-<script src="app.js"></script>
+<script src="engine.js"></script>
+<script src="view.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
