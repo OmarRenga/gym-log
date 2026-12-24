@@ -9,10 +9,10 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const V18 = 'b4b43d4', PHONE = 'b1cf847';   // version 18, and version 22, on his phone since 24/12/2026
 function oldFiles(at) { at = at || V18; const o = {}; cp.execFileSync('git', ['ls-tree', '-r', '--name-only', at], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(html|js|json|css|webmanifest|png|svg)$/.test(f) && !/^(tests|tools)\//.test(f)).forEach((f) => { o['/' + f] = cp.execFileSync('git', ['show', at + ':' + f], { cwd: ROOT, maxBuffer: 1e8 }); }); return o; }
 async function start() {
-  const kit = { old: null, down: false, asked: [] };
-  const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'); kit.asked.push(u); if (kit.down) return q.socket.destroy();
+  const kit = { old: null, down: false, asked: [], slow: 0 }; let nth = 0;   // slow: each script of a page comes that many ms after the one before it
+  const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'); kit.asked.push(u); if (/\.html$/.test(u)) nth = 0; const late = kit.slow && /\.js$/.test(u) ? kit.slow * ++nth : 0; if (kit.down) return q.socket.destroy();
     const send = (b) => { r.writeHead(200, { 'Content-Type': MIME[path.extname(u)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(b); }, no = () => { r.writeHead(404); r.end(); };
-    if (kit.old) return kit.old[u] ? send(kit.old[u]) : no(); const p = path.join(ROOT, u); if (!p.startsWith(ROOT)) return no(); fs.readFile(p, (e, b) => (e ? no() : send(b))); });
+    if (kit.old) return kit.old[u] ? send(kit.old[u]) : no(); const p = path.join(ROOT, u); if (!p.startsWith(ROOT)) return no(); fs.readFile(p, (e, b) => setTimeout(() => (e ? no() : send(b)), late)); });
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); kit.base = 'http://127.0.0.1:' + server.address().port + '/';
   kit.prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gymtest-')); kit.browser = await puppeteer.launch({ executablePath: CHROME, headless: true, userDataDir: kit.prof, args: ['--no-first-run', '--window-position=-32000,-32000', '--disable-extensions', '--mute-audio'] });
   kit.stop = async () => { await kit.browser.close().catch(() => {}); server.close(); try { fs.rmSync(kit.prof, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} };

@@ -32,10 +32,14 @@
   (function () { if (/^#sync=/.test(location.hash || '')) { arrived = connect(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } })();
 
   // the lines of his days that still have to go: c.days = [{ at, t }], c.dayt = the text of the newest one, sent or not
+  // fresh: his days as they are when no line has them yet; otherwise null: the same as the newest line, or never changed and then the computer has the programme
+  function fresh(c) {
+    var D = window.GD, p = D && D.forPC && D.forPC(), q = Array.isArray(c.days) ? c.days : [], last = q.length ? q[q.length - 1].t : c.dayt; return !p || !p.t || last === p.t || (last == null && p.plain) ? null : p;
+  }
   function noteDays(pressed, whole) {
-    var D = window.GD, p = D && D.forPC && D.forPC(), c = st(), t = p && p.t; if (!t) return; var q = Array.isArray(c.days) ? c.days : [], last = q.length ? q[q.length - 1].t : c.dayt;
-    if (last === t || (last == null && p.plain)) return;   // the same as the computer has, or never changed: it has the programme
+    var c = st(), p = fresh(c); if (!p) return; var D = window.GD, t = p.t, q = Array.isArray(c.days) ? c.days : [];
     var now = Date.now(), m = pressed ? now : p.at, d = new Date(m); if (!m || m > now || d.toDateString() === new Date(now).toDateString()) m = now;   // found later, for example changed in the version before this one: the day of that press
+    if (c.dayw && m <= c.dayw) m = c.dayw + 1; c.dayw = m;   // always later than the line before it: the computer passes over a line that is not
     var l = { at: new Date(m).toISOString(), t: t }; if (whole || (!pressed && p.back)) l.all = 1; c.days = q.concat([l]).slice(-30); c.dayt = t; try { D.put(K, JSON.stringify(c)); } catch (e) {}   // a full phone: tried again each minute
   }
   var gone = {};   // what left while the phone was too full to write it down: not sent twice
@@ -45,7 +49,13 @@
     var b = new URLSearchParams(); b.set(c.e, 'GYMPLAN1|' + c.c + '|' + JSON.stringify(l.all ? { at: l.at, all: 1, days: JSON.parse(l.t) } : { at: l.at, days: JSON.parse(l.t) }));
     return fetch(c.u, { method: 'POST', mode: 'no-cors', cache: 'no-store', body: b }).then(function () { gone[l.at + l.t] = 1; var c2 = st(); c2.days = daysLeft(); if (!c2.days.length) delete c2.days; wr(c2); return sendDays(); });
   }
-  if (window.GD) hookDays(); else setTimeout(hookDays, 0);
+  // The page loads days.js before this file, so the tie is made at once and no press can come before it. Should days.js ever come later, it is made when all files are in.
+  // Under it a net: each minute, and when he leaves the app, his days are compared with the newest line (daysWait asks the same, so nothing says "Sent" before that).
+  if (window.GD) hookDays(); else document.addEventListener('DOMContentLoaded', hookDays);
+  function net() { noteDays(false); if (on() && (daysLeft().length || pending().length)) flush(); }
+  function daysWait() { return daysLeft().length > 0 || !!fresh(st()); }
+  function leaving() { if (!fresh(st())) return; noteDays(false); if (on()) flush(); }
+  window.addEventListener('pagehide', leaving); window.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leaving(); }, true);
   function hookDays() { if (window.GD && window.GD.hook) window.GD.hook.changed = function (whole) { noteDays(true, whole); if (on()) setTimeout(flush, 0); }; }
 
   function pending() {
@@ -57,7 +67,7 @@
   function late() { var o = oldest(); return !!o && Date.now() - o > DAY; }
   function line() {
     if (!on()) return { kind: 'none', text: '' };
-    var p = pending(); if (!p.length && !daysLeft().length) return { kind: 'ok', text: 'Sent, not confirmed by the PC. If a session is missing there, press Send by hand.' };
+    var p = pending(); if (!p.length && !daysWait()) return { kind: 'ok', text: 'Sent, not confirmed by the PC. If a session is missing there, press Send by hand.' };
     if (late()) return { kind: 'bad', text: 'Not sent to the PC yet: no connection.' };
     return { kind: 'wait', text: 'Waiting to send to the PC. It tries again by itself.' };
   }
@@ -77,7 +87,7 @@
     return busy;
   }
   window.addEventListener('online', function () { flush(); });
-  setInterval(function () { if (pending().length || daysLeft().length) flush(); }, 60000);
-  window.GymSync = { on: on, connect: connect, flush: flush, pending: pending, isSent: isSent, line: line, late: late, daysWait: function () { return daysLeft().length > 0; }, arrived: function () { return arrived; }, onChange: function (f) { listeners.push(f); } };
+  setInterval(net, 60000);
+  window.GymSync = { on: on, connect: connect, flush: flush, pending: pending, isSent: isSent, line: line, late: late, daysWait: daysWait, arrived: function () { return arrived; }, onChange: function (f) { listeners.push(f); } };
   setTimeout(flush, 300);
 })();

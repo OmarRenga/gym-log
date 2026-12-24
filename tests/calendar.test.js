@@ -4,7 +4,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..'), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const PC = path.resolve(arg('pc', process.env.GYM_PC || 'C:/Users/otema/.ttc/app')); if (!fs.existsSync(path.join(PC, 'lib/trainingplan.js'))) { console.log('NOT RUN: ' + PC + ' has no lib/trainingplan.js; give the app with the computer\'s part: --pc <folder>. This is a failure, not a pass.'); process.exit(2); }
 const T = require(path.join(PC, 'public/training.js')), P = require(path.join(PC, 'lib/trainingplan.js')), J = JSON.stringify, C = (x) => JSON.parse(J(x)), CODE = 'test-code-1234567890';
-const SRC = ['gym-plan.js', 'gym-fill.js', 'sync.js', 'exercises.js', 'days.js'].map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
+const SRC = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([\w-]+\.js)"/g)].map((m) => m[1]).filter((f) => /^(gym-plan|gym-fill|sync|exercises|days)\.js$/.test(f)).map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 let n = 0; const fails = [], t = async (name, fn) => { try { await fn(); n++; console.log('ok   ' + name); } catch (e) { fails.push(name + '\n     ' + String(e.stack).split('\n').slice(0, 5).join('\n     ')); } }, calm = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 // a phone: { store, now, net (is there a signal), form (what the made-up form got) }
 function phone(now, link) {
