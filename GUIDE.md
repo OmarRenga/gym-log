@@ -2,7 +2,7 @@
 
 ## In short
 - **Gym** and **Food** are the two words at the top. The app opens on the one you used last.
-- Everything stays on your phone. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- What you eat and your own days stay on your phone; finished gym sessions go to your computer as before. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
 - Nothing here needs AI.
 
 ## Gym
