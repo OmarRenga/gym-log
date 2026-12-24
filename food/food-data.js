@@ -45,12 +45,12 @@
   function eid(e) { return e.id || e.t + '|' + e.meal + '|' + e.day; }
   function start(d, v) { return new Date(d + 'T' + ('0' + v.set.start).slice(-2) + ':00:00').getTime(); }   // an entry of an older version without a time counts as the start of its day
   function never(x, blank) { return same(x, blank) ? -1 : 0; }   // as it came with the app: anything he ever pressed goes before it
-  // every single entry of a record as { key: { t, v } }
+  // every single entry of a record as { key: { t, v } }. A spreadsheet counts from the last time an Undo brought its figure back (x[4])
   function flat(v) {
     var o = {}, up = v.up || {}, seen = {}; v.log.forEach(function (e) { var k = eid(e); if (!e.id) { seen[k] = (seen[k] || 0) + 1; k += '|' + seen[k]; } o['log|' + k] = { t: e.at || e.t, v: e }; });
     v.kg.forEach(function (x) { o['kg|' + x.date] = { t: x.at || start(x.date, v), v: x }; }); v.raises.forEach(function (x) { o['raises|' + x.date + '|' + x.by + '|' + (x.at || '')] = { t: x.at || start(x.date, v), v: x }; });
     ['me', 'set', 'home', 'okw'].forEach(function (b) { Object.keys(v[b]).forEach(function (k) { o[b + '|' + k] = { t: up[b + '|' + k] || (b === 'okw' ? start(k, v) : never(v[b][k], (BLANK[b] || {})[k])), v: v[b][k] }; }); }); o.shop = { t: up.shop || never(v.shop, BLANK.shop), v: v.shop }; o.copied = { t: v.copied ? start(v.copied, v) : 0, v: v.copied };
-    v.hist.forEach(function (x) { o['hist|' + x.t + '|' + x.what] = { t: x.t, v: x }; }); (v.sheets || []).forEach(function (x) { o['sheets|' + x.t] = { t: x.at || x.t, v: x }; });
+    v.hist.forEach(function (x) { o['hist|' + x.t + '|' + x.what] = { t: x.t, v: x }; }); (v.sheets || []).forEach(function (x) { o['sheets|' + x.t] = { t: x.was.reduce(function (m, w) { return Object.keys(w.f).reduce(function (q, k) { return Math.max(q, w.f[k][4] || 0); }, m); }, x.at || x.t), v: x }; });
     Object.keys(v.gone || {}).forEach(function (k) { if (/^(own|meals|pots|foods)\|/.test(k)) return; var a = o[k] || (/^log\|/.test(k) && o[k + '|1'] ? o[k = k + '|1'] : null); if (!a || a.t <= v.gone[k]) o[k] = { t: v.gone[k], gone: 1 }; }); return o;
   }
   function fieldTime(o, k, v) { return (o.up && o.up[k]) || (o.weighed && /^(parts|weighed|name|cooked)$/.test(k) ? start(o.weighed, v) : 0); }
@@ -196,9 +196,11 @@
   function sheetLast() { return (S.sheets || [])[(S.sheets || []).length - 1] || null; }
   // the figure an earlier spreadsheet had put in is back by this Undo: that one can be undone too, so it is told the time (x[4])
   function before(v, id, k, t, now) { (v.sheets || []).forEach(function (u) { u.was.forEach(function (w) { var x = w.f[k]; if (w.id === id && x && t && (u.t === t || x[4] === t)) x[4] = now; }); }); }
+  // a later spreadsheet had noted this one's figure as the one before it: it takes over the figure from before this one, so that undoing it does not bring this one back
+  function pass(v, u, w, k) { var x = w.f[k]; (v.sheets || []).forEach(function (u2) { if (u2.t <= u.t || u2.kind !== u.kind) return; u2.was.forEach(function (w2) { var y = w2.f[k]; if (w2.id === w.id && y && y[3] && (y[3] === u.t || y[3] === x[4])) { y[0] = x[0]; y[1] = clone(x[1]); y[3] = x[3]; } }); }); }
   // the figures one spreadsheet put in go back to what they were, unless he pressed that figure again himself since
   function takeOut(v, u, now, left) {
-    u.was.forEach(function (w) { var o = u.kind === 'foods' ? v.foods[w.id] : ownOr(v, w.id); if (!o) return; Object.keys(w.f).forEach(function (k) { var x = w.f[k], t = (o.up || {})[k]; if (t ? t !== u.t && t !== x[4] : !same(o[k], x[2])) return left.push(o.en || o.name || (meal(w.id) || {}).name || w.id); before(v, w.id, k, x[3], now); if (x[0]) o[k] = clone(x[1]); else delete o[k]; if (o.up) o.up[k] = now; }); if (u.kind !== 'foods' && v.meals[w.id] && !Object.keys(v.meals[w.id]).length) delete v.meals[w.id]; });
+    u.was.forEach(function (w) { var o = u.kind === 'foods' ? v.foods[w.id] : ownOr(v, w.id); if (!o) return; Object.keys(w.f).forEach(function (k) { pass(v, u, w, k); var x = w.f[k], t = (o.up || {})[k]; if (t ? t !== u.t && t !== x[4] : !same(o[k], x[2])) return left.push(o.en || o.name || (meal(w.id) || {}).name || w.id); before(v, w.id, k, x[3], now); if (x[0]) o[k] = clone(x[1]); else delete o[k]; if (o.up) o.up[k] = now; }); if (u.kind !== 'foods' && v.meals[w.id] && !Object.keys(v.meals[w.id]).length) delete v.meals[w.id]; });
   }
   function undoSheet() {
     var u = sheetLast(), left = []; if (!u) return { bad: 'There is nothing to undo.', left: left }; var bad = change('Took back the spreadsheet of ' + T.dmy(R.dayOf(u.t, 0)), function (v, now) {
