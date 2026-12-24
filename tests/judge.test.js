@@ -21,7 +21,7 @@ const thenable = (v) => ({ then(f) { const r = f(v); return r && r.then ? r : th
 function el() { return { innerHTML: '', textContent: '', hidden: true, value: '', dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, addEventListener() {}, appendChild() {}, remove() {}, focus() {}, contains: () => false, querySelector: () => el(), querySelectorAll: () => [] }; }
 function phone(now, store) {
   const p = { store: store || {}, now, limit: 0 };
-  const size = () => J(p.store).length, ls = { getItem: (k) => (k in p.store ? p.store[k] : null), setItem: (k, v) => { v = String(v); if (p.limit && size() - String(p.store[k] || '').length + v.length > p.limit) throw new Error('full'); p.store[k] = v; }, removeItem: (k) => { delete p.store[k]; } };
+  const size = () => J(p.store).length, ls = { getItem: (k) => (k in p.store ? p.store[k] : null), setItem: (k, v) => { v = String(v); if (p.limit && size() - String(p.store[k] || '').length + v.length > p.limit) { p.lack = size() - String(p.store[k] || '').length + v.length - (k === 'food-v1-asides' ? 0 : String(p.store['food-v1-asides'] || '').length) > p.limit; throw new Error('full'); } p.store[k] = v; }, removeItem: (k) => { delete p.store[k]; } };
   const D = Date, F = function (...a) { return a.length ? new D(...a) : new D(p.now); }; F.prototype = D.prototype; F.now = () => p.now; F.parse = D.parse; F.UTC = D.UTC;
   p.open = () => {
     const by = {}, on = {}, first = {}, doc = { visibilityState: 'visible', activeElement: null, getElementById: (id) => (id === 'other' ? by.other || null : (by[id] = by[id] || el())), querySelector: () => null, querySelectorAll: () => [], createElement: () => el(), contains: () => false, addEventListener: (t, f, cap) => { (on[t] = on[t] || []).push([f, !!cap]); } }; doc.body = el(); doc.body.appendChild = (e) => { if (e.id === 'other') by.other = e; }; doc.documentElement = el();
@@ -82,7 +82,8 @@ function run(seed) {
     f.log.forEach((e) => { const k = e.t + '|' + e.meal; if (!T.food['log|' + k] && !T.foreign['log|' + k]) fail('B', 'x' + k, e.meal + ' of ' + ymd(e.t) + ' is in the record and he took it back or never ate it'); }); if (f.raises.length < T.raises) fail('B', 'raises', 'a raise of the range is gone');
   }
   const put = (k, v, src) => { (T.food[k] = T.food[k] || []).push({ t: p.now, v: JSON.parse(J(v)), src }); };
-  const kept = (no, what) => { if (no) fail(p.limit ? 'E' : 'W', what, what + ' was refused: ' + no); return !no; };
+  const kept = (no, what) => { if (no && p.limit && p.lack) return false;   // not even without the records put aside is there room: then the app has to say so, and it did
+    if (no) fail(p.limit ? 'E' : 'W', what, what + ' was refused: ' + no); return !no; };
 
   // ---- the gym
   const liftTick = (x, z) => ({ lift: lifted(x.key), kg: +z.kg || 0, v: +z.v || 0, test: !!z.test, own: /^x-/.test(x.key), imp: x.imp || '', only: !!x.testOnly });

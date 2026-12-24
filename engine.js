@@ -284,7 +284,8 @@
       if ((y = all[k + ':20']) && y.key === (x || m).key && y.sets.some(function (z) { return z.done; })) { x = x || whole(m);   // not when one of them is the gentler exercise: a ticked set stays the exercise he did
         y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
       if (!x && m.id === 'sw-runs' && (y = all.runs) && y.id === 'runs-bike' && y.sets[0].done) { delete all.runs; y.item = m.item; return y; }   // the easy bike in place of the runs is ticked already
-      if (!x) return whole(m); delete all[k]; x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
+      if (!x) return whole(m); delete all[k]; if (x === m) return m;   // only its 20-minute sets were known: they stand under the full ones now, once
+      x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
       var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
       if (x.leftNow === x.left) x.leftNow = m.leftNow; x.left = m.left; x.sets.forEach(function (z, j) {   // the numbers as they would be filled in now, on the sets he has not touched
