@@ -91,6 +91,11 @@ const F = JSON.parse(fs.readFileSync(path.join(K.ROOT, 'food/foods.json'), 'utf8
   await t('what he changed shows the taste and the maker it had', async (bad) => {
     const p = await open(bad); await p.tap('[data-meal="koshari"]'); await p.tap('[data-taste="love"]'); await p.tap('[data-maker="order"]'); const h = (await food(p)).hist.map((x) => x.what); assert(/love it, was fine/.test(h[0]), h.join()); assert(/order, was /.test(h[1]), h.join());
   });
+  await t('a pot weighed again: What I changed names every food it had, each on its own line (random presses, run 309103)', async (bad) => {
+    const p = await open(bad), P = { en: 'Green salad', parts: [['tomato', 400], ['cucumber', 400], ['egg-raw', 100], ['feta', 60], ['ful-boiled', 300]], cooked: 1400, usual: 200, weighed: '2026-12-01', state: 'cooked' };
+    await p.evaluate((x) => { const D = window.FD, r = D.setPot('', x); D.setPot(r.id, Object.assign({}, x, { cooked: 1500 })); }, P); const w = (await food(p)).hist.map((x) => x.what).pop(); assert(w.length > 95 && /, was /.test(w), w);
+    await p.go('food.html'); await p.tap('[data-go="settings"]'); await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; })); await aud(p, bad, 'a long change'); const see = await text(p); w.split(', ').forEach((x) => assert(see.includes(x), 'not shown: ' + x));
+  });
   await t('damaged, full, half arrived: each says so and loses nothing', async (bad) => {
     let p = await open(bad, {}, { 'food-v1': '{"v":1,"lo', 'food-v1-day-before': J(ME) }); assert(/copy from the day before/.test(await text(p))); assert.strictEqual(await p.get('food-v1-unreadable'), '{"v":1,"lo'); await aud(p, bad, 'damaged');
     p = await open(bad); await p.evaluate(() => { Storage.prototype.setItem = function () { throw new Error('full'); }; }); await p.tap('[data-eat="koshari"]'); assert(/could not keep the last press/.test(await text(p, '#trouble'))); assert(!/Koshari eaten/.test(await text(p, '#strip')));
