@@ -219,7 +219,7 @@
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
   window.GU = { v: 23 };
-  if (G.v !== 23 || V.v !== 23 || (window.Fill || {}).v !== 23 || !D || D.v !== 23 || !X || X.v !== 23 || !window.GymList) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  if (G.v !== 23 || V.v !== 23 || (window.Fill || {}).v !== 23 || !D || D.v !== 23 || !X || X.v !== 23 || !window.GymList || (window.OnePress || {}).v !== 23) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
