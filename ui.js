@@ -155,11 +155,11 @@
   var giving = null;
 
   // One press does one thing (24/12/2026, faults 373 and 374): a second tap in the same place took a set off again, or pressed what had moved there (another set, "Yes, tick and finish").
-  // A tap within 0.6 seconds and 30 pixels of the last one that was taken is not taken, whatever stands there now. Taken: the same button again when it is made for quick presses, which are the digits,
+  // A tap within 0.6 seconds and 30 pixels of the last one that was taken is not taken, whatever stands there now. Taken: a quick button after a quick one of the same kind, because they stand close and do not move: the digits,
   // the minus and plus of the pad and beside a number, and 15 seconds of rest less or more. A tap on no button counts as the last one too. Keys and presses by a program (detail 0) are left alone.
   function twice(ev, b) {
-    if (!ev.detail) return false; var d = b ? b.dataset : {}, now = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, m: b ? JSON.stringify(Object.assign({}, d)) : '' }, quick = d.key || d.step || d.pm || (d.rest && d.rest !== 'skip');
-    if (tapped && now.t - tapped.t < 600 && Math.hypot(now.x - tapped.x, now.y - tapped.y) <= 30 && !(quick && now.m === tapped.m)) return true;
+    if (!ev.detail) return false; var d = b ? b.dataset : {}, now = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, kind: d.key || d.step ? 'pad' : d.pm ? 'pm' : d.rest && d.rest !== 'skip' ? 'rest' : '' };
+    if (tapped && now.t - tapped.t < 600 && Math.hypot(now.x - tapped.x, now.y - tapped.y) <= 30 && !(now.kind && now.kind === tapped.kind)) return true;
     tapped = now; return false;
   }
   // ---- every press
