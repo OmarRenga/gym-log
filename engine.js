@@ -327,7 +327,7 @@
   function record(ss) {
     var rec = Object.assign({ id: 'session-' + ss.date, day: ss.day + ': ' + ss.title, week: ss.week, practice: ss.practice, source: 'Phone' }, clone(ss.more || {}), { date: ss.date, kept: ss.kept === 'walk' ? 'minimum' : ss.kept, exercises: [], cardio: [], painAfter: ss.pain, tests: {} });
     if (ss.kept === 'walk') rec.version = 'walk'; if (ss.start) rec.start = ss.start; else delete rec.start; if (ss.end) rec.end = ss.end; else delete rec.end;
-    var ran = ss.steps.some(function (x) { return x.kind === 'run' && x.sets.some(function (z) { return z.done; }); }), hasRuns = false, nth = new Map();   // what was saved keeps its order; what is new comes after it
+    var old = ss.oldRuns, ran = !!old && !ss.runsShown && !old.swap && (!!old.done || (old.ran || []).some(Boolean)) || ss.steps.some(function (x) { return x.kind === 'run' && x.sets.some(function (z) { return z.done; }); }), hasRuns = false, nth = new Map();   // what was saved keeps its order; what is new comes after it. Runs he ticked that this screen cannot show (the day left his plan) count as run: an easy bike stands beside them, never in their place
     ss.steps.forEach(function (x) {
       if (x.kind === 'run' || x.runs) hasRuns = true;
       var all = x.sets.map(function (z, n) { return { z: z, n: z.o == null ? n : z.o }; }), d = all.filter(function (q) { return q.z.done; }); if (!d.length) return;
