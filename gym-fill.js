@@ -225,5 +225,5 @@
     }
     return { s: s, week: week, type: ty, practice: practice, left: left, items: items, cardio: cardio, run: run, gaps: gaps.filter(function (g, i, a) { return a.indexOf(g) === i; }) };
   }
-  return { v: 22, build: build, keyOf: keyOf, range: range, floor5: floor5 };
+  return { v: 23, build: build, keyOf: keyOf, range: range, floor5: floor5 };
 });

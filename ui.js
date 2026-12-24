@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var G = window.GE, V = window.GV, st = G.st, esc = V.esc, I = V.I, f = G.fnum, stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), restEl = document.getElementById('rest'), live = document.getElementById('live'), troubleEl = document.getElementById('trouble');
-  var q = new URLSearchParams(location.search), rest = st.rest || null, pad = null, lastFocus = null, just = '', lastLog = 0, stopped = false;
+  var q = new URLSearchParams(location.search), rest = st.rest || null, pad = null, lastFocus = null, just = '', lastLog = 0, tapped = null, stopped = false;
   function setRest(r) { rest = r; st.rest = r; }
   function isDate(d) { return /^\d{4}-\d\d-\d\d$/.test(d || ''); }
   function S() { var s = G.get(st.date); if (!s) { st.date = G.mainDay(); st.screen = 'home'; s = G.get(st.date); } return s; }
@@ -154,9 +154,17 @@
   }
   var giving = null;
 
+  // One press does one thing (24/12/2026, faults 373 and 374): a second tap in the same place took a set off again, or pressed what had moved there (another set, "Yes, tick and finish").
+  // A tap within 0.6 seconds and 30 pixels of the last one that was taken is not taken, whatever stands there now. Taken: the same button again when it is made for quick presses, which are the digits,
+  // the minus and plus of the pad and beside a number, and 15 seconds of rest less or more. A tap on no button counts as the last one too. Keys and presses by a program (detail 0) are left alone.
+  function twice(ev, b) {
+    if (!ev.detail) return false; var d = b ? b.dataset : {}, now = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, m: b ? JSON.stringify(Object.assign({}, d)) : '' }, quick = d.key || d.step || d.pm || (d.rest && d.rest !== 'skip');
+    if (tapped && now.t - tapped.t < 600 && Math.hypot(now.x - tapped.x, now.y - tapped.y) <= 30 && !(quick && now.m === tapped.m)) return true;
+    tapped = now; return false;
+  }
   // ---- every press
   document.addEventListener('click', function (ev) {
-    var b = ev.target.closest('button,[data-close],[data-veil]'); if (!b) return; var d = b.dataset, a, x; if (stopped && !d.again && !d.copyraw) return; var ss = stopped ? null : S();
+    var b = ev.target.closest('button,[data-close],[data-veil]'); if (twice(ev, b) || !b) return; var d = b.dataset, a, x; if (stopped && !d.again && !d.copyraw) return; var ss = stopped ? null : S();
     if (d.veil != null) { if (pad && pad.fields.some(function (q3) { return q3.v !== q3.old; })) return pad.done(false); return closeSheet(); }
     if (Date.now() - lastLog < 350 && d.warm) return;
     if (d.again) return location.reload();
@@ -204,8 +212,8 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 22 };
-  if (G.v !== 22 || V.v !== 22 || (window.Fill || {}).v !== 22) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 23 };
+  if (G.v !== 23 || V.v !== 23 || (window.Fill || {}).v !== 23) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   q = new URLSearchParams(location.search); where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);

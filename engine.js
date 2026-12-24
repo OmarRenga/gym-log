@@ -14,7 +14,7 @@
   function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
   function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v22', V = 22;
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v23', V = 23;
   var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
   // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
   function readKey(k, list) {

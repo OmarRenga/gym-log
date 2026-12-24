@@ -14,18 +14,23 @@ const PUP = process.env.PUPPETEER_DIR || 'C:/Users/otema/.ttc/dev/tools/clicktes
 const die = (m, c) => { console.log('\n*** GYM UPDATE CHECK: ' + m + ' ***'); process.exit(c); };
 let puppeteer; try { puppeteer = require(path.join(PUP, 'puppeteer-core')); } catch (e) { die('NOT RUN: puppeteer-core not found in ' + PUP + '. This is a failure, not a pass.', 2); }
 if (!fs.existsSync(CHROME)) die('NOT RUN: Chrome not found at ' + CHROME + '. This is a failure, not a pass.', 2);
-const FILES = ['index.html', 'app.js', 'style.css', 'engine.js', 'view.js', 'ui.js', 'sw.js', 'manifest.webmanifest', 'icon.png', 'icon-dumbbell.svg', 'icon-dumbbell-32.png', 'icon-dumbbell-180.png', 'icon-dumbbell-192.png', 'icon-dumbbell-512.png', 'icon-dumbbell-maskable-512.png', 'gym-session.html', 'gym-plan.js', 'gym-fill.js', 'sync.js'];
+// The files are never a list typed here: the old ones are all files of the old commit, the new ones all files of the site in this folder (what git keeps, without tests and tools).
+const git = (a, o) => cp.execFileSync('git', a, Object.assign({ cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1e8 }, o));
+const SITE = (l) => String(l).split(/\r?\n/).filter((f) => f && !/^(tests|tools)\//.test(f) && !/\.md$|^\./.test(f));
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'gymsite-')), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gymprof-'));
-const clear = () => FILES.forEach((f) => { try { fs.unlinkSync(path.join(site, f)); } catch (e) {} });
-function putOld() { clear(); FILES.forEach((f) => { try { fs.writeFileSync(path.join(site, f), cp.execFileSync('git', ['show', OLD + ':' + f], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1e8 })); } catch (e) {} }); }
-function putNew() { clear(); FILES.forEach((f) => { if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(site, f)); }); }
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const clear = () => fs.readdirSync(site).forEach((f) => fs.rmSync(path.join(site, f), { recursive: true, force: true }));
+const put = (f, body) => { fs.mkdirSync(path.dirname(path.join(site, f)), { recursive: true }); fs.writeFileSync(path.join(site, f), body); };
+function putOld() { clear(); SITE(git(['ls-tree', '-r', '--name-only', OLD])).forEach((f) => put(f, git(['show', OLD + ':' + f]))); }
+function putNew() { clear(); SITE(git(['ls-files', '--cached', '--others', '--exclude-standard'])).forEach((f) => { if (fs.existsSync(path.join(ROOT, f))) put(f, fs.readFileSync(path.join(ROOT, f))); }); }
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'), p = path.join(site, u);
   if (!p.startsWith(site)) { r.writeHead(403); return r.end(); }
   fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(b); }); });
 const tmo = (p, ms, v) => Promise.race([p, new Promise((r) => setTimeout(() => r(v), ms))]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const isNew = (page) => tmo(page.evaluate(() => !!document.getElementById('stage') && !!document.getElementById('stage').innerHTML && !!window.GU).catch(() => undefined), 5000, undefined);
+const NEWV = +(fs.readFileSync(path.join(ROOT, 'ui.js'), 'utf8').match(/GU = \{ v: (\d+)/) || [])[1];   // the number inside the new page, so any two versions can be told apart
+if (!NEWV) die('NOT RUN: no version number found in ui.js.', 2);
+const isNew = (page) => tmo(page.evaluate((v) => !!document.getElementById('stage') && !!document.getElementById('stage').innerHTML && !!window.GU && window.GU.v === v, NEWV).catch(() => undefined), 5000, undefined);
 (async () => {
   try { cp.execFileSync('git', ['cat-file', '-e', OLD + ':sw.js'], { cwd: ROOT, stdio: 'ignore' }); } catch (e) { die('NOT RUN: old commit ' + OLD + ' not found in this repository.', 2); }
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port + '/';
