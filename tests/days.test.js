@@ -196,4 +196,7 @@ t('a set added after only the test set is ticked gets the ordinary weight, not t
 t('a full phone: other days kept open give way before a tick or a version of today is refused', () => {
   const p = open1('2026-12-28'); ['2026-12-28', '2026-12-30', '2026-12-31'].forEach((d) => { p.at(d + 'T16:00:00'); p.G.st.date = d; const ss = p.G.get(d); tick1(p, ss, ss.steps[0]); }); const d = '2027-01-01'; p.at(d + 'T16:00:00'); p.boot(); p.G.st.date = d; p.limit = J(p.store).length + 40; const ss = p.G.get(d); p.G.setKept(ss, 'minimum'); assert.strictEqual(p.G.keep(), ''); p.boot(); p.G.st.date = d; assert.strictEqual(p.G.get(d).kept, 'minimum');
 });
+t('a full phone with no food record left aside: the sets of today are saved, and the days kept open give way', () => {
+  const p = open1('2026-12-28'); ['2026-12-28', '2026-12-30', '2026-12-31'].forEach((d) => { p.at(d + 'T16:00:00'); p.G.st.date = d; const ss = p.G.get(d); tick1(p, ss, ss.steps[0]); }); const d = '2027-01-01'; p.at(d + 'T16:00:00'); p.boot(); p.G.st.date = d; const ss = p.G.get(d); p.G.keep(); p.limit = J(p.store).length + 40; const x = ss.steps.find((q) => q.kind === 'lift'); x.sets.forEach((z, j) => tick1(p, ss, x, j)); assert.strictEqual(savedOf(p, d)[0][1], x.sets.length); assert.strictEqual(Object.keys(JSON.parse(p.store['ttc-gym-session-v1']).sessions).length, 4);
+});
 console.log(n + ' passed' + (fails.length ? '\nFAILED ' + fails.length + '\n' + fails.join('\n') : '')); process.exit(fails.length ? 1 : 0);

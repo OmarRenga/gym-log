@@ -54,6 +54,8 @@
   function sizeOf(r) { var R = r.runs; return (r.exercises || []).reduce(function (a, e) { return a + (e.sets || []).length + (e.warmups || []).length; }, (r.cardio || []).length + (R ? R.done ? +R.runs || 1 : (R.ran || []).filter(Boolean).length : 0)); }
   function keepFuller(s, date, r) { var was = s.sessions[date], old = Array.isArray(s.older) ? s.older : [], mine = old.filter(function (o) { return o && o.date === date; })[0]; if (was && sizeOf(was) > sizeOf(r) && !(mine && sizeOf(mine) >= sizeOf(was))) s.older = old.filter(function (o) { return !o || o.date !== date; }).concat([was]).slice(-30); }
   var late = false;   // the last keep was refused because another window saved this day: the screen must be drawn again
+  // a full phone: what is kept open here is only a help, so it gives way to the session itself: the oldest other day first, then this day's. False when there is nothing left to give
+  function room() { var ds = Object.keys(st.days).sort().filter(function (d) { return d !== st.date; }); try { if (ds.length) { delete st.days[ds[0]]; localStorage.setItem(WORK, JSON.stringify(st)); return true; } if (localStorage.getItem(WORK) === null) return false; localStorage.removeItem(WORK); return true; } catch (e) { return ds.length > 0; } }
   // called after every press: keeps what is typed, and writes the session when it changed. Returns '' or why it could not be kept.
   function keep() {
     late = false; if (!D.win.mine()) return trouble = D.win.OTHER; var bad = '', ss = st.days[st.date];
@@ -62,7 +64,7 @@
       if (t !== ss.base) {
         if (anyDone(ss) || REAL.sessions[ss.date]) {
           var clash = false, none = !anyDone(ss) && ss.fresh;   // he took back the only ticks of a session begun just now: it was never a session
-          bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (none) { if (sizeOf(s.sessions[ss.date] || {}) > 1) keepFuller(s, ss.date, r); delete s.sessions[ss.date]; } else { keepFuller(s, ss.date, r); s.sessions[ss.date] = r; } delete s.sent[ss.date]; });
+          do bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (none) { if (sizeOf(s.sessions[ss.date] || {}) > 1) keepFuller(s, ss.date, r); delete s.sessions[ss.date]; } else { keepFuller(s, ss.date, r); s.sessions[ss.date] = r; } delete s.sent[ss.date]; }); while (bad === FULL && room());
           if (!bad) { ss.base = t; ss.sig = recText(ss.date); } else if (clash) { late = true; delete st.days[ss.date]; }
         }
         ss.used = today();
