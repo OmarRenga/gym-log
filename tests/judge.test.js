@@ -85,6 +85,7 @@ function run(seed) {
     const tick = (x, i) => { const j = x.sets.findIndex((z) => !z.done), z = x.sets[j]; if (j < 0) return; if (x.kind === 'lift') { const l = lifted(x.key), at = date + l; if (G.lacks(x, z) === 'kg' || (x.hasKg && yes(0.05))) { const a = times(l, date), kg = !a || yes(0.3) ? 10 + 2.5 * R(25) : Math.max(5, a.top + pick([-20, -10, -5, 0, 5, 10])); G.setNum(x, j, 'kg', kg); (T.typed[at] = T.typed[at] || []).push(kg); } if (G.lacks(x, z) || yes(0.3)) G.setNum(x, j, 'v', x.unit === 'sec' ? 20 + 5 * R(6) : 4 + R(9)); if (x.leftNow != null && yes(0.3)) x.leftNow = R(6); }
       if (x.kind === 'run') z.sec = 10; z.done = true; G.stamp(ss); if (x.kind === 'run') list.push({ count: 'run' }); else if (x.kind === 'ride') list.push({ count: x.runs ? 'bike' : 'ride' }); else list.push(liftTick(x, z)); };
     const n = much || 1 + R(5); for (let k = 0; k < n; k++) {
+      if (!ss || !ss.steps.length) break;   // he took back the only tick of a day that is no longer in his plan: the app has no such day any more and shows the front page
       const a = rnd(), i = R(ss.steps.length), x = ss.steps[i];
       if (a < 0.55) { const at = G.nextStep(ss); if (at < 0) break; const c = yes(0.7) ? at : i, m = 1 + R(4); note('ticks ' + m + ' of ' + ss.steps[c].name + ' on ' + date); for (let q = 0; q < m; q++) tick(ss.steps[c], c); keep(); }
       else if (a < 0.62) { const j = x.sets.findIndex((z) => z.done); if (j < 0) continue; const z = x.sets[j]; note('takes back a tick of ' + x.name); z.done = false; const e = x.kind === 'lift' ? liftTick(x, z) : null, at = list.findIndex((q) => (e ? !q.count && q.lift === e.lift && q.kg === e.kg && q.v === e.v : q.count === (x.kind === 'run' ? 'run' : x.runs ? 'bike' : 'ride'))); if (at >= 0) list.splice(at, 1); keep(); }
@@ -96,7 +97,7 @@ function run(seed) {
       else if (a < 0.96 && G.takeAsked) { const m = /says ([\d.]+) kg/.exec(x.must || ''); if (!m || x.sets.some((z) => z.done)) continue; note('takes the ' + m[1] + ' kg of the programme for ' + x.name); G.takeAsked(x); T.took[date + lifted(x.key)] = Math.max(T.took[date + lifted(x.key)] || 0, +m[1]); keep(); }
       check(); G.st.date = date; ss = G.get(date); if (T.sets[date] !== list) break;
     }
-    if (yes(0.6) && list.length && G.nextStep) { note('finishes ' + date); ss = G.get(date); ss.pain = R(3); ss.tight = 'no'; G.finish(ss); keep(); } check(); G.st.date = today();
+    if (yes(0.6) && list.length && G.nextStep && G.get(date)) { note('finishes ' + date); ss = G.get(date); ss.pain = R(3); ss.tight = 'no'; G.finish(ss); keep(); } check(); G.st.date = today();
   }
   const POOL = ['bench-press', 'bench-press', 'back-squat', 'romanian-deadlift', 'hip-thrust', 'db-incline', 'lat-pulldown', 'pull-up', 'split-squat', 'goblet-split', 'goblet-bench', 'pull-through', 'suitcase-carry', 'deadlift', 'db-curl-seat', 'pushdown', 'plank', 'run-easy', 'ride-easy'];
   function days() {
