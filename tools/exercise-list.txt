@@ -5,6 +5,7 @@
 # back: 0 = kind to the lower back. An id = it loads the lower back, and that id is the gentler one shown beside it. Set here by hand with this rule, never from a name:
 #   it loads the lower back when a weight rests on the shoulders or the hips, hangs from the hands with the trunk leaning forward, is carried or lifted heavy on one side, or is pressed overhead standing; when the spine bends, arches or twists under load; or when it runs or lands from a jump.
 #   The programme's own swaps for a sore back (section 5) decide where they speak: back squat, hip thrust, Romanian deadlift, the carry and the runs are marked, and the pull-through, goblet squat to the bench, floor bridge, side plank and easy bike are the gentler ones.
+# rest: the same kind of lift as in the table of rest.js has the same time as there (24/12/2026).
 # The home gym (17/10/2026): bar, rack, bench, dumbbells, kettlebells of 6 and 20 kg, cable with rope and lat bar, slam ball, ab wheel, mat, pull-up bar, bike.
 
 # ---- chest
@@ -36,7 +37,7 @@ pull-up | Pull-up | Back | Biceps | pullbar | reps | 3x4-10 | 120 | 0 | Palms aw
 chin-up | Chin-up | Back | Biceps | pullbar | reps | 3x4-10 | 120 | 0 | Palms towards you, chin over the bar. | Chin-Up
 scap-pull-up | Shoulder-blade pull-up | Back | - | pullbar | reps | 3x6-12 | 60 | 0 | Hang with straight arms, pull only the shoulder blades down. | Scapular Pull-Up
 hang | Hang from the bar | Back | Forearms | pullbar | sec | 3x20-45 | 60 | 0 | Hang with relaxed shoulders, feet off the floor. | One Handed Hang
-bar-row-body | Bar row, body under the bar | Back | Biceps | bar rack | reps | 3x6-12 | 90 | 0 | Bar at hip height, lie under it, pull the chest to it, body straight. | Inverted Row
+bar-row-body | Bar row, body under the bar | Back | Biceps | bar rack | reps | 3x6-12 | 120 | 0 | Bar at hip height, lie under it, pull the chest to it, body straight. | Inverted Row
 lat-pulldown | Lat pulldown | Back | Biceps | cable latbar | kg | 3x8-12 | 90 | 0 | Sit tall, pull the bar to the upper chest. | Wide-Grip Lat Pulldown
 lat-pulldown-close | Lat pulldown, hands close | Back | Biceps | cable latbar | kg | 3x8-12 | 90 | 0 | Hands shoulder-width, elbows down to the ribs. | Close-Grip Front Lat Pulldown
 lat-pulldown-under | Lat pulldown, palms to you | Back | Biceps | cable latbar | kg | 3x8-12 | 90 | 0 | Palms towards you, lean back only a little. | Underhand Cable Pulldowns
@@ -118,9 +119,9 @@ plate-pinch | Plate pinch | Forearms | - | plate | kgsec/s | 3x15-40 | 45 | 0 | 
 
 # ---- core
 plank | Plank | Core | Shoulders | mat | sec | 3x20-60 | 45 | 0 | On the forearms, body straight, breathe. | Plank
-side-plank | Side plank | Core | - | mat | sec/s | 2x20-45 | 45 | 0 | On one forearm, hips up, body straight. | Side Bridge
-side-plank-knees | Side plank on the knees | Core | - | mat | sec/s | 2x15-40 | 45 | 0 | Easier: knees bent on the mat, hips up. | -
-dead-bug | Dead bug | Core | - | mat | reps/s | 2x6-12 | 45 | 0 | On your back, lower the opposite arm and leg, lower back stays down. | Dead Bug
+side-plank | Side plank | Core | - | mat | sec/s | 2x20-45 | 60 | 0 | On one forearm, hips up, body straight. | Side Bridge
+side-plank-knees | Side plank on the knees | Core | - | mat | sec/s | 2x15-40 | 60 | 0 | Easier: knees bent on the mat, hips up. | -
+dead-bug | Dead bug | Core | - | mat | reps/s | 2x6-12 | 60 | 0 | On your back, lower the opposite arm and leg, lower back stays down. | Dead Bug
 curl-up | Small curl-up | Core | - | mat | reps/s | 2x6-10 | 45 | 0 | One knee bent, hands under the lower back, lift only head and shoulders. | -
 pelvic-tilt | Pelvic tilt | Core | Glutes | mat | reps | 2x10-15 | 30 | 0 | On your back, press the lower back into the mat, let go. | -
 pallof | Pallof press | Core | Shoulders | cable | kg/s | 3x8-12 | 45 | 0 | Side-on to the pulley, press the hands forward, do not turn. | Pallof Press
@@ -142,9 +143,9 @@ suitcase-carry | One-hand carry | Core | Forearms | kettlebell | kgsec/s | 2x30-
 farmers-walk | Two-hand carry | Forearms | Core, Back | dumbbells | kgsec/e | 3x20-45 | 90 | side-plank | A weight in each hand, short steps, walk tall. | Farmer's Walk
 
 # ---- glutes, quads, hamstrings, calves
-back-squat | Back squat | Quads | Glutes, Hamstrings, Lower back | bar rack | kg | 3x6-10 | 150 | goblet-bench | Safety bars set, chest up, as deep as the back stays flat. | Barbell Squat
-front-squat | Front squat | Quads | Glutes, Core | bar rack | kg | 3x5-8 | 150 | goblet-bench | Bar on the front of the shoulders, elbows high. | Front Barbell Squat
-box-squat | Back squat to the bench | Quads | Glutes, Hamstrings | bar rack bench | kg | 3x6-10 | 150 | goblet-bench | Sit back to the bench, touch it, stand up. | Barbell Squat To A Bench
+back-squat | Back squat | Quads | Glutes, Hamstrings, Lower back | bar rack | kg | 3x6-10 | 120 | goblet-bench | Safety bars set, chest up, as deep as the back stays flat. | Barbell Squat
+front-squat | Front squat | Quads | Glutes, Core | bar rack | kg | 3x5-8 | 120 | goblet-bench | Bar on the front of the shoulders, elbows high. | Front Barbell Squat
+box-squat | Back squat to the bench | Quads | Glutes, Hamstrings | bar rack bench | kg | 3x6-10 | 120 | goblet-bench | Sit back to the bench, touch it, stand up. | Barbell Squat To A Bench
 goblet-squat | Goblet squat | Quads | Glutes | kettlebell | kg | 3x8-12 | 90 | goblet-bench | Bell at the chest, elbows between the knees. | Goblet Squat
 goblet-bench | Goblet squat to the bench | Quads | Glutes | kettlebell bench | kg | 3x8-12 | 90 | 0 | Bell at the chest, sit to the bench lightly, stand up. | Dumbbell Squat To A Bench
 db-squat | Dumbbell squat | Quads | Glutes, Hamstrings | dumbbells | kg/e | 3x8-12 | 90 | goblet-bench | A dumbbell at each side, chest up. | Dumbbell Squat
@@ -159,7 +160,7 @@ lunge-bar | Bar lunge | Quads | Glutes, Hamstrings | bar rack | kg/l | 3x6-10 | 
 step-up | Dumbbell step-up | Glutes | Quads, Hamstrings | dumbbells bench | kg/le | 3x8-12 | 90 | step-up-body | Whole foot on the bench, stand up on that leg. | Dumbbell Step Ups
 step-up-body | Step-up, no weight | Quads | Glutes | bench | reps/l | 3x8-15 | 60 | 0 | Whole foot on a low bench, stand up slowly, step down slowly. | Step-up with Knee Raise
 wall-sit | Wall sit | Quads | - | none | sec | 3x20-60 | 60 | 0 | Back flat on the wall, knees square, hold. | -
-romanian-deadlift | Romanian deadlift | Hamstrings | Glutes, Lower back | bar rack | kg | 3x6-10 | 150 | pull-through | Hips back, bar close, to just below the knee, back flat. | Romanian Deadlift
+romanian-deadlift | Romanian deadlift | Hamstrings | Glutes, Lower back | bar rack | kg | 3x6-10 | 120 | pull-through | Hips back, bar close, to just below the knee, back flat. | Romanian Deadlift
 deadlift | Deadlift | Hamstrings | Glutes, Lower back, Back | bar | kg | 3x3-6 | 180 | pull-through | Bar over the middle of the foot, back flat, push the floor away. | Barbell Deadlift
 sumo-deadlift | Sumo deadlift | Hamstrings | Glutes, Quads, Lower back | bar | kg | 3x3-6 | 180 | pull-through | Feet wide, hands inside the knees, chest up. | Sumo Deadlift
 rack-pull | Rack pull | Lower back | Glutes, Hamstrings, Back | bar rack | kg | 3x4-8 | 150 | bridge | Bar on the safeties at knee height, stand up with a flat back. | Rack Pulls
@@ -168,10 +169,10 @@ kb-one-leg-dl | One-leg kettlebell deadlift | Hamstrings | Glutes, Lower back | 
 good-morning | Good morning | Hamstrings | Lower back, Glutes | bar rack | kg | 3x8-10 | 120 | pull-through | Very light bar on the back, hips back, back flat. | Good Morning
 pull-through | Cable pull-through | Glutes | Hamstrings | cable rope | kg | 3x10-15 | 60 | 0 | Rope between the legs from the low pulley, hips back, stand tall. | Pull Through
 kb-swing | Kettlebell swing | Hamstrings | Glutes, Lower back, Shoulders | kettlebell | kg | 3x8-15 | 90 | pull-through | Snap the hips, the bell floats to chest height, back flat. | One-Arm Kettlebell Swings
-hip-thrust | Hip thrust | Glutes | Hamstrings | bar bench | kg | 3x8-12 | 90 | bridge | Shoulders on the bench, bar over the hips, squeeze at the top. | Barbell Hip Thrust
+hip-thrust | Hip thrust | Glutes | Hamstrings | bar bench | kg | 3x8-12 | 120 | bridge | Shoulders on the bench, bar over the hips, squeeze at the top. | Barbell Hip Thrust
 bridge-bar | Glute bridge with the bar | Glutes | Hamstrings | bar mat | kg | 3x8-12 | 90 | bridge | On the floor, bar over the hips, push the hips up. | Barbell Glute Bridge
-bridge | Floor glute bridge | Glutes | Hamstrings | mat | reps | 3x12-20 | 45 | 0 | Feet close, hips up, squeeze for 2 seconds. | Butt Lift (Bridge)
-bridge-one | One-leg glute bridge | Glutes | Hamstrings | mat | reps/l | 2x8-12 | 45 | 0 | One knee held to the chest, hips level. | Single Leg Glute Bridge
+bridge | Floor glute bridge | Glutes | Hamstrings | mat | reps | 3x12-20 | 60 | 0 | Feet close, hips up, squeeze for 2 seconds. | Butt Lift (Bridge)
+bridge-one | One-leg glute bridge | Glutes | Hamstrings | mat | reps/l | 2x8-12 | 60 | 0 | One knee held to the chest, hips level. | Single Leg Glute Bridge
 bridge-one-bench | One-leg hip thrust | Glutes | Hamstrings | bench | reps/l | 2x8-12 | 60 | 0 | Shoulders on the bench, one foot down, hips level. | -
 kickback-cable | Cable kickback | Glutes | Hamstrings | cable | kg/l | 3x10-15 | 45 | 0 | Hold the rack, move the leg back without arching. | One-Legged Cable Kickback
 kickback-floor | Leg kickback on the mat | Glutes | - | mat | reps/l | 3x10-15 | 45 | 0 | On hands and knees, lift one bent leg, back still. | Glute Kickback

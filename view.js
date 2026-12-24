@@ -50,5 +50,5 @@
     }
   };
 
-  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 24 };
+  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 24.1 };
 })();

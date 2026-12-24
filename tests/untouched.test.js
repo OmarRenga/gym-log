@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process'), J = JSON.stringify, ROOT = path.join(__dirname, '..'), V18 = 'b4b43d4', N = +process.argv[2] || 12;
 const git = (f) => cp.execFileSync('git', ['show', V18 + ':' + f], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 }), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const NEW = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'engine.js'].map((f) => new vm.Script(read(f), { filename: f })), OLD = ['gym-plan.js', 'gym-fill.js'].map((f) => new vm.Script(git(f), { filename: 'v18-' + f }));
+const NEW = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'rest.js', 'engine.js'].map((f) => new vm.Script(read(f), { filename: f })), OLD = ['gym-plan.js', 'gym-fill.js'].map((f) => new vm.Script(git(f), { filename: 'v18-' + f }));
 const KEY = 'ttc-gym-session-v1', FIRST = { squat: 60, bench: 50, rdl: 60, hipthrust: 60, incline: 20, pulldown: 40 }; let days = 0, sets = 0; const off = [];
 for (let seed = 1; seed <= N; seed++) {
   let s = seed * 7919; const rnd = (k) => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor(s / 2147483648 * k); };

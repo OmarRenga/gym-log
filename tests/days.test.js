@@ -2,7 +2,7 @@
 // Run: node tests/days.test.js
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..');
-const SRC = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'engine.js'].map((f) => [f, new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f })]);
+const SRC = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'rest.js', 'engine.js'].map((f) => [f, new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f })]);
 let n = 0; const fails = [], J = JSON.stringify, C = (x) => JSON.parse(J(x));
 const t = (name, fn) => { try { fn(); n++; console.log('ok   ' + name); } catch (e) { fails.push(name + '\n     ' + String(e.stack).split('\n').slice(0, 4).join('\n     ')); } };
 // a phone: { store, now, full }; boot() opens the app on it

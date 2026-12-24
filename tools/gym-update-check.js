@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.
   fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(b); }); });
 const tmo = (p, ms, v) => Promise.race([p, new Promise((r) => setTimeout(() => r(v), ms))]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const NEWV = +(fs.readFileSync(path.join(ROOT, 'ui.js'), 'utf8').match(/GU = \{ v: (\d+)/) || [])[1];   // the number inside the new page, so any two versions can be told apart
+const NEWV = +(fs.readFileSync(path.join(ROOT, 'ui.js'), 'utf8').match(/GU = \{ v: ([\d.]+)/) || [])[1];   // the number inside the new page, so any two versions can be told apart
 if (!NEWV) die('NOT RUN: no version number found in ui.js.', 2);
 const isNew = (page) => tmo(page.evaluate((v) => !!document.getElementById('stage') && !!document.getElementById('stage').innerHTML && !!window.GU && window.GU.v === v, NEWV).catch(() => undefined), 5000, undefined);
 (async () => {
@@ -42,7 +42,7 @@ const isNew = (page) => tmo(page.evaluate((v) => !!document.getElementById('stag
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await sleep(1500);
     const was = await isNew(page); if (was) die('The OLD copy (' + OLD + ') already looks new; the check cannot tell them apart.', 2);
     const sw0 = await page.evaluate(() => fetch('sw.js').then((r) => r.text())).catch(() => ''); await page.close();
-    console.log('Old copy ' + OLD + ' installed (its sw.js: ' + ((sw0.match(/gym-log-v\d+/) || ['?'])[0]) + '). Swapping the served files to the new release.');
+    console.log('Old copy ' + OLD + ' installed (its sw.js: ' + ((sw0.match(/gym-log-v[\d.]+/) || ['?'])[0]) + '). Swapping the served files to the new release.');
     putNew();
     let shown = 0, log = [];
     for (let i = 1; i <= HARD && !shown; i++) {

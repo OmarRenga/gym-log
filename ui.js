@@ -1,7 +1,7 @@
-/* Every press, the number pad, the rest countdown, the sheets, history, settings and the end of a session (24/12/2026). What is saved, and how, is in engine.js. */
+/* Every press, the number pad, the sheets, history, settings and the end of a session (24/12/2026). What is saved, and how, is in engine.js. */
 (function () {
   'use strict';
-  var G = window.GE, V = window.GV, D = window.GD, X = window.GX, st = G.st, esc = V.esc, I = V.I, f = G.fnum, stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), restEl = document.getElementById('rest'), live = document.getElementById('live'), troubleEl = document.getElementById('trouble');
+  var G = window.GE, V = window.GV, D = window.GD, X = window.GX, R = window.GR, st = G.st, esc = V.esc, I = V.I, f = G.fnum, stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), restEl = document.getElementById('rest'), live = document.getElementById('live'), troubleEl = document.getElementById('trouble');
   var q = new URLSearchParams(location.search), rest = st.rest || null, pad = null, lastFocus = null, just = '', lastLog = 0, lastSet = '', stopped = false;
   function setRest(r) { rest = r; st.rest = r; }
   function isDate(d) { return /^\d{4}-\d\d-\d\d$/.test(d || ''); }
@@ -30,23 +30,18 @@
   // refused because another window saved this day: what is saved is drawn at once, so his next press is on what he sees
   function kept() { st.on = G.today(); st.at = Date.now(); var bad = G.keep(); if (G.late()) { closeSheet(); just = ''; if (st.screen === 'finish') st.screen = 'session'; draw(); G.keep(); } troubleEl.hidden = !bad; troubleEl.textContent = bad ? 'Not kept. ' + bad : ''; if (G.problem()) stop(); return bad; }
   function stop() {
-    if (stopped) return; stopped = true; closeSheet(); restEl.hidden = true; var blocked = G.problem() === 'blocked';
+    if (stopped) return; stopped = true; closeSheet(); restEl.hidden = true; if (R) R.off(); var blocked = G.problem() === 'blocked';
     document.body.dataset.screen = 'stop'; stage.innerHTML = '<main class="finish"><h1>' + (blocked ? 'This phone is not letting the app keep anything' : 'The saved sessions cannot be read') + '</h1><p>' + (blocked ? 'Private browsing is the usual reason. Open the app from its icon, or in an ordinary window.' : 'Nothing was changed and nothing will be written over them. Do not delete the app or clear the website data. Send a copy to the computer first.') + '</p>' + (blocked ? '' : '<button class="go" data-copyraw="1">Send a copy</button>') + '<button class="line" data-again="1">Try again</button></main>';
   }
-  function keyOf(el) { var r = ''; Array.prototype.forEach.call(el.attributes, function (a) { if (!r && /^data-(tick|num|warm|more|go|view|pm|toggle|act|day|q|shoe|e|soft|editday)$/.test(a.name)) r = '[' + a.name + '="' + a.value + '"]'; }); return r; }
+  function keyOf(el) { var r = ''; Array.prototype.forEach.call(el.attributes, function (a) { if (!r && /^data-(tick|num|warm|more|go|view|pm|toggle|act|day|q|shoe|e|soft|editday|r|rest)$/.test(a.name)) r = '[' + a.name + '="' + a.value + '"]'; }); return r; }
 
   // ---- clock and rest
   function clockWord(ss) { if (!ss.start) return '0:00'; var s = ((ss.end && !ss.again ? Date.parse(ss.end) : Date.now()) - Date.parse(ss.start)) / 1000; return s >= 0 && s < 6 * 3600 ? mmss(s) : ''; }
   function tickClock() {
     if (stopped) return; var ss = S(), c = document.querySelector('[data-clock]'); if (c) c.textContent = clockWord(ss);
-    if (!rest || st.screen !== 'session') { restEl.hidden = true; document.body.classList.remove('resting'); return; }
-    var left = Math.ceil((rest.end - Date.now()) / 1000);
-    if (restEl.hidden) { restEl.innerHTML = '<i></i><b></b><button data-rest="-15" aria-label="15 seconds less">−15</button><button data-rest="15" aria-label="15 seconds more">+15</button><button data-rest="skip">Skip</button>'; restEl.hidden = false; document.body.classList.add('resting'); }
-    if (left <= 0) { if (!rest.rung) { rest.rung = Date.now(); say('Rest is over'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } if (Date.now() - rest.rung > 8000 || Date.now() - rest.end > 60000) { setRest(null); kept(); return tickClock(); } }
-    restEl.querySelector('b').textContent = left > 0 ? mmss(left) : 'Go'; restEl.querySelector('i').style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / rest.total)) + ')';
+    if (R) R.tick();
   }
   setInterval(tickClock, 250);
-  function startRest(x) { if (x.rest > 0) setRest({ end: Date.now() + x.rest * 1000, total: x.rest, rung: 0 }); }
 
   // ---- log a set
   function log(i, j) {
@@ -54,7 +49,7 @@
     if (Date.now() - lastLog < 350 && lastSet === i + ':' + j) return;   // the second half of a double tap on this set; another set counts at once
     if (z.done) { z.done = false; setRest(null); render(); return; }
     var need = G.lacks(x, z); if (need) { openPad(i, j, need, true); return; }
-    z.done = true; lastLog = Date.now(); lastSet = i + ':' + j; G.stamp(ss); just = i + ':' + j; startRest(x); var all = G.isDone(x), n = G.nextStep(ss); if (n < 0) setRest(null);
+    z.done = true; lastLog = Date.now(); lastSet = i + ':' + j; G.stamp(ss); just = i + ':' + j; R.begin(ss, x, j); var all = G.isDone(x), n = G.nextStep(ss); if (n < 0) setRest(null);
     say(V.what(x, j) + ' logged' + (all ? ', ' + x.name + ' finished' : ''));
     render(); reveal();
   }
@@ -151,7 +146,7 @@
   var EQ = [['handle', 'Empty dumbbell handle', 1], ['dbMax', 'Heaviest dumbbell', 5], ['dbStep', 'Dumbbell step', 5], ['cableStep', 'Cable notch', 0.5]];
   function settingsHtml() {
     var on = sync(), un = G.past().filter(function (r) { return G.has(r) && !G.isSent(r); }), line = !G.past().some(G.has) ? 'Nothing is saved on this phone yet.' : on ? (un.length && window.GymSync.line().kind === 'ok' ? 'Today’s session goes when you press Finish.' : window.GymSync.line().text) : un.length ? un.length + (un.length === 1 ? ' session is' : ' sessions are') + ' not sent yet.' : 'Everything saved was sent, not confirmed by the PC.', alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-    return '<main class="sub-page"><header class="hh"><button class="ic" data-act="home" aria-label="Back to the front page">' + I.back + '</button><h1>Settings</h1></header><h2>Equipment</h2><div class="menu">' + EQ.map(function (e) { var v = G.equip(e[0]); return '<button data-eq="' + e[0] + '">' + e[1] + '<b>' + (v === '' ? 'Not set' : f(v) + ' kg') + '</b></button>'; }).join('') + '<button data-pull="s">Pulling exercise<b>' + G.pullName() + '</b></button></div><h2>Computer</h2><p class="none" id="sentLine">' + esc(line) + '</p>' + (on ? '' : '<label for="syncLink">Paste the link from the computer once, and sessions go by themselves</label><input id="syncLink" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="line flush" data-connect="1">Use this link</button>') + '<button class="line flush" data-send="1">Send by hand</button>' + (alone ? '' : '<h2>Phone</h2><p class="none">iPhone: Share, then Add to Home Screen. It then opens with no signal.</p>') + '</main>';
+    return '<main class="sub-page"><header class="hh"><button class="ic" data-act="home" aria-label="Back to the front page">' + I.back + '</button><h1>Settings</h1></header><h2>Equipment</h2><div class="menu">' + EQ.map(function (e) { var v = G.equip(e[0]); return '<button data-eq="' + e[0] + '">' + e[1] + '<b>' + (v === '' ? 'Not set' : f(v) + ' kg') + '</b></button>'; }).join('') + '<button data-pull="s">Pulling exercise<b>' + G.pullName() + '</b></button></div><h2>Session</h2><div class="menu"><button data-go="alarm">Rest and alarm<b>' + R.word() + '</b></button></div><h2>Computer</h2><p class="none" id="sentLine">' + esc(line) + '</p>' + (on ? '' : '<label for="syncLink">Paste the link from the computer once, and sessions go by themselves</label><input id="syncLink" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="line flush" data-connect="1">Use this link</button>') + '<button class="line flush" data-send="1">Send by hand</button>' + (alone ? '' : '<h2>Phone</h2><p class="none">iPhone: Share, then Add to Home Screen. It then opens with no signal.</p>') + '</main>';
   }
   // one file, through the phone's share sheet; without one it is downloaded and he says whether it arrived
   function give(name, text, sent) {
@@ -190,7 +185,7 @@
     if (d.pm) { a = d.pm.split(':'); x = ss.steps[+a[0]]; G.setNum(x, +a[1], a[2], Math.max(0, Math.round((G.n0(x.sets[+a[1]][a[2]]) + parseFloat(a[3])) * 100) / 100)); return render(); }
     if (d.warm) { a = d.warm.split(':'); x = ss.steps[+a[0]]; x.sets[+a[1]].warm = !x.sets[+a[1]].warm; closeSheet(); toast('Set ' + (+a[1] + 1) + (x.sets[+a[1]].warm ? ' is a warm-up, it does not count.' : ' counts again.')); return render(); }
     if (d.more) return more(+d.more);
-    if (d.rest) { if (d.rest === 'skip') setRest(null); else if (rest) { rest.end = Math.max(Date.now(), Math.max(rest.end, d.rest > 0 ? Date.now() : 0) + d.rest * 1000); rest.rung = 0; rest.total = Math.max(rest.total, (rest.end - Date.now()) / 1000); } kept(); return tickClock(); }
+    if (d.rest || d.r) return R.press(d.rest || d.r);
     if (d.kept) { G.setKept(ss, d.kept); closeSheet(); return render(true); }
     if (d.add) { G.addSet(ss.steps[+d.add]); closeSheet(); return render(); }
     if (d.notch) { a = d.notch.split(':'); x = ss.steps[+a[0]]; x.sets.forEach(function (z) { if (!z.done && z.kg !== '') { z.kg = Math.max(0, Math.round((G.n0(z.kg) + parseFloat(a[1])) * 100) / 100); z.typed = z.mine = true; } }); closeSheet(); return render(); }
@@ -220,9 +215,10 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 24 };
-  if (G.v !== 24 || V.v !== 24 || (window.Fill || {}).v !== 24 || !D || D.v !== 24 || !X || X.v !== 24 || !window.GymList || (window.OnePress || {}).v !== 24) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 24.1 };
+  if (G.v !== 24.1 || V.v !== 24.1 || (window.Fill || {}).v !== 24.1 || !D || D.v !== 24.1 || !X || X.v !== 24.1 || !window.GymList || (window.OnePress || {}).v !== 24.1 || !R || R.v !== 24.1) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
+  R.start({ el: restEl, get: function () { return rest; }, set: setRest, ses: S, screen: function () { return stopped ? '' : st.screen; }, say: say, toast: toast, kept: kept, render: render, reveal: reveal, fresh: G.refill });
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   q = new URLSearchParams(location.search); try { localStorage.setItem('gym-last', 'gym'); } catch (e) {} where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);

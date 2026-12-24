@@ -14,7 +14,7 @@
   function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
   function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 24;
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 24.1, R = window.GR || { put: function (x) { return x; } };
   var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
   // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
   function readKey(k, list) {
@@ -45,8 +45,8 @@
   var KEPT = { full: 'Whole session', swap: 'Easier on my back', minimum: '20 minutes', walk: 'Easy 20, no weights' };
 
   // what is on the screen and what is typed but not ticked. Only a help: when it cannot be read it starts empty.
-  var st = { v: V, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
-  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && (w0.v === V || (w0.v >= 19 && w0.v <= 23)) && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: V }); if (w0.v === 19 || w0.v >= 22 && w0.v < V) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
+  var st = { v: 24, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
+  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && w0.v >= 19 && w0.v <= 24 && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: 24 }); if (w0.v === 19 || w0.v >= 22 && w0.v < 24) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
   function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
   function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
   function typedAny(ss) { return ss.steps.some(function (x) { return x.orig || x.sets.some(function (z) { return z.typed || z.mine || z.added; }); }); }   // changed by him, though nothing is ticked yet
@@ -176,7 +176,7 @@
   }
   function softName(x, src) { if (!x.load) return ''; return x.own ? x.softName : x.key === 'runs' ? 'Easy bike' : (gentle(x, src, today()) || {}).name; }
   // the same, for one exercise and for today only; press again and the first one is back
-  function soften(ss, i) { var x = ss.steps[i]; if (doneN(x)) return 'You have ticked sets of this one. Take those back first.'; if (x.orig) { ss.steps[i] = x.orig; return; } var s = gentle(x, ss.src, ss.date); s.orig = x; s.of = keyOfStep(x); s.instead = x.id; s.item = x.item; ss.steps[i] = held(s, ss.date); }
+  function soften(ss, i) { var x = ss.steps[i]; if (doneN(x)) return 'You have ticked sets of this one. Take those back first.'; if (x.orig) { ss.steps[i] = x.orig; return; } var s = gentle(x, ss.src, ss.date); s.orig = x; s.of = keyOfStep(x); s.instead = x.id; s.item = x.item; ss.steps[i] = held(R.put(s, ss.type), ss.date); }
   // what each version of the day changes, word for word from the programme's own swap list and short version
   function plainLift(id, name, guide, sets, kg, v, unit, note) { return { id: id, key: id, kind: 'lift', name: name, full: name, unit: unit || 'reps', hasKg: kg !== null, needKg: false, side: '', guide: guide, notes: [note], left: null, leftNow: null, rest: 90, step: 2.5, notch: null, sets: Array.apply(null, Array(sets)).map(function () { return { kg: kg === null ? '' : kg, v: v, test: false, warm: false, done: false, last: null }; }) }; }
   function easyBike(id, min, name, guide, note) { return { id: id, key: 'easy', kind: 'ride', name: name, full: name, guide: guide, notes: [note], test: false, efforts: null, hr: [125, 145], rest: 0, sets: [{ min: min, km: '', hr: '', lastKm: null, done: false }] }; }
@@ -208,7 +208,7 @@
     steps.forEach(function (x) { var id = x.kind === 'run' ? 'runs' : x.kind === 'ride' ? (x.key === 'finisher' ? 'finisher' : 'ride') : x.testOnly ? '' : x.key, e = D.TWIN[id] && D.ex(D.TWIN[id]); x.p = id; x.load = x.kind !== 'ride' && !!(e && e.back); ts[id || 'test'] = x; });
     var list = day.items || D.programmeItems(dow), n = {};
     if (day.items) { steps = steps.filter(function (x) { return x.testOnly && list.some(function (it) { return it.p; }); });   // the pull-up test of the test week has no line of its own in the day, so it stays while anything of the programme does
-      list.forEach(function (it) { var x; if (!it.p) x = ownStep(it, date); else if ((x = ts[it.p])) { x = clone(x); if (it.sets) { var want = Math.max(1, it.sets - (f.type === 'lighter' ? 1 : 0)); while (x.sets.length < want) { var c = clone(x.sets[x.sets.length - 1]); c.test = false; x.sets.push(c); } x.sets = x.sets.slice(0, want); } if (it.rest != null) x.rest = it.rest; } if (x) { n[x.id] = (n[x.id] || 0) + 1; if (n[x.id] > 1) x.id += ':' + n[x.id]; steps.push(x); x.item = list.indexOf(it); } }); }
+      list.forEach(function (it) { var x; if (!it.p) x = ownStep(it, date); else if ((x = ts[it.p])) { x = clone(x); if (it.sets) { var want = Math.max(1, it.sets - (f.type === 'lighter' ? 1 : 0)); while (x.sets.length < want) { var c = clone(x.sets[x.sets.length - 1]); c.test = false; x.sets.push(c); } x.sets = x.sets.slice(0, want); } if (it.rest != null) { x.rest = it.rest; x.restBy = 'mine'; } } if (x) { n[x.id] = (n[x.id] || 0) + 1; if (n[x.id] > 1) x.id += ':' + n[x.id]; steps.push(x); x.item = list.indexOf(it); } }); }
     else steps.forEach(function (x) { list.some(function (it, i) { if (it.p === x.p) { x.item = i; return true; } }); });
     if (kept === 'swap') steps = steps.map(function (x) { var i = x.item, s2 = x.own ? (x.must === RUN ? easyBike('sw-' + x.id, 10, 'Easy bike', 'Heart rate 125 to 145', 'In place of: ' + x.full + '. No running with your back at 3 or more.') : x.load ? gentle(x, dow, date) : x) : swapStep(x, dow); s2.item = i; s2.load = false; return s2; });
     if (kept === 'walk') steps = [easyBike('walk', 20, 'Easy walk or upright ride', 'No weights today', 'Your back is at 4 to 6: easy walking or an upright easy ride only.')];
@@ -220,7 +220,7 @@
         steps = [easyBike('min-warm', 2, 'Bike warm-up', 'Easy, 2 minutes', 'The short version starts here.'), plainLift('birddog', 'Bird-dog', 'One set, 8 is only a starting number', 1, null, 8, 'reps', 'The programme names one set and no number of reps.'), bug].concat(two); }
     }
     f.gaps.forEach(function (g) { if (GAP[g]) steps.forEach(function (x) { if (x.kind === 'lift' && !x.own && (x.db ? 'db' : x.cable ? 'cable' : '').match(GAP[g][0])) { x.gap = GAP[g][1]; x.notes.unshift(x.gap); } }); });
-    steps.forEach(function (x) { held(x, date); });
+    steps.forEach(function (x) { held(R.put(x, f.type), date); });
     return { date: date, dow: wd, src: dow, plan: planKey(date), week: f.week, type: f.type, practice: f.practice, day: as ? s.day : NAMES[wd], title: as ? s.title : D.titleOf(day), inPlan: true, kept: kept, steps: steps, start: null, end: null, pain: null, tight: '', foot: '', body: {}, at: 0 };
   }
   // what the filled numbers of a day were made from: the sessions before it. When one of them is entered or corrected later, the numbers he has not touched are filled in again.
@@ -285,7 +285,7 @@
         y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
       if (!x && m.id === 'sw-runs' && (y = all.runs) && y.id === 'runs-bike' && y.sets[0].done) { delete all.runs; y.item = m.item; return y; }   // the easy bike in place of the runs is ticked already
       if (!x) return whole(m); delete all[k]; if (x === m) return m;   // only its 20-minute sets were known: they stand under the full ones now, once
-      x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
+      x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest; x.restBy = m.restBy;
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
       var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
       if (x.leftNow === x.left) x.leftNow = m.leftNow; x.left = m.left; x.sets.forEach(function (z, j) {   // the numbers as they would be filled in now, on the sets he has not touched

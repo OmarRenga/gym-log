@@ -11,6 +11,19 @@
 - **Weights:** the number filled in follows the last time you did that lift, in any form, and is never more than one step above it. If the programme asks for more, the line says so and Take ... kg puts it in.
 - **After 14 days or more without a session:** every lift starts lower, and the line says why. One press takes the programme's number.
 - **Your own exercise that is a run:** say so when you make it, and it follows the lower-back rule.
+- **Rest between sets:** the countdown starts when you tick a set, and three tones ring when it is over, up to three times. Your first touch stops them. The bar then counts up until the next set. −15, +15 and Skip are beside it.
+- **Another rest for one exercise:** press −15 or +15, then Keep. Undo is in My days. Your own time always wins.
+- **Another rest for all, another sound, alarm off:** Settings, Rest and alarm.
+- **Why this long:** the words under the countdown say it.
+  | After | Rest | Where it comes from |
+  |---|---|---|
+  | A test set, or 5 reps or fewer | 3:00 | ACSM position stand 2009: 3 to 5 minutes for 1 to 6 reps with heavy weights |
+  | A big lift | 2:00 | Your programme: about 2 minutes. ACSM 2009: at least 2 to 3 minutes for the main lifts, 1 to 2 minutes for sets of 6 to 12 reps |
+  | Another lift | 1:30 | Your programme: 1 to 1.5 minutes. ACSM 2009: 1 to 2 minutes |
+  | Small and core | 1:00 | The same, the lower end |
+  | A warm-up set | 1:00 | A choice of this app, no source |
+  | A lighter week | One step shorter | A choice of this app, no source |
+  | A sprint run | 2:00 | Your programme |
 - **Runs:** the line under a run says when to run and when to take the easy bike. It is there for runs you add too.
 - **All of it back as it was:** My days, Back to my programme. Finished sessions never change.
 
@@ -25,6 +38,9 @@
 | What you see | What to do |
 |---|---|
 | The page does not open | Open it once with a signal |
+| I hear nothing when a rest ends | Turn the volume up. Is the phone on silent? Settings, Rest and alarm, Ring when the phone is on silent, then press a sound to try it |
+| It rang on the page but not with the phone locked | It cannot ring when you lock the phone, open another app or go to Food. Leave the page open: the screen stays on by itself during a rest |
+| My music stopped at the alarm | That comes with Ring when the phone is on silent. Start the music again, or turn that off |
 | A number looks wrong | Three dots beside the meal, then look at the grams. Settings, Check the figures, tests the sums |
 | "Last copied to your computer ... days ago" | Press it and save the file |
 | "Could not keep the last press" | The phone is full. Copy to the computer, then free some space |
