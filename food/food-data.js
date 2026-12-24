@@ -37,7 +37,7 @@
     ['kg', 'raises'].forEach(function (b) { v[b].forEach(function (x) { if (!was[b].some(function (y) { return same(x, y); })) x.at = now; }); });
     ['me', 'set', 'home', 'okw'].forEach(function (b) { Object.keys(Object.assign({}, was[b], v[b])).forEach(function (k) { if (!same(was[b][k], v[b][k])) v.up[b + '|' + k] = now; }); }); if (!same(was.shop, v.shop)) v.up.shop = now;
     ENT.forEach(function (b) { var A = ents(was, b), B = ents(v, b); Object.keys(B).forEach(function (id) { var a = A[id] || {}, o = B[id], up = null; Object.keys(Object.assign({}, a, o)).forEach(function (k) { if (k !== 'up' && k !== 'id' && !same(a[k], o[k])) { up = up || Object.assign({}, o.up); up[k] = now; } }); if (up) o.up = up; }); Object.keys(A).forEach(function (id) { if (!B[id]) v.gone[b + '|' + id] = now; }); });
-    (was.sheets || []).forEach(function (u) { if (!(v.sheets || []).some(function (y) { return y.t === u.t; })) v.gone['sheets|' + u.t] = now; });
+    (v.sheets || []).forEach(function (u) { var o = (was.sheets || []).filter(function (y) { return y.t === u.t; })[0]; if (o && !same(o, u)) u.at = now; }); (was.sheets || []).forEach(function (u) { if (!(v.sheets || []).some(function (y) { return y.t === u.t; })) v.gone['sheets|' + u.t] = now; });
     var g = Object.keys(v.gone); if (g.length > 1000) g.sort(function (a, b) { return v.gone[a] - v.gone[b]; }).slice(0, g.length - 1000).forEach(function (k) { delete v.gone[k]; });
   }
   // a press on figures: each one carries the time, also when he typed the same figure again
@@ -50,7 +50,7 @@
     var o = {}, up = v.up || {}, seen = {}; v.log.forEach(function (e) { var k = eid(e); if (!e.id) { seen[k] = (seen[k] || 0) + 1; k += '|' + seen[k]; } o['log|' + k] = { t: e.at || e.t, v: e }; });
     v.kg.forEach(function (x) { o['kg|' + x.date] = { t: x.at || start(x.date, v), v: x }; }); v.raises.forEach(function (x) { o['raises|' + x.date + '|' + x.by + '|' + (x.at || '')] = { t: x.at || start(x.date, v), v: x }; });
     ['me', 'set', 'home', 'okw'].forEach(function (b) { Object.keys(v[b]).forEach(function (k) { o[b + '|' + k] = { t: up[b + '|' + k] || (b === 'okw' ? start(k, v) : never(v[b][k], (BLANK[b] || {})[k])), v: v[b][k] }; }); }); o.shop = { t: up.shop || never(v.shop, BLANK.shop), v: v.shop }; o.copied = { t: v.copied ? start(v.copied, v) : 0, v: v.copied };
-    v.hist.forEach(function (x) { o['hist|' + x.t + '|' + x.what] = { t: x.t, v: x }; }); (v.sheets || []).forEach(function (x) { o['sheets|' + x.t] = { t: x.t, v: x }; });
+    v.hist.forEach(function (x) { o['hist|' + x.t + '|' + x.what] = { t: x.t, v: x }; }); (v.sheets || []).forEach(function (x) { o['sheets|' + x.t] = { t: x.at || x.t, v: x }; });
     Object.keys(v.gone || {}).forEach(function (k) { if (/^(own|meals|pots|foods)\|/.test(k)) return; var a = o[k] || (/^log\|/.test(k) && o[k + '|1'] ? o[k = k + '|1'] : null); if (!a || a.t <= v.gone[k]) o[k] = { t: v.gone[k], gone: 1 }; }); return o;
   }
   function fieldTime(o, k, v) { return (o.up && o.up[k]) || (o.weighed && /^(parts|weighed|name|cooked)$/.test(k) ? start(o.weighed, v) : 0); }
@@ -71,7 +71,9 @@
     });
     // a meal or a pot he kept never misses a part: a food or a pot in it comes along from the record it was in
     var need = function (parts) { (parts || []).forEach(function (x) { var id = x[0]; [oth, base].forEach(function (r) { if (r.foods[id] && !v.foods[id]) { v.foods[id] = clone(r.foods[id]); delete v.gone['foods|' + id]; } else if (r.pots[id] && !v.pots[id] && !pots[id]) { v.pots[id] = clone(r.pots[id]); delete v.gone['pots|' + id]; need(v.pots[id].parts); } }); }); };
-    need(v.shop.extra.map(function (x) { return [x.food]; })); v.own.forEach(function (m) { need(m.parts); }); ['meals', 'pots'].forEach(function (g) { Object.keys(v[g]).forEach(function (id) { need(v[g][id].parts); }); }); return v;
+    need(v.shop.extra.map(function (x) { return [x.food]; })); v.own.forEach(function (m) { need(m.parts); }); ['meals', 'pots'].forEach(function (g) { Object.keys(v[g]).forEach(function (id) { need(v[g][id].parts); }); });
+    // a spreadsheet he took back stays taken back, also when an older record with its figures in it is the base
+    var off = {}; [base, oth].forEach(function (r) { (r.sheets || []).forEach(function (u) { if (v.gone['sheets|' + u.t]) off[u.t] = u; }); }); Object.keys(off).sort(function (x, y) { return y - x; }).forEach(function (t) { takeOut(v, clone(off[t]), v.gone['sheets|' + t], []); }); return v;
   }
   function today(v) { return R.dayOf(Date.now(), (v || S).set.start); }
 
@@ -182,7 +184,7 @@
   function takeSheet(r, skip) {   // skip: leave out what looked wrong
     var use = function (x) { return !(skip && x.asks.length); }, c = r.changed.filter(use), n = r.added.filter(use); if (!c.length && !n.length) return 'Nothing was changed.';
     return change('Spreadsheet: ' + c.concat(n).map(function (x) { return x.name; }).join(', ').slice(0, 300), function (v, now) {
-      var u = { t: now, kind: r.kind, was: [], added: [] }, put = function (o, id, set) { var w = {}; Object.keys(set).forEach(function (k) { w[k] = [k in o, clone(o[k] === undefined ? null : o[k]), clone(set[k])]; }); u.was.push({ id: id, f: w }); return press(o, set, now); };
+      var u = { t: now, kind: r.kind, was: [], added: [] }, put = function (o, id, set) { var w = {}; Object.keys(set).forEach(function (k) { w[k] = [k in o, clone(o[k] === undefined ? null : o[k]), clone(set[k]), (o.up || {})[k] || 0]; }); u.was.push({ id: id, f: w }); return press(o, set, now); };
       if (r.kind === 'foods') { c.forEach(function (x) { put(v.foods[x.id] = v.foods[x.id] || {}, x.id, x.set); }); n.forEach(function (x) { var id = newId('f-'); v.foods[id] = press({}, x.set, now); u.added.push(id); }); }
       else { c.forEach(function (x) { put(ownOr(v, x.id), x.id, x.set); }); n.forEach(function (x) { var id = newId('m-'); v.own.push(press({ id: id, who: 'cook' }, x.set, now)); u.added.push(id); }); }
       v.sheets = (v.sheets || []).concat(u).slice(-5);
@@ -191,10 +193,16 @@
   function ownOr(v, id) { var m = v.own.filter(function (x) { return x.id === id; })[0]; return m || (v.meals[id] = v.meals[id] || {}); }
   // the last spreadsheet and nothing else: each figure it changed goes back unless he changed it again himself; a new meal he has eaten since is hidden, a new food that a meal uses stays
   function sheetLast() { return (S.sheets || [])[(S.sheets || []).length - 1] || null; }
+  // the figure an earlier spreadsheet had put in is back by this Undo: that one can be undone too, so it is told the time (x[4])
+  function before(v, id, k, t, now) { (v.sheets || []).forEach(function (u) { u.was.forEach(function (w) { var x = w.f[k]; if (w.id === id && x && t && (u.t === t || x[4] === t)) x[4] = now; }); }); }
+  // the figures one spreadsheet put in go back to what they were, unless he pressed that figure again himself since
+  function takeOut(v, u, now, left) {
+    u.was.forEach(function (w) { var o = u.kind === 'foods' ? v.foods[w.id] : ownOr(v, w.id); if (!o) return; Object.keys(w.f).forEach(function (k) { var x = w.f[k], t = (o.up || {})[k]; if (t ? t !== u.t && t !== x[4] : !same(o[k], x[2])) return left.push(o.en || o.name || (meal(w.id) || {}).name || w.id); before(v, w.id, k, x[3], now); if (x[0]) o[k] = clone(x[1]); else delete o[k]; if (o.up) o.up[k] = now; }); if (u.kind !== 'foods' && v.meals[w.id] && !Object.keys(v.meals[w.id]).length) delete v.meals[w.id]; });
+  }
   function undoSheet() {
-    var u = sheetLast(), left = []; if (!u) return { bad: 'There is nothing to undo.', left: left }; var bad = change('Took back the spreadsheet of ' + T.dmy(R.dayOf(u.t, 0)), function (v) {
+    var u = sheetLast(), left = []; if (!u) return { bad: 'There is nothing to undo.', left: left }; var bad = change('Took back the spreadsheet of ' + T.dmy(R.dayOf(u.t, 0)), function (v, now) {
       var top = (v.sheets || [])[(v.sheets || []).length - 1]; if (!top || top.t !== u.t) return 'This was changed in another window. Look again.'; v.sheets.pop();
-      top.was.forEach(function (w) { var o = top.kind === 'foods' ? v.foods[w.id] : ownOr(v, w.id); if (!o) return; Object.keys(w.f).forEach(function (k) { var x = w.f[k], t = (o.up || {})[k]; if (t ? t !== top.t : !same(o[k], x[2])) return left.push(o.en || o.name || (meal(w.id) || {}).name || w.id); if (x[0]) o[k] = x[1]; else delete o[k]; }); if (top.kind !== 'foods' && v.meals[w.id] && !Object.keys(v.meals[w.id]).length) delete v.meals[w.id]; });
+      takeOut(v, top, now, left);
       top.added.forEach(function (id) {
         if (top.kind === 'foods') { var used = function (m) { return (m.parts || []).some(function (x) { return x[0] === id; }); }; if (!v.foods[id]) return; if (v.own.some(used) || Object.keys(v.meals).some(function (k) { return used(v.meals[k]); }) || Object.keys(v.pots).some(function (k) { return used(v.pots[k]); }) || v.shop.extra.some(function (x) { return x.food === id; })) return left.push(v.foods[id].en); delete v.foods[id]; delete v.home[id]; return; }
         if (v.log.some(function (e) { return e.meal === id; })) { ownOr(v, id).hidden = true; return; } v.own = v.own.filter(function (m) { return m.id !== id; }); delete v.shop.picks[id];

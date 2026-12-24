@@ -116,7 +116,7 @@
     return how === 'bar' ? { kg: Math.min(w, Math.max(20, floor5(w * 0.9))), say: 'at 90% of your last ' } : how ? { kg: Math.max(w - st1, Math.min(w, how === 'db' ? least : st1)), say: 'one step under your last ' } : { kg: w, say: 'at your last ' };
   }
   // one step, as the programme's own rules take it: the bar 5; a dumbbell or a cable his own step; the bell held at a pull-up or added to a carry 6
-  function stepUp(x) { var id = liftOf(x.key); return /^(back-squat|bench-press|romanian-deadlift|hip-thrust)$/.test(id) ? 5 : /^(pull-up|suitcase-carry)$/.test(id) ? 6 : /^(split-squat|goblet-split|db-incline)$/.test(id) ? Math.max(5, equip('dbStep') || 5) : /^(lat-pulldown|pull-through)$/.test(id) ? equip('cableStep') || 2.5 : 5; }
+  function stepUp(x) { var id = liftOf(x.key), kit = ((D.ex(id) || {}).kit || []).join(' '); return /^(pull-up|suitcase-carry)$/.test(id) ? 6 : /^(split-squat|goblet-split)$/.test(id) || /dumbbell/.test(kit) ? Math.max(5, equip('dbStep') || 5) : /cable/.test(kit) ? equip('cableStep') || 2.5 : 5; }
   function held(x, date) {
     if (x.kind !== 'lift' || x.testOnly) return x; var l = x.hasKg ? lastTime(x.key, date) : null, on = l ? l.date : lastDate(x.key, date), off = on ? pause(on, date) : 0, lo = x.range ? x.range[0] : x.lo, his = function (z) { return z.done || z.typed || z.mine || z.own; };
     if (off && lo) { x.sets.forEach(function (z) { if (his(z) || z.test || !(z.v > lo)) return; z.v = lo; if (z.f) z.f.v = lo; }); x.notes = ['After ' + off + ' days without a session the reps start at the bottom of the range.'].concat(x.notes || []); }
@@ -262,13 +262,14 @@
   function whole(x) { x.sets.concat(x.hidden || []).forEach(function (z, n) { if (z.o == null) z.o = n; }); if (x.hidden) { x.sets = x.sets.concat(x.hidden).sort(function (a, b) { return a.o - b.o; }); delete x.hidden; } return x; }
   function setKept(ss, kept) { var c = st.chose = st.chose || {}, ds; c[ss.date] = kept; while ((ds = Object.keys(c).sort()).length > 60) delete c[ds[0]]; if (kept !== ss.kept) merge(ss, kept); }
   function merge(ss, kept) {
-    var n = build(ss.date, kept), plan = kept === ss.kept, all = {}, order = [], away = [], extra = []; ss.tests = record(ss).tests;   // a test he took back stays taken back
+    var n = build(ss.date, kept); if (!n) return; var plan = kept === ss.kept, all = {}, order = [], away = [], extra = []; ss.tests = record(ss).tests;   // a test he took back stays taken back
     ss.steps.concat(ss.away || []).forEach(function (x) { var k = keyOfStep(whole(x)); if (!all[k]) order.push(k); all[k] = x; });
     var shown = n.steps.map(function (m) {
       var k = keyOfStep(m), x = all[k], y, d2;
       // the test lift and its plain two sets of the 20-minute version ('squat' and 'squat:20') are one exercise: what is ticked in one goes on in the other
       if (/:20$/.test(k) && (y = all[k.slice(0, -3)]) && y.sets.some(function (z) { return z.done; })) { delete all[k.slice(0, -3)]; d2 = y.sets.filter(function (z) { return z.done; }).length; y.hidden = y.sets.filter(function (z) { return !z.done && ++d2 > 2; }); if (y.hidden.length) y.sets = y.sets.filter(function (z) { return y.hidden.indexOf(z) < 0; }); else delete y.hidden; y.item = m.item; return y; }
       if ((y = all[k + ':20']) && y.sets.some(function (z) { return z.done; })) { x = x || whole(m); y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
+      if (!x && m.id === 'sw-runs' && (y = all.runs) && y.id === 'runs-bike' && y.sets[0].done) { delete all.runs; y.item = m.item; return y; }   // the easy bike in place of the runs is ticked already
       if (!x) return whole(m); delete all[k]; x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
       var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
@@ -316,7 +317,7 @@
       var all = x.sets.map(function (z, n) { return { z: z, n: z.o == null ? n : z.o }; }), d = all.filter(function (q) { return q.z.done; }); if (!d.length) return;
       if (x.kind === 'run') { var R = x.sets.concat(x.hidden || []).sort(function (a, b) { return (a.o || 0) - (b.o || 0); }), bare_ = R.some(function (z) { return z.shoe !== 'shoes'; }); rec.runs = { step: x.stepName, runs: R.length, dist: x.dist, effort: x.effort, rest: x.restWord, shoes: R.map(function (z) { return z.shoe; }), secs: R.map(function (z) { return z.sec; }), tight: ss.tight, swap: '', pain: bare_ ? ss.foot : '', level: bare_ ? x.fw.level : 0, done: d.length === R.length }; if (d.length < R.length) rec.runs.ran = R.map(function (z) { return !!z.done; }); return; }
       if (x.kind === 'ride') {
-        if (x.runs) { if (!ran) rec.runs = ss.oldRuns && ss.oldRuns.swap === x.why ? clone(ss.oldRuns) : { step: x.runs.step, runs: x.runs.runs, dist: x.runs.dist, effort: x.runs.effort, rest: x.runs.rest, shoes: [], secs: [], tight: '', swap: x.why || 'other', pain: '', level: 0, done: false }; if (!ran) return; }
+        if (x.runs) { var two = !ran && !!rec.runs; if (!ran && !two) rec.runs = ss.oldRuns && ss.oldRuns.swap === x.why ? clone(ss.oldRuns) : { step: x.runs.step, runs: x.runs.runs, dist: x.runs.dist, effort: x.runs.effort, rest: x.runs.rest, shoes: [], secs: [], tight: '', swap: x.why || 'other', pain: '', level: 0, done: false }; if (!ran && !two) return; }
         var z0 = d[0].z, after = x.runs ? { name: x.full, after: 'runs' } : {}, nn = function (v) { return v === '' || v == null ? null : v; }, c = Object.assign({ type: x.ctype || 'Cycling', kind: x.key }, x.own ? { name: x.full } : after, x.instead ? { instead: x.instead } : {}, x.more || {}, { min: nn(z0.min), km: nn(z0.km), hr: nn(z0.hr) }); if (x.hr[0] != null) { c.hrLo = x.hr[0]; c.hrHi = x.hr[1]; }
         if (x.efforts) c.efforts = clone(x.efforts); if (x.test) { c.test = true; if (c.km != null) rec.tests[TESTS.km] = c.km; if (c.hr != null) rec.tests[TESTS.hr] = c.hr; }
         c.filled = filled(x); nth.set(c, x.nth); rec.cardio.push(c); return;
