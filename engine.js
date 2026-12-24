@@ -48,16 +48,20 @@
   try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && w0.v === V && w0.days && typeof w0.days === 'object') st = Object.assign(st, w0); } catch (e) {}
   function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
   function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
+  // how much a session holds. A shorter save never replaces a fuller one without keeping it: the fullest copy of each day stands in "older", the last 30 days of them, as version 21 did
+  function sizeOf(r) { var R = r.runs; return (r.exercises || []).reduce(function (a, e) { return a + (e.sets || []).length + (e.warmups || []).length; }, (r.cardio || []).length + (R ? R.done ? +R.runs || 1 : (R.ran || []).filter(Boolean).length : 0)); }
+  function keepFuller(s, date, r) { var was = s.sessions[date], old = Array.isArray(s.older) ? s.older : [], mine = old.filter(function (o) { return o && o.date === date; })[0]; if (was && sizeOf(was) > sizeOf(r) && !(mine && sizeOf(mine) >= sizeOf(was))) s.older = old.filter(function (o) { return !o || o.date !== date; }).concat([was]).slice(-30); }
+  var late = false;   // the last keep was refused because another window saved this day: the screen must be drawn again
   // called after every press: keeps what is typed, and writes the session when it changed. Returns '' or why it could not be kept.
   function keep() {
-    var bad = '', ss = st.days[st.date];
+    var bad = '', ss = st.days[st.date]; late = false;
     if (ss) {
       var r = record(ss), t = JSON.stringify(r);
       if (t !== ss.base) {
         if (anyDone(ss) || REAL.sessions[ss.date]) {
           var clash = false, none = !anyDone(ss) && ss.fresh;   // he took back the only ticks of a session begun just now: it was never a session
-          bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (none) delete s.sessions[ss.date]; else s.sessions[ss.date] = r; delete s.sent[ss.date]; });
-          if (!bad) { ss.base = t; ss.sig = recText(ss.date); } else if (clash) delete st.days[ss.date];
+          bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (none) delete s.sessions[ss.date]; else { keepFuller(s, ss.date, r); s.sessions[ss.date] = r; } delete s.sent[ss.date]; });
+          if (!bad) { ss.base = t; ss.sig = recText(ss.date); } else if (clash) { late = true; delete st.days[ss.date]; }
         }
         ss.used = today();
       }
@@ -290,8 +294,9 @@
     } catch (e) { return { kind: 'bad', text: 'The starting numbers in this link could not be read. Nothing was added.' }; }
   }
   // every saved session as one file, for sending by hand
-  function fileOf() { var all = Object.keys(REAL.sessions).sort().map(function (d) { return REAL.sessions[d]; }).filter(has); return { n: all.length, days: all.map(function (x) { return x.date; }), text: JSON.stringify({ app: 'gym-log', version: 2, made: new Date().toISOString(), sessions: all }, null, 1) }; }
-  function markSent(days) { var t = new Date().toISOString(); return change(function (s) { days.forEach(function (d) { s.sent[d] = t; }); }); }
+  function fileOf() { var all = Object.keys(REAL.sessions).sort().map(function (d) { return REAL.sessions[d]; }).filter(has); return { n: all.length, was: all.map(function (x) { return [x.date, JSON.stringify(x)]; }), text: JSON.stringify({ app: 'gym-log', version: 2, made: new Date().toISOString(), sessions: all }, null, 1) }; }
+  // a day that changed after the file was made is not sent yet
+  function markSent(was) { var t = new Date().toISOString(); return change(function (s) { was.forEach(function (w) { if (JSON.stringify(s.sessions[w[0]]) === w[1]) s.sent[w[0]] = t; }); }); }
   function isSent(r) { return !!REAL.sent[r.date] || !!(window.GymSync && window.GymSync.isSent(r.date, r)); }
   function oldUnsent() { return OLD.sessions.filter(function (x) { return x && !OLD.sent[x.id]; }); }
   function markOldSent(ids) { var a = readKey(OLDKEY, true); if (!a.ok) return BAD; ids.forEach(function (id) { a.v.sent[id] = new Date().toISOString(); }); try { localStorage.setItem(OLDKEY, JSON.stringify(a.v)); } catch (e) { return FULL; } OLD = a.v; return ''; }
@@ -299,6 +304,6 @@
   // after a change in the equipment, days he has not touched are filled in again
   function refill() { Object.keys(st.days).forEach(function (d) { if (!anyDone(st.days[d])) delete st.days[d]; }); }
 
-  window.GE = { T: T, F: F, KEPT: KEPT, NAMES: NAMES, st: st, keep: keep, v: V, today: today, dmy: dmy, problem: function () { return problem; }, trouble: function () { return trouble; }, raw: function () { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }, finish: finish, stamp: stamp, has: has, setEquip: setEquip, setPull: setPull, refill: refill, startLink: startLink, fileOf: fileOf, markSent: markSent, isSent: isSent, oldUnsent: oldUnsent, markOldSent: markOldSent, oldBad: function () { return !!OLD.bad; }, effWord: effWord, load: load, fnum: fnum, n0: n0, equip: equip, pullName: pullName, hist: hist, get: get, build: build, setKept: setKept, isDone: isDone, doneN: doneN, workN: workN, nextSet: nextSet, nextStep: nextStep, counts: counts, lacks: lacks, setNum: setNum, addSet: addSet, record: record, summary: summary, week: week, mainDay: mainDay, streak: streak, dayTitle: dayTitle,
+  window.GE = { T: T, F: F, KEPT: KEPT, NAMES: NAMES, st: st, keep: keep, late: function () { return late; }, v: V, today: today, dmy: dmy, problem: function () { return problem; }, trouble: function () { return trouble; }, raw: function () { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }, finish: finish, stamp: stamp, has: has, setEquip: setEquip, setPull: setPull, refill: refill, startLink: startLink, fileOf: fileOf, markSent: markSent, isSent: isSent, oldUnsent: oldUnsent, markOldSent: markOldSent, oldBad: function () { return !!OLD.bad; }, effWord: effWord, load: load, fnum: fnum, n0: n0, equip: equip, pullName: pullName, hist: hist, get: get, build: build, setKept: setKept, isDone: isDone, doneN: doneN, workN: workN, nextSet: nextSet, nextStep: nextStep, counts: counts, lacks: lacks, setNum: setNum, addSet: addSet, record: record, summary: summary, week: week, mainDay: mainDay, streak: streak, dayTitle: dayTitle,
     past: function () { return Object.keys(REAL.sessions).sort().reverse().map(function (d) { return clone(REAL.sessions[d]); }); }, old: function () { return clone(OLD.sessions).reverse(); }, dow: dowOf, bikeForRuns: bikeForRuns, lastBody: lastBody, weekWord: weekWord, namesOf: namesOf };
 })();
