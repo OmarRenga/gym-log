@@ -31,7 +31,7 @@
   function put(x, type) { if (x.kind !== 'lift' || x.restBy === 'mine') return x; if (x.own) { x.restBy = 'own'; return x; } x.restBy = 'table'; x.rest = level(x.testOnly ? 'heavy' : mark(x), type).sec; return x; }
   // its line in his day as it is now: a time he set counts at once, whatever stood in the open day (a gentler exercise, another version of the day, version 24). -1: it has none, like the gentler one of today
   function slot(ss, x) { if (x.testOnly || /^sw-/.test(x.id) || !D.day(ss.dow)) return -1; var l = D.items(ss.dow), is = function (it) { return !!it && (x.own ? 'x-' + it.x : it.p) === x.key; }; if (is(l[x.item])) return x.item; for (var i = 0; i < l.length; i++) if (is(l[i])) return i; return -1; }
-  function his(ss, x) { var i = slot(ss, x), it = i < 0 ? null : D.items(ss.dow)[i]; return it && it.rest != null ? it.rest : null; }
+  function his(ss, x) { var i = slot(ss, x), it = i < 0 ? null : D.items(ss.dow)[i]; if (i < 0 && x.restBy === 'mine' && !x.testOnly && !/^sw-/.test(x.id)) return x.rest; return it && it.rest != null ? it.rest : null; }   // no line any more, he took it out or moved the day in the middle of the session: his time stays with what is still open
   // after set j of this exercise: { sec, why }
   function after(ss, x, j) {
     var z = x.sets[j] || {}; if (x.kind === 'run') return x.rest > 0 ? { sec: S.times.run ? table('run') : x.rest, why: WHY.run } : { sec: 0, why: '' }; if (x.kind !== 'lift') return { sec: x.rest || 0, why: 'this exercise' };
