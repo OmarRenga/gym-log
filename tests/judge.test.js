@@ -7,7 +7,7 @@
 require('os').setPriority(require('os').constants.priority.PRIORITY_LOW);   // its long runs always go behind other people's work
 const fs = require('fs'), path = require('path'), vm = require('vm'), J = JSON.stringify, arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('at', path.join(__dirname, '..'))), RUNS = +arg('runs', 40), FROM = +arg('from', 1), SHOW = +arg('show', 0);
-const SRC = (fs.existsSync(path.join(ROOT, 'doublepress.js')) ? ['doublepress.js'] : []).concat(['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'engine.js', 'food/food-rules.js', 'food/food-sheets.js', 'food/food-data.js', 'food/food.js']).map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
+const SRC = (fs.existsSync(path.join(ROOT, 'doublepress.js')) ? ['doublepress.js'] : []).concat(['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'engine.js', 'food/food-rules.js', 'food/food-sheets.js']).concat(fs.existsSync(path.join(ROOT, 'food/food-join.js')) ? ['food/food-join.js'] : []).concat(['food/food-data.js', 'food/food.js']).map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 const FOODS = JSON.parse(fs.readFileSync(path.join(ROOT, 'food/foods.json'), 'utf8')), MEALS = JSON.parse(fs.readFileSync(path.join(ROOT, 'food/meals.json'), 'utf8'));
 const GYM = 'ttc-gym-session-v1', MIN = 60000, DAY = 864e5, WD = [1, 2, 3, 4, 5, 6, 0], ymd = (t) => { const d = new Date(t), p = (n) => ('0' + n).slice(-2); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }, noon = (d) => new Date(d + 'T12:00:00').getTime(), floor5 = (v) => Math.floor(v / 5 + 1e-9) * 5;
 

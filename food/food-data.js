@@ -4,9 +4,8 @@
    His weight, waist and lifts are read from the gym app's own sessions and never written. */
 (function () {
   'use strict';
+  var N = window.FoodJoin, BLANK = N.BLANK, ENT = N.ENT, clone = N.clone, same = N.same, ents = N.ents, eid = N.eid, srcOf = N.srcOf, setSrc = N.setSrc, ownOr = N.ownOr;   // the rule for two records: food-join.js
   var R = window.FoodRules, T = window.FoodSheets, small = T.small, KEY = 'food-v1', PREV = 'food-v1-day-before', ASIDE = 'food-v1-asides', GYM = 'ttc-gym-session-v1', FOODS = null, START = null, said = '';
-  var BLANK = { v: 1, log: [], meals: {}, own: [], pots: {}, foods: {}, me: {}, kg: [], raises: [], okw: {}, set: { start: 7, usual: 3, factor: 1.55 }, home: {}, shop: { picks: {}, extra: [], got: {} }, hist: [], copied: '' };
-  function clone(x) { return JSON.parse(JSON.stringify(x)); }
   var good = T.good;
   function text(k) { return localStorage.getItem(k); }
   // { ok, v } ; empty when nothing was ever saved
@@ -25,15 +24,6 @@
   }
   function put(k, t) { if (window.GD && window.GD.put) window.GD.put(k, t); else localStorage.setItem(k, t); }   // on a full phone the oldest record put aside gives way (days.js)
 
-  // ---- RULE, the food record: every entry carries the time of its last press, and the newest press wins. newest() is the one place where one record meets another:
-  // putting a copy back, bringing back a record put aside, and through the same times a spreadsheet and each Undo. Nothing else replaces an entry.
-  // 'up' holds those times: in a meal, a pot and a food one for each figure; in the record itself for his height, settings, what is at home and the shopping. 'gone' holds when something was taken out.
-  // 'src' names the spreadsheet a figure came from, with the time of that figure: [spreadsheet, time]. After any other press the time differs, and then the figure is his own.
-  var ENT = ['own', 'meals', 'pots', 'foods'];
-  function srcOf(o, k) { var x = (o.src || {})[k]; return x && x[1] === (o.up || {})[k] ? x[0] : 0; }
-  function setSrc(o, k, t) { o.src = Object.assign({}, o.src); if (t) o.src[k] = [t, o.up[k]]; else delete o.src[k]; if (!Object.keys(o.src).length) delete o.src; }
-  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-  function ents(v, b) { if (b !== 'own') return v[b]; var o = {}; v.own.forEach(function (m) { o[m.id] = m; }); return o; }
   function stamp(was, v, now) {
     v.up = v.up || {}; v.gone = v.gone || {}; var old = {}; was.log.forEach(function (e) { old[e.n] = e; });
     v.log.forEach(function (e) { var o = old[e.n]; if (!o) e.id = e.id || newId('e-'); if (!o || !same(o, e)) e.at = now; delete old[e.n]; }); Object.keys(old).forEach(function (n) { v.gone['log|' + eid(old[n])] = now; });
@@ -45,40 +35,7 @@
   }
   // a press on figures: each one carries the time, also when he typed the same figure again
   function press(o, set, now) { Object.assign(o, clone(set)); o.up = Object.assign({}, o.up); Object.keys(set).forEach(function (k) { o.up[k] = now; }); return o; }
-  function eid(e) { return e.id || e.t + '|' + e.meal + '|' + e.day; }
-  function start(d, v) { return new Date(d + 'T' + ('0' + v.set.start).slice(-2) + ':00:00').getTime(); }   // an entry of an older version without a time counts as the start of its day
-  function never(x, blank) { return same(x, blank) ? -1 : 0; }   // as it came with the app: anything he ever pressed goes before it
-  // every single entry of a record as { key: { t, v } }
-  function flat(v) {
-    var o = {}, up = v.up || {}, seen = {}; v.log.forEach(function (e) { var k = eid(e); if (!e.id) { seen[k] = (seen[k] || 0) + 1; k += '|' + seen[k]; } o['log|' + k] = { t: e.at || e.t, v: e }; });
-    v.kg.forEach(function (x) { o['kg|' + x.date] = { t: x.at || start(x.date, v), v: x }; }); v.raises.forEach(function (x) { o['raises|' + x.date + '|' + x.by + '|' + (x.at || '')] = { t: x.at || start(x.date, v), v: x }; });
-    ['me', 'set', 'home', 'okw'].forEach(function (b) { Object.keys(v[b]).forEach(function (k) { o[b + '|' + k] = { t: up[b + '|' + k] || (b === 'okw' ? start(k, v) : never(v[b][k], (BLANK[b] || {})[k])), v: v[b][k] }; }); }); o.shop = { t: up.shop || never(v.shop, BLANK.shop), v: v.shop }; o.copied = { t: v.copied ? start(v.copied, v) : 0, v: v.copied };
-    v.hist.forEach(function (x) { o['hist|' + x.t + '|' + x.what] = { t: x.t, v: x }; }); (v.sheets || []).forEach(function (x) { o['sheets|' + x.t] = { t: x.at || x.t, v: x }; });
-    Object.keys(v.gone || {}).forEach(function (k) { if (/^(own|meals|pots|foods)\|/.test(k)) return; var a = o[k] || (/^log\|/.test(k) && o[k + '|1'] ? o[k = k + '|1'] : null); if (!a || a.t <= v.gone[k]) o[k] = { t: v.gone[k], gone: 1 }; }); return o;
-  }
-  function fieldTime(o, k, v) { return (o.up && o.up[k]) || (o.weighed && /^(parts|weighed|name|cooked)$/.test(k) ? start(o.weighed, v) : 0); }
-  // base, with every entry of the other record that is newer and was pressed after 'since' (-Infinity: whenever)
-  function newest(base, oth, since) {
-    var a = flat(base), b = flat(oth), v = clone(base), pots = {}; START.pots.forEach(function (p) { pots[p.id] = 1; }); Object.keys(b).forEach(function (k) { if (b[k].t > since && (!a[k] || b[k].t > a[k].t)) a[k] = b[k]; });
-    var list = function (p) { return Object.keys(a).filter(function (k) { return k.indexOf(p + '|') === 0 && !a[k].gone; }).map(function (k) { return clone(a[k].v); }); }, by = function (k) { return function (x, y) { return x[k] < y[k] ? -1 : x[k] > y[k] ? 1 : 0; }; };
-    v.log = list('log').map(function (e, n) { return { e: e, n: n }; }).sort(function (x, y) { return x.e.t - y.e.t || x.n - y.n; }).map(function (x, n) { return Object.assign(x.e, { n: n + 1 }); }); v.kg = list('kg').sort(by('date')); v.raises = list('raises').sort(by('date')); v.hist = list('hist').sort(by('t')).slice(-200); v.sheets = list('sheets').sort(by('t')).slice(-5);
-    v.up = {}; ['me', 'set', 'home', 'okw'].forEach(function (g) { v[g] = {}; Object.keys(a).forEach(function (k) { if (k.indexOf(g + '|') !== 0 || a[k].gone) return; v[g][k.slice(g.length + 1)] = clone(a[k].v); if (a[k].t > 0) v.up[k] = a[k].t; }); }); v.shop = clone(a.shop.v); if (a.shop.t > 0) v.up.shop = a.shop.t; v.copied = a.copied.v;
-    v.gone = {}; Object.keys(a).forEach(function (k) { if (a[k].gone) v.gone[k] = a[k].t; }); [base, oth].forEach(function (r) { Object.keys(r.gone || {}).forEach(function (k) { if (/^(own|meals|pots|foods)\|/.test(k) && (r === base || r.gone[k] > since)) v.gone[k] = Math.max(v.gone[k] || 0, r.gone[k]); }); });
-    ENT.forEach(function (g) {
-      var A = ents(v, g), B = ents(oth, g), out = {}, over = g === 'meals' || g === 'pots'; Object.keys(A).concat(Object.keys(B)).forEach(function (id) {
-        if (out[id]) return; var x = A[id], y = B[id], top = function (o, r) { return Object.keys(o).reduce(function (m, k) { return Math.max(m, fieldTime(o, k, r)); }, 0); }, r = x ? clone(x) : null;
-        if (y && !x && top(y, oth) > since) { if (over && (g === 'meals' || pots[id])) { r = {}; Object.keys(Object.assign({}, y, y.up)).forEach(function (k) { if (k === 'up' || k === 'src' || fieldTime(y, k, oth) <= since) return; if (k in y) r[k] = clone(y[k]); r.up = r.up || {}; r.up[k] = fieldTime(y, k, oth); setSrc(r, k, srcOf(y, k)); }); } else r = clone(y); }
-        else if (y && x) Object.keys(Object.assign({}, y, y.up)).forEach(function (k) { var ty = fieldTime(y, k, oth); if (k === 'up' || k === 'src' || k === 'id' || !((ty > since && ty > fieldTime(x, k, base)) || (since === -Infinity && k in y && !(k in x) && !(x.up || {})[k]))) return; if (k in y) r[k] = clone(y[k]); else delete r[k]; r.up = Object.assign({}, r.up); r.up[k] = ty; setSrc(r, k, srcOf(y, k)); });
-        if (r && !(v.gone[g + '|' + id] >= top(r, base))) out[id] = r; });
-      if (g === 'own') v.own = Object.keys(out).map(function (id) { return out[id]; }); else v[g] = out;
-    });
-    // a meal or a pot he kept never misses a part: a food or a pot in it comes along from the record it was in
-    var need = function (parts) { (parts || []).forEach(function (x) { var id = x[0]; [oth, base].forEach(function (r) { if (r.foods[id] && !v.foods[id]) { v.foods[id] = clone(r.foods[id]); delete v.gone['foods|' + id]; } else if (r.pots[id] && !v.pots[id] && !pots[id]) { v.pots[id] = clone(r.pots[id]); delete v.gone['pots|' + id]; need(v.pots[id].parts); } }); }); };
-    need(v.shop.extra.map(function (x) { return [x.food]; })); v.own.forEach(function (m) { need(m.parts); }); ['meals', 'pots'].forEach(function (g) { Object.keys(v[g]).forEach(function (id) { need(v[g][id].parts); }); });
-    // a spreadsheet he took back stays taken back, also when an older record with its figures in it is the base
-    var off = {}; [base, oth].forEach(function (r) { (r.sheets || []).forEach(function (u) { if (v.gone['sheets|' + u.t]) off[u.t] = u; }); }); var gone = Object.keys(off).map(function (t) { return clone(off[t]); }).sort(function (x, y) { return y.t - x.t; }), left = v.sheets;
-    v.sheets = left.concat(gone); gone.forEach(function (u) { takeOut(v, u, v.gone['sheets|' + u.t], []); }); v.sheets = left; return v;   // all of them are there while one is taken out, so two taken back one after the other are both taken back (before)
-  }
+  function newest(base, oth, since) { return N.newest(base, oth, since, START.pots); }
   function today(v) { return R.dayOf(Date.now(), (v || S).set.start); }
 
   // ---- foods, pots and meals: the list that came with the app, with his changes over it
@@ -167,7 +124,7 @@
     for (;;) {
       try { if (r.bad) localStorage.setItem(ASIDE + '-unreadable', r.bad); if (l.length) localStorage.setItem(ASIDE, JSON.stringify({ v: 1, list: l })); localStorage.setItem(KEY, t); break; } catch (e) {
         try { if (before) localStorage.setItem(ASIDE, before); else localStorage.removeItem(ASIDE); } catch (e2) {} if (l.length < 2) return FULL; l = l.slice(1); }
-    } load(); made = null; return '';
+    } load(); made = null; if (window.GymSync && window.GymSync.foodAgain) window.GymSync.foodAgain(); return '';   // the computer gets all of it again
   }
   // the record that was put aside, and over it everything he pressed since; what only a file had brought in goes
   function restore(at) {
@@ -194,22 +151,12 @@
       v.sheets = (v.sheets || []).concat(u).slice(-5);
     });
   }
-  function ownOr(v, id) { var m = v.own.filter(function (x) { return x.id === id; })[0]; return m || (v.meals[id] = v.meals[id] || {}); }
   // the last spreadsheet and nothing else: each figure it changed goes back unless he changed it again himself; a new meal he has eaten since is hidden, a new food that a meal uses stays
   function sheetLast() { return (S.sheets || [])[(S.sheets || []).length - 1] || null; }
-  // what a spreadsheet changed is kept as { figure: [was there, what it was, what it became, the spreadsheet it was from, or 0] }.
-  // A later spreadsheet that had noted this one's figure takes over what was there before this one, so that undoing it does not bring this one back
-  function pass(v, u, w, k, now) { var x = w.f[k]; (v.sheets || []).forEach(function (u2) { if (u2.t <= u.t || u2.kind !== u.kind) return; u2.was.forEach(function (w2) { var y = w2.f[k]; if (w2.id !== w.id || !y || y[3] !== u.t) return; y[0] = x[0]; y[1] = clone(x[1]); y[3] = x[3]; u2.at = Math.max(u2.at || 0, now); }); }); }
-  // the figures one spreadsheet put in go back to what they were, unless he pressed that figure again himself since
-  function takeOut(v, u, now, left) {
-    u.was.forEach(function (w) { Object.keys(w.f).forEach(function (k) { pass(v, u, w, k, now); }); var o = u.kind === 'foods' ? v.foods[w.id] : ownOr(v, w.id); if (!o) return;
-      Object.keys(w.f).forEach(function (k) { var x = w.f[k]; if (srcOf(o, k) !== u.t) return left.push(o.en || o.name || (meal(w.id) || {}).name || w.id); if (x[0]) o[k] = clone(x[1]); else delete o[k]; o.up[k] = Math.max(now, o.up[k]); setSrc(o, k, x[3]); });
-      if (u.kind !== 'foods' && v.meals[w.id] && !Object.keys(v.meals[w.id]).length) delete v.meals[w.id]; });
-  }
   function undoSheet() {
     var u = sheetLast(), left = []; if (!u) return { bad: 'There is nothing to undo.', left: left }; var bad = change('Took back the spreadsheet of ' + T.dmy(R.dayOf(u.t, 0)), function (v, now) {
       var top = (v.sheets || [])[(v.sheets || []).length - 1]; if (!top || top.t !== u.t) return 'This was changed in another window. Look again.'; v.sheets.pop(); (v.gone = v.gone || {})['sheets|' + top.t] = now;
-      takeOut(v, top, now, left);
+      N.takeOut(v, top, now, left, function (id) { return (meal(id) || {}).name; });
       top.added.forEach(function (id) {
         if (top.kind === 'foods') { var used = function (m) { return (m.parts || []).some(function (x) { return x[0] === id; }); }; if (!v.foods[id]) return; if (v.own.some(used) || Object.keys(v.meals).some(function (k) { return used(v.meals[k]); }) || Object.keys(v.pots).some(function (k) { return used(v.pots[k]); }) || v.shop.extra.some(function (x) { return x.food === id; })) return left.push(v.foods[id].en); delete v.foods[id]; delete v.home[id]; return; }
         if (v.log.some(function (e) { return e.meal === id; })) { ownOr(v, id).hidden = true; return; } v.own = v.own.filter(function (m) { return m.id !== id; }); delete v.shop.picks[id];
@@ -218,5 +165,5 @@
   }
   function sheets() { return { meals: T.mealsOut(all()), eaten: T.eatenOut(S), foods: T.foodsOut(S), gym: T.gymOut(gym()) }; }
 
-  window.FD = { v: 25, init: function (foods, start) { FOODS = foods.foods; START = start; load(); }, load: function () { made = null; load(); }, S: function () { return S; }, said: function () { return said; }, R: R, change: change, today: today, all: all, meal: meal, food: food, foodList: foodList, mealList: mealList, mondays: mondays, height: height, weights: weights, ranges: ranges, daysSince: daysSince, lifts: lifts, soon: soon, training: training, trained: trained, at: at, next: next, eat: eat, takeBack: takeBack, size: size, days: days, away: away, setMeal: setMeal, addMeal: addMeal, setPot: setPot, setFood: setFood, setting: setting, weight: weight, weightRight: weightRight, raise: raise, fileText: fileText, copied: copied, look: look, putBack: putBack, lookSheet: lookSheet, takeSheet: takeSheet, asides: asides, restore: restore, sheetLast: sheetLast, undoSheet: undoSheet, sheets: sheets, small: small };
+  window.FD = { v: 26, init: function (foods, start) { FOODS = foods.foods; START = start; load(); }, load: function () { made = null; load(); }, S: function () { return S; }, said: function () { return said; }, R: R, change: change, today: today, all: all, meal: meal, food: food, foodList: foodList, mealList: mealList, mondays: mondays, height: height, weights: weights, ranges: ranges, daysSince: daysSince, lifts: lifts, soon: soon, training: training, trained: trained, at: at, next: next, eat: eat, takeBack: takeBack, size: size, days: days, away: away, setMeal: setMeal, addMeal: addMeal, setPot: setPot, setFood: setFood, setting: setting, weight: weight, weightRight: weightRight, raise: raise, fileText: fileText, copied: copied, look: look, putBack: putBack, lookSheet: lookSheet, takeSheet: takeSheet, asides: asides, restore: restore, sheetLast: sheetLast, undoSheet: undoSheet, sheets: sheets, small: small };
 })();

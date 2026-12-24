@@ -2,7 +2,7 @@
 // Run: node tests/food-data.test.js
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..');
-const SRC = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'food/food-rules.js', 'food/food-sheets.js', 'food/food-data.js'].map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
+const SRC = ['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'food/food-rules.js', 'food/food-sheets.js', 'food/food-join.js', 'food/food-data.js'].map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 const FOODS = fs.readFileSync(path.join(ROOT, 'food/foods.json'), 'utf8'), MEALS = fs.readFileSync(path.join(ROOT, 'food/meals.json'), 'utf8');
 let n = 0; const fails = [], J = JSON.stringify, C = (x) => JSON.parse(J(x)), GYM = 'ttc-gym-session-v1';
 const t = (name, fn) => { try { fn(); n++; console.log('ok   ' + name); } catch (e) { fails.push(name + '\n     ' + String(e.stack).split('\n').slice(0, 4).join('\n     ')); } };
