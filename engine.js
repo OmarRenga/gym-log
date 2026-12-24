@@ -56,6 +56,11 @@
   var late = false;   // the last keep was refused because another window saved this day: the screen must be drawn again
   // a full phone: what is kept open here is only a help, so it gives way to the session itself: the oldest other day first, then this day's. False when there is nothing left to give
   function room() { var ds = Object.keys(st.days).sort().filter(function (d) { return d !== st.date; }); try { if (ds.length) { delete st.days[ds[0]]; localStorage.setItem(WORK, JSON.stringify(st)); return true; } if (localStorage.getItem(WORK) === null) return false; localStorage.removeItem(WORK); return true; } catch (e) { return ds.length > 0; } }
+  // this day does not fit as it stands here. Is anything of his lost by that? Not when his ticks are in the saved session and nothing typed is still open: then only the versions he chose are kept here, and no line is shown
+  function safe(ss) {
+    var bare = function (t) { var o = JSON.parse(t); delete o.kept; delete o.version; return JSON.stringify(o); }; if (ss && (bare(JSON.stringify(record(ss))) !== bare(ss.base) || ss.steps.some(function (x) { return (x.orig && !doneN(x)) || x.sets.some(function (z) { return !z.done && (z.typed || z.mine || z.added); }); }))) return false;
+    try { D.put(WORK, JSON.stringify(Object.assign({}, st, { days: {} }))); return true; } catch (e) { return false; }
+  }
   // called after every press: keeps what is typed, and writes the session when it changed. Returns '' or why it could not be kept.
   function keep() {
     late = false; if (!D.win.mine()) return trouble = D.win.OTHER; var bad = '', ss = st.days[st.date];
@@ -72,7 +77,7 @@
     }
     var ds = Object.keys(st.days).sort(); ds.forEach(function (d) { var q = st.days[d]; if (d !== st.date && !q.used) delete st.days[d]; }); while ((ds = Object.keys(st.days).sort()).length > 4) delete st.days[ds[0] === st.date ? ds[1] : ds[0]];
     // this day is what he is pressing on. When it does not fit, the oldest other day kept open here gives way; its ticks are in the saved session
-    for (;;) { try { D.put(WORK, JSON.stringify(st)); break; } catch (e) { ds = Object.keys(st.days).sort().filter(function (d) { return d !== st.date; }); if (!ds.length) { bad = bad || FULL; break; } delete st.days[ds[0]]; } }
+    for (;;) { try { D.put(WORK, JSON.stringify(st)); break; } catch (e) { ds = Object.keys(st.days).sort().filter(function (d) { return d !== st.date; }); if (!ds.length) { if (bad || !safe(ss)) bad = bad || FULL; break; } delete st.days[ds[0]]; } }
     trouble = bad; return bad;
   }
   // equipment: his number; the standing numbers of 18/12/2026 until he sets one; blank when he cleared it in the earlier version
