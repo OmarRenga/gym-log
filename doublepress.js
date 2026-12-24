@@ -6,16 +6,18 @@
    and it is remembered over a page change (Gym to Food, a reload), because the second tap can land on the next page. */
 (function () {
   'use strict';
-  var KEY = 'gym-press', last = null, zero = performance.timeOrigin || Date.now() - performance.now(); try { last = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+  var KEY = 'gym-press', last = null, label = null, zero = performance.timeOrigin || Date.now() - performance.now(); try { last = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
   var at = function (e) { return e.target && e.target.closest ? e.target.closest('button,a,summary,input,select,textarea,label,[data-close],[data-veil]') : null; };
   var mark = function (b) { return b ? b.tagName + b.id + JSON.stringify(Object.assign({}, b.dataset)) : ''; };
   var kind = function (b) { var d = b ? b.dataset : {}; return d.key || d.step ? 'pad' : d.pm ? 'pm' : d.rest && d.rest !== 'skip' ? 'rest' : ''; };
-  var twice = function (e, b) { var gap = last ? zero + e.timeStamp - last.t : -1;
-    return gap > 5 && gap < 600 && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 30 && !(kind(b) && kind(b) === last.k); };   // up to 5 ms: a label passes its own click on to its field
+  // the place on the glass, not on the page: with the keyboard open or the page enlarged the two are not the same, and they move apart when the page changes between two taps
+  var spot = function (e) { var v = window.visualViewport || {}, k = v.scale || 1; return { x: (e.clientX - (v.offsetLeft || 0)) * k, y: (e.clientY - (v.offsetTop || 0)) * k }; };
+  var twice = function (e, b) { var p = spot(e); var gap = last ? zero + e.timeStamp - last.t : -1;
+    return gap >= 0 && gap < 600 && !(label && b && label.control === b && gap < 100) && Math.hypot(p.x - last.x, p.y - last.y) <= 30 && !(kind(b) && kind(b) === last.k); };   // a label passes its own click on to its field at once
   var stop = function (e) { e.stopImmediatePropagation(); e.preventDefault(); };
   window.addEventListener('click', function (e) {
     if (!e.detail) return; var b = at(e); if (twice(e, b)) return stop(e);
-    last = { x: e.clientX, y: e.clientY, t: zero + e.timeStamp, m: mark(b), k: kind(b) }; try { sessionStorage.setItem(KEY, JSON.stringify(last)); } catch (x) {}
+    var p = spot(e); last = { x: p.x, y: p.y, t: zero + e.timeStamp, m: mark(b), k: kind(b) }; label = b && b.tagName === 'LABEL' ? b : null; try { sessionStorage.setItem(KEY, JSON.stringify(last)); } catch (x) {}
   }, true);
   // a field that came to stand under his finger does not open the keyboard; a second tap in the field he is in stays his
   window.addEventListener('mousedown', function (e) { var b = at(e); if (e.detail && b && /^(INPUT|TEXTAREA|SELECT|LABEL)$/.test(b.tagName) && twice(e, b) && mark(b) !== last.m) stop(e); }, true);
