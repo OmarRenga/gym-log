@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..'), PUP = process.env.PUPPETEER_DIR || 'C:/
 let puppeteer; try { puppeteer = require(path.join(PUP, 'puppeteer-core')); } catch (e) { console.log('NOT RUN: puppeteer-core not found in ' + PUP + '. This is a failure, not a pass.'); process.exit(2); }
 if (!fs.existsSync(CHROME)) { console.log('NOT RUN: Chrome not found at ' + CHROME + '. This is a failure, not a pass.'); process.exit(2); }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const V18 = 'b4b43d4';   // the version on his phone on 23/12/2026
+const V18 = 'b4b43d4', PHONE = 'b1cf847';   // version 18, and version 22, on his phone since 24/12/2026
 function oldFiles(at) { at = at || V18; const o = {}; cp.execFileSync('git', ['ls-tree', '--name-only', at], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(html|js|css|webmanifest|png|svg)$/.test(f)).forEach((f) => { o['/' + f] = cp.execFileSync('git', ['show', at + ':' + f], { cwd: ROOT, maxBuffer: 1e8 }); }); return o; }
 async function start() {
   const kit = { old: null, down: false, asked: [] };
@@ -47,4 +47,4 @@ function audit() {
   return out;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-module.exports = { start, wait, audit, oldFiles, ROOT, V18 };
+module.exports = { start, wait, audit, oldFiles, ROOT, V18, PHONE };

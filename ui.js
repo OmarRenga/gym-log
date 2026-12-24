@@ -18,16 +18,17 @@
   function say(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
   function toast(t) { var o = document.querySelector('.toast'); if (o) o.remove(); var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); say(t); setTimeout(function () { e.remove(); }, 3600); }
 
-  function render(top) {
+  function render(top) { draw(top); tickClock(); kept(); }
+  function draw(top) {
     var y = window.scrollY, ss = S(), foc = document.activeElement && stage.contains(document.activeElement) ? keyOf(document.activeElement) : '';
     document.body.dataset.screen = st.screen;
     stage.innerHTML = st.screen === 'session' ? V.pages.session(ss) : st.screen === 'finish' ? finishHtml(ss) : st.screen === 'history' ? historyHtml() : st.screen === 'settings' ? settingsHtml() : X.pages[st.screen] ? X.pages[st.screen]() : V.pages.home(ss);
     window.scrollTo(0, top ? 0 : y); if (foc) { var b = stage.querySelector(foc); if (b) b.focus({ preventScroll: true }); }
     if (just) { var j = stage.querySelector('.tick[data-tick="' + just + '"]'); if (j) j.classList.add('pop'); just = ''; }
-    tickClock(); kept();
   }
   // keeps everything after each press; when the phone refuses, a line stays on the screen until it works again
-  function kept() { st.on = G.today(); st.at = Date.now(); var bad = G.keep(); troubleEl.hidden = !bad; troubleEl.textContent = bad ? 'Not kept. ' + bad : ''; if (G.problem()) stop(); return bad; }
+  // refused because another window saved this day: what is saved is drawn at once, so his next press is on what he sees
+  function kept() { st.on = G.today(); st.at = Date.now(); var bad = G.keep(); if (G.late()) { closeSheet(); just = ''; if (st.screen === 'finish') st.screen = 'session'; draw(); G.keep(); } troubleEl.hidden = !bad; troubleEl.textContent = bad ? 'Not kept. ' + bad : ''; if (G.problem()) stop(); return bad; }
   function stop() {
     if (stopped) return; stopped = true; closeSheet(); restEl.hidden = true; var blocked = G.problem() === 'blocked';
     document.body.dataset.screen = 'stop'; stage.innerHTML = '<main class="finish"><h1>' + (blocked ? 'This phone is not letting the app keep anything' : 'The saved sessions cannot be read') + '</h1><p>' + (blocked ? 'Private browsing is the usual reason. Open the app from its icon, or in an ordinary window.' : 'Nothing was changed and nothing will be written over them. Do not delete the app or clear the website data. Send a copy to the computer first.') + '</p>' + (blocked ? '' : '<button class="go" data-copyraw="1">Send a copy</button>') + '<button class="line" data-again="1">Try again</button></main>';
@@ -41,7 +42,7 @@
     if (!rest || st.screen !== 'session') { restEl.hidden = true; document.body.classList.remove('resting'); return; }
     var left = Math.ceil((rest.end - Date.now()) / 1000);
     if (restEl.hidden) { restEl.innerHTML = '<i></i><b></b><button data-rest="-15" aria-label="15 seconds less">−15</button><button data-rest="15" aria-label="15 seconds more">+15</button><button data-rest="skip">Skip</button>'; restEl.hidden = false; document.body.classList.add('resting'); }
-    if (left <= 0) { if (!rest.rung) { rest.rung = Date.now(); say('Rest is over'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } if (Date.now() - rest.rung > 8000 || Date.now() - rest.end > 60000) { setRest(null); G.keep(); return tickClock(); } }
+    if (left <= 0) { if (!rest.rung) { rest.rung = Date.now(); say('Rest is over'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } if (Date.now() - rest.rung > 8000 || Date.now() - rest.end > 60000) { setRest(null); kept(); return tickClock(); } }
     restEl.querySelector('b').textContent = left > 0 ? mmss(left) : 'Go'; restEl.querySelector('i').style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / rest.total)) + ')';
   }
   setInterval(tickClock, 250);
@@ -130,7 +131,7 @@
     if (k === 'foot') h = '<h1>Foot, calf or Achilles pain?</h1><p>No answer counts as yes: next Monday in shoes.</p><div class="yn"><button data-q="foot:no">No</button><button data-q="foot:yes">Yes</button></div>' + skip;
     if (k === 'body') { var B = [['kg', 'Weight', 'kg'], ['waist', 'Waist', 'cm'], ['rhr', 'Resting heart rate', 'bpm']]; if (!G.past().some(function (r) { return r.body && r.body.height; })) B.push(['height', 'Height', 'cm']); var LB = G.lastBody(ss.date); h = '<h1>' + (ss.dow === 1 ? 'Monday numbers' : 'This week’s numbers') + '</h1><p>Only if you measured today.' + (LB ? ' Last time was ' + G.dmy(LB.date) + '.' : '') + '</p><div class="menu">' + B.map(function (b) { return '<button data-body="' + b[0] + '"><span>' + b[1] + (LB && LB.b[b[0]] != null && LB.b[b[0]] !== '' ? '<small>last ' + f(LB.b[b[0]]) + ' ' + b[2] + '</small>' : '') + '</span><b>' + (ss.body[b[0]] != null ? f(ss.body[b[0]]) + ' ' + b[2] : 'Add') + '</b></button>'; }).join('') + '</div><button class="go" data-q="next">Continue</button>'; }
     if (k === 'sum') { var m = G.summary(ss), T = [['Time', m.secs != null && m.secs < 6 * 3600 ? mmss(m.secs) : 'Not known'], ['Sets', m.sets]]; if (m.runs) T.push(['Runs', m.runs]); if (m.kg) T.push(['Lifted', m.kg.toLocaleString('en-GB') + ' kg']); if (m.rides) T.push(['Ridden', m.km ? m.km + ' km' : m.rides + (m.rides === 1 ? ' ride' : ' rides')]); if (!m.sets) T.splice(1, 1);
-      h = '<h1>' + G.NAMES[ss.dow] + ' done</h1><p>' + (m.news.length ? '' : 'No new best this time.') + '</p>' + (m.news.length ? '<ul class="best">' + m.news.map(function (n) { return '<li>New best: ' + esc(n) + '</li>'; }).join('') + '</ul>' : '') + '<dl class="tot">' + T.map(function (t) { return '<div><dt>' + t[0] + '</dt><dd>' + t[1] + '</dd></div>'; }).join('') + '</dl><p>' + (G.trouble() ? 'Not kept on this phone: see the line below.' : 'Kept on this phone.' + (sync() ? ' It goes to the computer by itself.' : ' To send it to the computer: Settings, Send by hand.')) + '</p><button class="go" data-q="done">Done</button>'; }
+      h = '<h1>' + G.NAMES[ss.dow] + ' done</h1><p>' + (m.news.length ? '' : 'No new best this time.') + '</p>' + (m.news.length ? '<ul class="best">' + m.news.map(function (n) { return '<li>New best: ' + esc(n) + '</li>'; }).join('') + '</ul>' : '') + '<dl class="tot">' + T.map(function (t) { return '<div><dt>' + t[0] + '</dt><dd>' + t[1] + '</dd></div>'; }).join('') + '</dl><p>' + (G.trouble() ? 'Not kept on this phone: see the line below.' : 'Kept on this phone.' + (sync() ? ' It goes to the computer by itself; the Gym page there shows if it arrived.' : ' To send it to the computer: Settings, Send by hand.')) + '</p><button class="go" data-q="done">Done</button>'; }
     return '<main class="finish"><button class="ic" data-q="back" aria-label="Back">' + I.back + '</button>' + h + '</main>';
   }
   function sync() { return !!(window.GymSync && window.GymSync.on()); }
@@ -147,7 +148,7 @@
   }
   var EQ = [['handle', 'Empty dumbbell handle', 1], ['dbMax', 'Heaviest dumbbell', 5], ['dbStep', 'Dumbbell step', 5], ['cableStep', 'Cable notch', 0.5]];
   function settingsHtml() {
-    var on = sync(), un = G.past().filter(function (r) { return G.has(r) && !G.isSent(r); }), line = on ? (un.length && window.GymSync.line().kind === 'ok' ? 'Today’s session goes when you press Finish.' : window.GymSync.line().text) : un.length ? un.length + (un.length === 1 ? ' session is' : ' sessions are') + ' not sent yet.' : 'Every session has been sent.', alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    var on = sync(), un = G.past().filter(function (r) { return G.has(r) && !G.isSent(r); }), line = !G.past().some(G.has) ? 'Nothing is saved on this phone yet.' : on ? (un.length && window.GymSync.line().kind === 'ok' ? 'Today’s session goes when you press Finish.' : window.GymSync.line().text) : un.length ? un.length + (un.length === 1 ? ' session is' : ' sessions are') + ' not sent yet.' : 'Everything saved was sent, not confirmed by the PC.', alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return '<main class="sub-page"><header class="hh"><button class="ic" data-act="home" aria-label="Back to the front page">' + I.back + '</button><h1>Settings</h1></header><h2>Equipment</h2><div class="menu">' + EQ.map(function (e) { var v = G.equip(e[0]); return '<button data-eq="' + e[0] + '">' + e[1] + '<b>' + (v === '' ? 'Not set' : f(v) + ' kg') + '</b></button>'; }).join('') + '<button data-pull="s">Pulling exercise<b>' + G.pullName() + '</b></button></div><h2>Computer</h2><p class="none" id="sentLine">' + esc(line) + '</p>' + (on ? '' : '<label for="syncLink">Paste the link from the computer once, and sessions go by themselves</label><input id="syncLink" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="line flush" data-connect="1">Use this link</button>') + '<button class="line flush" data-send="1">Send by hand</button>' + (alone ? '' : '<h2>Phone</h2><p class="none">iPhone: Share, then Add to Home Screen. It then opens with no signal.</p>') + '</main>';
   }
   // one file, through the phone's share sheet; without one it is downloaded and he says whether it arrived
@@ -167,7 +168,7 @@
     if (d.again) return location.reload();
     if (d.copyraw) return give('gym-copy-' + G.today() + '.json', G.raw(), null);
     if (d.given) { closeSheet(); if (d.given === 'yes' && giving) giving(); giving = null; return; }
-    if (d.send) { var fl = G.fileOf(); if (!fl.n) return toast('Nothing is saved yet.'); return give('training-' + G.today() + '.json', fl.text, function () { return G.markSent(fl.days); }); }
+    if (d.send) { var fl = G.fileOf(); if (!fl.n) return toast('Nothing is saved yet.'); return give('training-' + G.today() + '.json', fl.text, function () { return G.markSent(fl.was); }); }
     if (d.sendold) { var ol = G.oldUnsent(); return give('gym ' + G.today() + '.json', JSON.stringify({ app: 'gym-log', v: 1, made: new Date().toISOString(), sessions: ol }, null, 1), function () { return G.markOldSent(ol.map(function (x2) { return x2.id; })); }); }
     if (d.connect) { var rr = window.GymSync.connect(document.getElementById('syncLink').value); if (rr.kind === 'ok') window.GymSync.flush(); render(); return toast(rr.text); }
     if (d.openday) { closeSheet(); if (!G.get(d.openday)) return; st.date = d.openday; st.fin = 0; st.screen = 'session'; setRest(null); return render(true); }
@@ -187,7 +188,7 @@
     if (d.pm) { a = d.pm.split(':'); x = ss.steps[+a[0]]; G.setNum(x, +a[1], a[2], Math.max(0, Math.round((G.n0(x.sets[+a[1]][a[2]]) + parseFloat(a[3])) * 100) / 100)); return render(); }
     if (d.warm) { a = d.warm.split(':'); x = ss.steps[+a[0]]; x.sets[+a[1]].warm = !x.sets[+a[1]].warm; closeSheet(); toast('Set ' + (+a[1] + 1) + (x.sets[+a[1]].warm ? ' is a warm-up, it does not count.' : ' counts again.')); return render(); }
     if (d.more) return more(+d.more);
-    if (d.rest) { if (d.rest === 'skip') setRest(null); else if (rest) { rest.end = Math.max(Date.now(), Math.max(rest.end, d.rest > 0 ? Date.now() : 0) + d.rest * 1000); rest.rung = 0; rest.total = Math.max(rest.total, (rest.end - Date.now()) / 1000); } G.keep(); return tickClock(); }
+    if (d.rest) { if (d.rest === 'skip') setRest(null); else if (rest) { rest.end = Math.max(Date.now(), Math.max(rest.end, d.rest > 0 ? Date.now() : 0) + d.rest * 1000); rest.rung = 0; rest.total = Math.max(rest.total, (rest.end - Date.now()) / 1000); } kept(); return tickClock(); }
     if (d.kept) { G.setKept(ss, d.kept); closeSheet(); return render(true); }
     if (d.add) { G.addSet(ss.steps[+d.add]); closeSheet(); return render(); }
     if (d.notch) { a = d.notch.split(':'); x = ss.steps[+a[0]]; x.sets.forEach(function (z) { if (!z.done && z.kg !== '') { z.kg = Math.max(0, Math.round((G.n0(z.kg) + parseFloat(a[1])) * 100) / 100); z.typed = z.mine = true; } }); closeSheet(); return render(); }
@@ -217,8 +218,8 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 21 };
-  if (G.v !== 21 || V.v !== 21 || !D || D.v !== 21 || !X || X.v !== 21 || !window.GymList) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 23 };
+  if (G.v !== 23 || V.v !== 23 || (window.Fill || {}).v !== 23 || !D || D.v !== 23 || !X || X.v !== 23 || !window.GymList) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
