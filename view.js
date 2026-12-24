@@ -39,7 +39,9 @@
 
   // one line on the front page: what a link just did, or a session that has not reached the computer for a day
   function note() { var m = window.GymNote; return m ? '<p class="note' + (m.kind === 'bad' ? ' bad' : '') + '">' + esc(m.text) + '</p>' : ''; }
-  function late() { var s = window.GymSync; return s && s.on() && s.late() ? '<p class="wk">' + esc(s.line().text) + '</p>' : ''; }
+  // a phone that is not linked says so where he would expect the computer to follow; the button opens Settings at Computer
+  function unlinked(text) { return '<p class="wk">' + esc(text) + '</p><button class="line flush" data-act="link">Link it</button>'; }
+  function late() { var s = window.GymSync, k = !s || s.on() ? 0 : G.past().filter(function (r) { return G.has(r) && (r.end || r.date < G.today()) && !G.isSent(r); }).length; if (k) return unlinked(k === 1 ? '1 session is only on this phone.' : k + ' sessions are only on this phone.'); return s && s.on() && s.late() ? '<p class="wk">' + esc(s.line().text) + '</p>' : ''; }
   var list = {
     home: function (ss) {
       return '<main class="home list"><header class="hh both"><b>Gym</b><a href="food.html">Food</a>' + gear() + '</header><h1>' + when(ss.date) + '</h1><nav class="days" aria-label="This week" style="--n:' + G.week().length + '">' + G.week().map(function (d) { return '<button data-day="' + d.date + '"' + (d.date === ss.date ? ' aria-current="date"' : '') + '><b>' + d.name.slice(0, 3) + '</b><small>' + (d.done ? 'done' : d.today ? 'today' : G.dmy(d.date).slice(0, 5)) + '</small></button>'; }).join('') + '</nav>' +
@@ -51,5 +53,5 @@
     }
   };
 
-  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 25 };
+  window.GV = { unlinked: unlinked, esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 25 };
 })();

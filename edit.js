@@ -12,8 +12,10 @@
   function span(d) { var a = D.day(d); return [a.start + ' to ' + D.endOf(a)].concat(D.moved(d)).join(', on '); }
   function ed() { var e = st.edit = st.edit || {}; if (e.dow == null || !D.day(e.dow)) e.dow = D.dows()[0]; return e; }
 
+  // his days differ from the programme, or a change waits, and the phone is not linked: his calendar cannot know
+  function unlinked() { var s = window.GymSync; return s && !s.on() && (!D.isPlain() || s.daysWait()) ? window.GV.unlinked('Your calendar does not follow yet: this phone is not linked to the computer.') : ''; }
   function days() {
-    return '<main class="sub-page">' + topBar('home', 'My days') + undo() + '<ul class="hist">' + D.dows().map(function (d) { var a = D.day(d), k = D.items(d).length; return '<li><button data-e="day:' + d + '"><b>' + D.NAMES[d] + '</b><small>' + esc(D.title(d)) + ', ' + span(d) + ', ' + (k ? n(k, 'exercise', 'exercises') : 'nothing in it yet') + '</small></button></li>'; }).join('') + '</ul>' + (D.free().length && !D.bad() ? '<button class="line flush" data-e="addday">Add a day</button>' : '') + (D.isPlain() && !D.bad() ? '' : '<button class="line flush" data-e="back16">Back to my programme</button>') + (D.last() ? '<button class="line flush" data-e="log">What I changed</button>' : '') + notes() + '</main>';
+    return '<main class="sub-page">' + topBar('home', 'My days') + undo() + unlinked() + '<ul class="hist">' + D.dows().map(function (d) { var a = D.day(d), k = D.items(d).length; return '<li><button data-e="day:' + d + '"><b>' + D.NAMES[d] + '</b><small>' + esc(D.title(d)) + ', ' + span(d) + ', ' + (k ? n(k, 'exercise', 'exercises') : 'nothing in it yet') + '</small></button></li>'; }).join('') + '</ul>' + (D.free().length && !D.bad() ? '<button class="line flush" data-e="addday">Add a day</button>' : '') + (D.isPlain() && !D.bad() ? '' : '<button class="line flush" data-e="back16">Back to my programme</button>') + (D.last() ? '<button class="line flush" data-e="log">What I changed</button>' : '') + notes() + '</main>';
   }
   // how one exercise of a day reads: his numbers, or the programme's as they stand today
   function step(d, i) { var a = stepsOf(d); return a.filter(function (x) { return x.item === i; })[0] || null; }

@@ -2,7 +2,8 @@
 
 ## In short
 - **Gym** and **Food** are the two words at the top. The app opens on the one you used last.
-- What you eat stays on your phone. Finished gym sessions go to your computer by themselves, and so does a change of your days, their times or names: your calendar follows, usually within a quarter of an hour. Without a signal it goes later. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- What you eat stays on your phone. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- **Link the phone once:** in Gym, the settings mark, Computer: paste the link from the computer, Use this link. From then on finished gym sessions go to your computer by themselves, and so does a change of your days, their times or names: your calendar follows, usually within a quarter of an hour. Without a signal it goes later.
 - Nothing here needs AI.
 
 ## Gym
@@ -30,6 +31,7 @@
 | The page does not open | Open it once with a signal |
 | A number looks wrong | Three dots beside the meal, then look at the grams. Settings, Check the figures, tests the sums |
 | "Last copied to your computer ... days ago" | Press it and save the file |
+| The computer or the calendar does not have it | Settings, Computer: paste the link from the computer, Use this link |
 | "Could not keep the last press" | The phone is full. Copy to the computer, then free some space |
 | "This is the copy from the day before" | Today's record was damaged. Press today's meals again |
 | A put back went wrong | Settings, Records put aside: pick the one to bring back. The last two are there. What you ate since stays |

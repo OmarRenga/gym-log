@@ -1,0 +1,32 @@
+// A phone that is not linked to the computer says so, and one link sends everything that waited (24/12/2026). Hidden phone-sized Chrome, made-up sessions, a made-up form; nothing leaves this PC. Run: node tests/link.test.js
+'use strict';
+const assert = require('assert'), K = require('./kit.js'), wait = K.wait, fails = []; let n = 0, kit;
+const ex = (name, key, c, s) => ({ name, key, sets: Array.from({ length: c }, (_, i) => Object.assign({ n: i }, s)) }), ses = (d, day) => ({ id: 'session-' + d, date: d, day, week: 1, practice: false, kept: 'full', source: 'Phone', painAfter: 1, end: d + 'T17:10:00', tests: {}, exercises: [ex('Bench press', 'bench', 3, { kg: 40, reps: 10 })], cardio: [], body: {} });
+const base = (list, sent) => ({ handle: 5, dbMax: 50, cableStep: 2.5, dbStep: 5, equipSet1812: 1, sent: sent || {}, sessions: Object.fromEntries(list.map((d) => [d, ses(d, 'Day 1: Runs and legs')])) });
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfakefakefake/formResponse', CODE = 'test-code-1234567890', ENTRY = 'entry.987654', LINK = 'https://omarrenga.github.io/gym-log/gym-session.html#sync=' + Buffer.from(JSON.stringify({ u: FORM, e: ENTRY, c: CODE })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const NOT = /Your calendar does not follow yet: this phone is not linked to the computer\./, ONLY = /only on this phone/;
+const t = async (name, fn) => { const b = []; try { await fn((x) => b.push(x)); if (b.length) throw new Error(b.slice(0, 6).join('\n     ')); n++; console.log('ok   ' + name); } catch (e) { fails.push(name + '\n     ' + String(e.stack).split('\n').slice(0, 7).join('\n     ')); } };
+
+(async () => {
+  kit = await K.start();
+  for (const o of [{}, { dark: true }, { small: true }, { small: true, dark: true }]) await t('not linked, then linked: My days, the front page and Settings' + (o.small ? ', small phone' : '') + (o.dark ? ', dark' : ''), async (bad) => {
+    const posts = [], p = await kit.page({ ...o, bad, now: '2026-12-29T10:00:00' }); await p.setRequestInterception(true); p.on('request', (q) => { const u = q.url(); if (u === FORM) { posts.push(new URLSearchParams(q.postData() || '').get(ENTRY)); return q.respond({ status: 200, contentType: 'text/html', body: 'ok' }); } if (!u.startsWith(kit.base) && !/^(data|blob):/.test(u)) { bad('asked for ' + u); return q.abort(); } q.continue(); });
+    const text = () => p.evaluate(() => document.body.innerText), aud = async (w) => (await p.evaluate(K.audit)).forEach((x) => bad(w + ': ' + x)), home = () => p.go('index.html?home=1'), myDays = async () => { await home(); await p.tap('[data-go=days]'); };
+    // atComputer: the button of either place opens Settings, and the field for the link is on the screen
+    const atComputer = async (w) => { await p.tap('[data-act=link]'); await wait(60); assert(/Settings/.test(await text()), w); const r = await p.$eval('#syncLink', (e) => { const b = e.getBoundingClientRect(); return [b.top, b.bottom, innerHeight]; }); assert(r[0] >= 0 && r[1] <= r[2], w + ': the field for the link is not on the screen: ' + r); };
+    // nothing saved, nothing changed: no line anywhere
+    await p.seed(base([])); await home(); assert(!ONLY.test(await text()) && !(await p.$('[data-act=link]')), 'nothing saved: no line'); await p.tap('[data-go=days]'); assert(!NOT.test(await text()) && !(await p.$('[data-act=link]')), 'nothing changed: no line');
+    // sessions that never went: one, three, and one of them sent by hand
+    await p.seed(base(['2026-12-28'])); await home(); assert(/(^|\n)1 session is only on this phone\.\n/.test(await text()), await text()); await aud('front page, one session'); await atComputer('front page'); assert(/1 session is not sent yet/.test(await text()), 'Settings says another number');
+    await p.seed(base(['2026-12-23', '2026-12-24', '2026-12-28'])); await home(); assert(/3 sessions are only on this phone\./.test(await text()), await text()); await p.seed(base(['2026-12-23', '2026-12-24', '2026-12-28'], { '2026-12-23': '2026-12-23T18:00:00' })); await home(); assert(/2 sessions are only on this phone\./.test(await text()), 'one was sent by hand');
+    // he changes a day, looks at My days, follows the button, pastes the link
+    await p.evaluate(() => window.GD.times(3, '18:00', 75)); await myDays(); assert(NOT.test(await text()), await text()); await aud('My days'); await atComputer('My days'); assert(/Paste the link from the computer once\. Your sessions and your days then go by themselves\./.test(await text())); await aud('Settings'); assert.strictEqual(posts.length, 0, 'something left without a link');
+    await p.type('#syncLink', LINK); await p.tap('[data-connect]'); await wait(400); assert(/Done\. Your sessions and changes of your days now go to the computer by themselves\./.test(await text()), await text()); await aud('Settings after the link'); assert(!(await p.$('#syncLink')));
+    const days = posts.filter((x) => /^GYMPLAN1\|/.test(x)); assert.strictEqual(days.length, 1, 'the change from before the link: ' + days.length); assert.deepStrictEqual(JSON.parse(days[0].split('|').slice(2).join('|')).days[3], ['18:00', '19:15', '']); ['2026-12-24', '2026-12-28'].forEach((d) => assert.strictEqual(posts.filter((x) => /^GYM1\|/.test(x) && x.includes('"date":"' + d + '"')).length, 1, d));
+    await home(); assert(!ONLY.test(await text()) && !(await p.$('[data-act=link]')), 'linked: the front page has no line'); await p.tap('[data-go=days]'); assert(!NOT.test(await text()) && !(await p.$('[data-act=link]')), 'linked: My days has no line'); await p.kitCtx.close();
+  });
+  await t('a change that still waits is said, also when his days are the programme again', async (bad) => {
+    const p = await kit.page({ bad, now: '2026-12-29T10:00:00' }), text = () => p.evaluate(() => document.body.innerText); await p.seed(base([])); await p.go('index.html?home=1'); await p.evaluate(() => { window.GD.times(3, '18:00', 75); window.GD.undo(); }); assert(await p.evaluate(() => window.GD.isPlain())); await p.tap('[data-go=days]'); assert(NOT.test(await text()), await text()); await p.kitCtx.close();
+  });
+  await kit.stop(); console.log(n + ' passed' + (fails.length ? ', ' + fails.length + ' FAILED:\n' + fails.join('\n') : '')); process.exit(fails.length ? 1 : 0);
+})().catch(async (e) => { console.log(e.stack); if (kit) await kit.stop(); process.exit(2); });
