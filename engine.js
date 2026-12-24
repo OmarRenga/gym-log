@@ -170,7 +170,7 @@
   function easyBike(id, min, name, guide, note) { return { id: id, key: 'easy', kind: 'ride', name: name, full: name, guide: guide, notes: [note], test: false, efforts: null, hr: [125, 145], rest: 0, sets: [{ min: min, km: '', hr: '', lastKm: null, done: false }] }; }
   function runInfo(x) { return { runs: x.sets.length, dist: x.dist, effort: x.effort, rest: x.restWord, step: x.stepName }; }
   // the easy bike in place of the runs, with his reason; the runs are kept inside it, so he can go back
-  function bikeForRuns(ss, i, why) { var x = ss.steps[i]; if (why !== '' && !x.orig && x.sets.some(function (z) { return z.done; })) return; if (why === '') { if (x.orig) ss.steps[i] = x.orig; return; } if (x.orig) { x.why = why; return; } var b = easyBike('runs-bike', 10, 'Easy bike', 'In place of the runs, heart rate 125 to 145', 'Never move the runs to another day.'); b.orig = x; b.runs = runInfo(x); b.why = why; ss.steps[i] = b; }
+  function bikeForRuns(ss, i, why) { var x = ss.steps[i]; if (why !== '' && !x.orig && x.sets.some(function (z) { return z.done; })) return; if (why === '') { if (x.orig && x.sets[0].done) return 'The easy bike is ticked. Take that back first.'; if (x.orig) ss.steps[i] = x.orig; return; } if (x.orig) { x.why = why; return; } var b = easyBike('runs-bike', 10, 'Easy bike', 'In place of the runs, heart rate 125 to 145', 'Never move the runs to another day.'); b.orig = x; b.runs = runInfo(x); b.why = why; ss.steps[i] = b; }
   function swapStep(x, dow) {
     var was = 'In place of: ' + x.full + '.';
     if (x.key === 'runs') { var eb = easyBike('sw-runs', 10, 'Easy bike', 'Heart rate 125 to 145', was + ' No running with your back at 3 or more.'); eb.runs = runInfo(x); eb.item = x.item; eb.why = 'back'; return eb; }
@@ -212,7 +212,8 @@
     return { date: date, dow: wd, src: dow, plan: planKey(date), week: f.week, type: f.type, practice: f.practice, day: as ? s.day : NAMES[wd], title: as ? s.title : D.titleOf(day), inPlan: true, kept: kept, steps: steps, start: null, end: null, pain: null, tight: '', foot: '', body: {}, at: 0 };
   }
   // what the filled numbers of a day were made from: the sessions before it. When one of them is entered or corrected later, the numbers he has not touched are filled in again.
-  function made(date) { var s = JSON.stringify(sessionsBefore(date).map(function (d) { return REAL.sessions[d]; })), h = 5381, i; for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
+  var madeOf = null, madeOn = {};   // worked out once for each read of the saved sessions
+  function made(date) { if (madeOf !== REAL) { madeOf = REAL; madeOn = {}; } if (madeOn[date]) return madeOn[date]; var s = JSON.stringify(sessionsBefore(date).map(function (d) { return REAL.sessions[d]; })), h = 5381, i; for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return madeOn[date] = s.length + ':' + h; }
   // RULE: the version he chose belongs to the day (st.chose). Only his own press changes it, never a change of the day, the plan, the equipment or another session.
   function get(date) {
     var ss = st.days[date], r = REAL.sessions[date] || null, t = recText(date), from = made(date), want = (st.chose || {})[date]; if (ss && ss.from !== from && ss.sig === t) { if (ss.end && !ss.again || !(anyDone(ss) || typedAny(ss))) { delete st.days[date]; ss = null; } else { var w0 = JSON.stringify(record(ss)); if (planOf(date)) merge(ss, ss.kept); if (ss.base === w0) ss.base = JSON.stringify(record(ss)); ss.from = from; ss.plan = planKey(date); } }
