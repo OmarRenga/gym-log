@@ -13,6 +13,7 @@
 - **Your own exercise that is a run:** say so when you make it, and it follows the lower-back rule.
 - **Runs:** the line under a run says when to run and when to take the easy bike. It is there for runs you add too.
 - **A change on a training day itself:** your calendar and the computer take it for today too, as long as you press it before the start. After that it counts from the next time that day comes.
+- **A gym day changed on the computer** (My week) changes your calendar, not this phone. Change it here too, or only here.
 - **After week 13:** weeks 10 to 13 come again, and the number goes on, until you have a new programme.
 - **All of it back as it was:** My days, Back to my programme. Finished sessions never change.
 
