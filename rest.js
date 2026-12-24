@@ -38,6 +38,9 @@
     return level(mark(x) !== 'small' && x.unit === 'reps' && z.v > 0 && z.v <= 5 ? 'heavy' : mark(x), ss.type);
   }
 
+  // is the rest after set j the exercise's own rule? Not after a warm-up or a test set, and not in a lighter week: such a rest is an exception, and Keep would make it the rest after every set
+  function plain(ss, x, j) { if (x.kind !== 'lift') return false; if (by(ss, x) !== 'table') return true; var z = x.sets[j] || {}; return !z.warm && !z.test && !x.testOnly && ss.type !== 'lighter'; }
+
   // ---- the sound. tones() only writes three tones on a sound context, so a test can read what it really plays
   function tones(c, out, kind, at) {
     var L = kind === 'bell' ? [[880, 0, 0.55], [880, 0.6, 0.55], [880, 1.2, 0.8]] : kind === 'rising' ? [[784, 0, 0.24], [988, 0.34, 0.24], [1319, 0.68, 0.45]] : [[1175, 0, 0.2], [1175, 0.32, 0.2], [1175, 0.64, 0.34]], made = [];
@@ -46,12 +49,16 @@
     return made;
   }
   var ctx = null, out = null, nodes = [], done = null, busy = false;
+  // old: a lock, a call or another app came between, or it stood still for two seconds; it may say "running" and give nothing, so his next touch makes a new one. mute: since when it has not been running while a rest runs. clock: where its own time stood at the last look
+  var old = false, mute = 0, clock = -1, QUIET = 2000;
+  function runs() { if (!ctx) return false; if (ctx.state === 'interrupted') old = true; var c = ctx.currentTime, on = ctx.state === 'running' && c !== clock; clock = c; return on; }
   function session(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) {} }
   function can() { return !!(window.AudioContext || window.webkitAudioContext); }
-  // starts the sound under his finger, still silent and beside his music, so that the alarm needs no press later. Gives whether it runs
-  function wake() {
+  // starts the sound under his finger, still silent and beside his music, so that the alarm needs no press later. Gives whether it runs. finger: called under his touch, the only moment at which a new sound may start
+  function wake(finger) {
     if (!can()) return Promise.resolve(false);
-    try { if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'running') return Promise.resolve(true); var c = ctx; return Promise.race([c.resume().then(function () { return c.state === 'running'; }, function () { return false; }), new Promise(function (r) { setTimeout(function () { r(c.state === 'running'); }, 1500); })]); } catch (e) { return Promise.resolve(false); }
+    try { if (ctx && finger && (old || ctx.state === 'interrupted')) { var gone = ctx; ctx = null; try { gone.close().catch(function () {}); } catch (e) {} } if (!ctx) old = false;
+      if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'running') return Promise.resolve(true); var c = ctx; return Promise.race([c.resume().then(function () { return c.state === 'running'; }, function () { return false; }), new Promise(function (r) { setTimeout(function () { r(c.state === 'running'); }, 1500); })]); } catch (e) { return Promise.resolve(false); }
   }
   function play(rounds, soft) {
     hush(); if (!ctx || ctx.state !== 'running') return false; if (S.loud && !soft) session('playback'); out = ctx.createGain(); out.gain.value = soft ? 0.18 : 0.9; out.connect(ctx.destination); var at = ctx.currentTime + (S.loud && !soft ? 0.15 : 0.03), i;
@@ -61,7 +68,7 @@
   function shake(rounds) { try { if (navigator.vibrate) { var p = [], i; for (i = 0; i < rounds; i++) p = p.concat([200, 120, 200, 120, 340, GAP * 1000 - 980]); navigator.vibrate(p); } } catch (e) {} }
   function hush() { clearTimeout(done); if (!busy && !nodes.length) return; nodes.forEach(function (o) { try { o.stop(); } catch (e) {} }); nodes = []; if (out) { try { out.disconnect(); } catch (e) {} out = null; } busy = false; session('auto'); try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {} }
   function sleep() { if (ctx && ctx.state === 'running' && !busy) { try { ctx.suspend().catch(function () {}); } catch (e) {} } }
-  function hear() { busy = true; wake().then(function (ok) { if (!ok) { busy = false; return; } play(1); }); }
+  function hear() { busy = true; wake(true).then(function (ok) { if (!ok) { busy = false; return; } play(1); }); }
 
   // ---- the screen stays on while a rest runs and while the alarm rings, and not after
   var lock = null, want = false, asking = false, refused = false;
@@ -70,28 +77,30 @@
     asking = true; navigator.wakeLock.request('screen').then(function (l) { asking = false; if (!want) { l.release().catch(function () {}); return; } lock = l; l.addEventListener('release', function () { if (lock === l) lock = null; }); }, function () { asking = false; refused = true; });
   }
 
-  // ---- the rest that runs: { end, total, rung, sec, why, name, item, dow, changed, kept, pre }. It is saved with the open day, so it goes on after the app was closed
+  // ---- the rest that runs: { end, total, rung, sec, why, name, item, id, date, plain, changed, pre }. It is saved with the open day, so it goes on after the app was closed
   var A = null, trial = '', shown = '';
   function begin(ss, x, j) {
     var a = after(ss, x, j), now = Date.now(), r = A.get(); hush(); trial = ''; if (!(a.sec > 0)) { if (r && r.end <= now) A.set(null); return; }
-    A.set({ end: now + a.sec * 1000, total: a.sec, rung: 0, sec: a.sec, why: a.why, name: x.name, item: x.item == null ? null : x.item, id: x.id, date: ss.date }); refused = false; if (S.on) wake();
+    A.set({ end: now + a.sec * 1000, total: a.sec, rung: 0, sec: a.sec, why: a.why, name: x.name, item: x.item == null ? null : x.item, id: x.id, date: ss.date, plain: plain(ss, x, j) }); refused = false; mute = 0; if (S.on) wake(true);
   }
-  // can this time be kept for the exercise? Only for an exercise that stands in his day as it is now, not for the gentler one of today
-  function place(r) { var ss = r.item == null ? null : A.ses(), x = ss && ss.date === r.date && ss.steps.filter(function (q) { return q.item === r.item && q.id === r.id; })[0]; return x && x.kind === 'lift' && !/^sw-/.test(x.id) && D.day(ss.dow) && ss.plan === JSON.stringify(D.day(ss.dow)) ? { dow: ss.dow, i: x.item } : null; }
+  // can this time be kept for the exercise? Only where the rest is the exercise's own (plain), and only for an exercise that stands in his day as it is now, not for the gentler one of today
+  function place(r) { var ss = r.item == null || !r.plain ? null : A.ses(), x = ss && ss.date === r.date && ss.steps.filter(function (q) { return q.item === r.item && q.id === r.id; })[0]; return x && x.kind === 'lift' && !/^sw-/.test(x.id) && D.day(ss.dow) && ss.plan === JSON.stringify(D.day(ss.dow)) ? { dow: ss.dow, i: x.item } : null; }
   function ring(r) {
     if (!S.on) return; shake(ROUNDS); if (ctx && ctx.state === 'running') { play(ROUNDS); return; } var end = r.end; busy = true;
     wake().then(function (ok) { var q = A.get(); if (busy && !nodes.length) busy = false; if (ok && q && q.end === end && !touched(q) && !document.hidden && Date.now() - end <= LATE * 1000) play(ROUNDS); });
   }
-  var touch = 0; function touched(r) { return touch >= r.rung; }
+  var touch = 0, lift = 0; function touched(r) { return touch >= r.rung; }
   function tick() {
     if (!A || document.hidden) return; var r = A.get(); if (!D.win.mine()) { hush(); awake(false); sleep(); return; }
     if (r && Date.now() - r.end > 3600e3) { A.set(null); A.kept(); r = null; }
-    if (!r) { awake(false); sleep(); show(null); return; }
-    var left = (r.end - Date.now()) / 1000;
+    if (!r) { mute = 0; awake(false); sleep(); show(null); return; }
+    var left = (r.end - Date.now()) / 1000; listen(left > 0);
     if (left <= 0 && !r.rung) { r.rung = Date.now(); A.say('Rest is over'); if (-left <= LATE) ring(r); A.kept(); }
     if (S.on && S.soft && left <= 10 && left > 8 && !r.pre && r.sec > 20) { r.pre = 1; if (ctx && ctx.state === 'running') play(1, true); } else if (left > 10) r.pre = 0;
     awake(left > 0 || busy); if (left <= 0 && !busy) sleep(); show(r, left);
   }
+  // does the sound run while the rest runs? The line in the bar goes a moment after his touch, not between his touch and its click, so that nothing moves under his finger
+  function listen(on) { if (!on || !S.on || !can()) { mute = 0; return; } if (!runs()) { mute = mute || Date.now(); if (Date.now() - mute >= QUIET && ctx) old = true; } else if (Date.now() - Math.max(touch, lift) > 400) mute = 0; }
   function show(r, left) {
     var el = A.el, on = !!r && A.screen() === 'session'; document.body.classList.toggle('resting', on); if (!on) { el.hidden = true; shown = ''; return; }
     if (el.hidden || !el.querySelector('.rb')) { el.innerHTML = '<div class="rx" hidden></div><div class="rb"><i></i><span><b></b><small></small></span><button data-rest="-15" aria-label="15 seconds less">−15</button><button data-rest="15" aria-label="15 seconds more">+15</button><button data-rest="skip">Skip</button></div>'; el.hidden = false; shown = ''; }
@@ -99,8 +108,9 @@
     el.querySelector('.rb b').textContent = over ? 'Go +' + mmss(Math.floor(-left)) : mmss(Math.ceil(left)); el.querySelector('.rb small').textContent = over ? 'since the rest ended' : r.sec ? mmss(r.sec) + ', ' + r.why : ''; el.querySelector('i').style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / r.total)) + ')';
     if (h !== shown) { shown = h; rx.innerHTML = h; rx.hidden = !h; }
   }
-  // at most one more line in the bar: keep the changed time, or hear the alarm once
+  // at most one more line in the bar: that it cannot ring yet, keep the changed time, or hear the alarm once
   function extra(r) {
+    if (mute && Date.now() - mute >= QUIET && !trial) return '<p>Touch once, then it can ring</p>';
     if (r.changed && place(r)) return '<button data-r="keep">Keep ' + mmss(r.sec) + ' for this exercise</button>';
     if (!S.on || S.heard || !can()) return ''; if (!trial) return '<button data-r="hear">Alarm between sets: press to hear it</button>';
     return (trial === 'loud' ? '<p>It now rings on silent. Music from other apps stops.</p>' : '') + '<button data-r="heard">Heard it</button><button data-r="nosound">No sound</button>';
@@ -109,7 +119,7 @@
     var r = A.get(), now = Date.now(); if (!r) return; var len = r.sec || r.total, left = (r.end - now) / 1000;
     if (left > 0) { r.end += by * 1000; r.sec = Math.max(LEAST, len + by); if (r.end <= now) { r.end = now; r.rung = now; } }   // he ended it himself: no alarm
     else if (by > 0) { r.sec = Math.ceil((len - left + by - 0.5) / STEP) * STEP; r.end = now + by * 1000; r.rung = 0; } else return;
-    r.total = Math.max(r.total, (r.end - now) / 1000); r.changed = true; r.why = 'your change'; if (S.on && r.end > now) wake();
+    r.total = Math.max(r.total, (r.end - now) / 1000); r.changed = true; r.why = 'your change'; if (S.on && r.end > now) wake(true);
   }
   function keep() {
     var r = A.get(), p = r && place(r); if (!p) return A.toast('This exercise is not in the day any more.'); var no = D.numbers(p.dow, p.i, { rest: r.sec }); if (no) return A.toast(no);
@@ -141,10 +151,10 @@
   }
   function start(api) {
     A = api; window.GX.pages.alarm = page;
-    // the first touch anywhere ends the alarm; each touch while a rest runs wakes a sound that a call or a locked screen put to sleep
+    // the first touch anywhere ends the alarm; each touch while a rest runs wakes the sound, and makes a new one after a lock, a call or another app
     window.addEventListener('pointerdown', function () { touch = Date.now(); hush(); }, true);
-    ['touchend', 'click', 'keydown'].forEach(function (n) { window.addEventListener(n, function (e) { if (n === 'keydown') { touch = Date.now(); hush(); } refused = false; var r = A.get(); if (r && S.on && r.end > Date.now()) wake(); }, true); });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); return; } refused = false; load(); var r = A.get(); if (r && S.on && r.end > Date.now()) wake(); tick(); });
+    ['touchend', 'click', 'keydown'].forEach(function (n) { window.addEventListener(n, function (e) { if (n === 'keydown') { touch = Date.now(); hush(); } else lift = Date.now(); refused = false; var r = A.get(); if (r && S.on && r.end > Date.now()) wake(true); }, true); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); old = !!ctx; mute = 0; return; } refused = false; mute = 0; load(); var r = A.get(); if (r && S.on && r.end > Date.now()) wake(); tick(); });
   }
-  window.GR = { v: 24.1, MARK: MARK, TABLE: TABLE, put: put, after: after, table: table, tones: tones, set: function () { return S; }, load: load, change: change, begin: begin, tick: tick, press: press, page: page, off: function () { hush(); awake(false); sleep(); }, start: start, word: function () { return S.on ? 'On' : 'Off'; } };
+  window.GR = { v: 24.1, MARK: MARK, TABLE: TABLE, put: put, after: after, table: table, tones: tones, set: function () { return S; }, load: load, change: change, begin: begin, tick: tick, press: press, page: page, sound: function () { return ctx; }, off: function () { hush(); awake(false); sleep(); }, start: start, word: function () { return S.on ? 'On' : 'Off'; } };
 })();
