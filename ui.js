@@ -218,7 +218,7 @@
   window.GU = { v: 24.1 };
   if (G.v !== 24.1 || V.v !== 24.1 || (window.Fill || {}).v !== 24.1 || !D || D.v !== 24.1 || !X || X.v !== 24.1 || !window.GymList || (window.OnePress || {}).v !== 24.1 || !R || R.v !== 24.1) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
-  R.start({ el: restEl, get: function () { return rest; }, set: setRest, ses: S, screen: function () { return stopped ? '' : st.screen; }, say: say, toast: toast, kept: kept, render: render, reveal: reveal, fresh: G.refill });
+  R.start({ el: restEl, get: function () { return rest; }, set: setRest, ses: S, screen: function () { return stopped ? '' : st.screen; }, say: say, toast: toast, kept: kept, render: render, reveal: reveal, fresh: G.rests });
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   q = new URLSearchParams(location.search); try { localStorage.setItem('gym-last', 'gym'); } catch (e) {} where(); render(true); if (window.GymNote && st.screen !== 'home') toast(window.GymNote.text);
