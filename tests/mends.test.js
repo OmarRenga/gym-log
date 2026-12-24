@@ -6,7 +6,7 @@ const assert = require('assert'), K = require('./kit.js'), wait = K.wait, fails 
 const D = '2026-12-31', DAY = 'index.html?d=' + D + '&s=1', sets = (r) => (r ? r.exercises.reduce((q, e) => q + e.sets.length, 0) : 0);
 const pad = async (p) => { for (let i = 0; i < 3 && await p.$('#sheet:not([hidden]) .keys'); i++) { await p.tap('[data-key="9"]'); await p.tap('[data-pok="1"]'); } };
 const tick = async (p) => { await p.tap('.row.next .tick'); await pad(p); await wait(380); }, untick = async (p) => { await p.tap('.row.done:not(.run) .tick'); await wait(40); };
-const store = async (p) => JSON.parse(await p.get()), line = (p) => p.evaluate(() => document.getElementById('sentLine').innerText), settings = async (p) => { await p.go('index.html?home=1'); await p.tap('[data-act=settings]'); };
+const J2 = JSON.stringify, store = async (p) => JSON.parse(await p.get()), line = (p) => p.evaluate(() => document.getElementById('sentLine').innerText), settings = async (p) => { await p.go('index.html?home=1'); await p.tap('[data-act=settings]'); };
 const part = async (name, fn) => { try { await fn(); ok(name); } catch (e) { bad(name + '\n       ' + String(e.message || e).slice(0, 700)); } };
 (async () => {
   const kit = await K.start(); try {
@@ -23,7 +23,7 @@ const part = async (name, fn) => { try { await fn(); ok(name); } catch (e) { bad
       await a.seed({ sessions: { [M]: run }, sent: {} }); await a.go('index.html?d=' + M + '&s=1'); await a.tap('.row.run.done .tick'); await wait(40); s = await store(a); assert.strictEqual(s.sessions[M].runs.done, false); assert.deepStrictEqual(s.older, [run], 'the finished runs are kept aside');
     });
 
-    // version 23: only the window touched last writes (rule 4), so the other one has to be opened again first; the test of version 22 let both write
+    // version 24: only the window touched last writes (rule 4), so the other one has to be opened again first; the test of version 22 let both write
     await part('"Send by hand" marks a day only when the file holds it as it is now, through the share sheet and through a download', async () => {
       const share = () => b.evaluate(() => { window.__files = []; navigator.canShare = () => true; navigator.share = (o) => new Promise((res) => { o.files[0].text().then((t) => window.__files.push(t)); window.__shared = res; }); });
       await a.seed(null); await a.go(DAY); await tick(a); await tick(a); await settings(b); assert.strictEqual(await line(b), '1 session is not sent yet.'); await share(); await b.tap('[data-send="1"]'); await wait(60);
@@ -57,6 +57,11 @@ const part = async (name, fn) => { try { await fn(); ok(name); } catch (e) { bad
     await part('an old gym-fill.js beside the new pages stops the app and touches nothing', async () => {
       const fs = require('fs'), path = require('path'), mix = {}; fs.readdirSync(K.ROOT).filter((f) => /\.(html|js|css|webmanifest|png|svg)$/.test(f)).forEach((f) => { mix['/' + f] = fs.readFileSync(path.join(K.ROOT, f)); }); const was = JSON.stringify({ sessions: { [D]: { id: 'session-' + D, date: D, exercises: [{ name: 'Back squat', key: 'squat', sets: [{ n: 0, kg: 60, reps: 5 }] }], cardio: [] } }, sent: {} });
       const c = await kit.page({ bad: () => {}, now: '2027-01-18T16:00:00' }); await c.seed(was); mix['/gym-fill.js'] = K.oldFiles()['/gym-fill.js']; kit.old = mix; await c.goto(kit.base + 'index.html', { waitUntil: 'load' }); await wait(150); kit.old = null; assert(/not all arrived/.test(await c.evaluate(() => document.body.innerText)), await c.evaluate(() => document.body.innerText.slice(0, 200))); assert.strictEqual(await c.get(), was);
+    });
+    await part('an update in the middle of a day keeps his ticks, a weight typed and not ticked, and the rest that runs (from 22 and from 23)', async () => {
+      const D3 = '2026-12-24', see = (p) => p.evaluate(() => { const g = window.GE, s = g.st.days[g.st.date] || g.get(g.st.date); return { screen: g.st.screen, kept: s.kept, end: g.st.rest && g.st.rest.end, sets: s.steps.map((x) => x.sets.map((z) => [!!z.done, z.kg, z.v])) }; }), type = async (p, q, d) => { await p.tap(q); for (const c of d) await p.tap('[data-key="' + c + '"]'); };
+      for (const [at, v] of [['b1cf847', 22], ['897ef92', 23]]) { const p = await kit.page({ bad, now: D3 + 'T16:00:00' }); await p.bringToFront(); kit.old = K.oldFiles(at); await p.seed({ handle: 5, dbMax: 50, cableStep: 2.5, dbStep: 5, equipSet1812: 1, sent: {}, sessions: {} }); await p.goto(kit.base + 'index.html?d=' + D3 + '&s=1', { waitUntil: 'load' }); await p.waitForFunction((n2) => window.GU && window.GU.v === n2, {}, v);
+        const q = await p.evaluate(() => [...document.querySelectorAll('[data-num$=":kg"]')].map((b2) => b2.dataset.num)); await type(p, '[data-num="' + q[0] + '"]', '42'); await p.tap('[data-pok="1"]'); await wait(400); await type(p, '[data-num="' + q[4] + '"]', '17'); await p.tap('[data-pok="0"]'); const was = await see(p); assert(was.end && J2(was).includes('42') && J2(was).includes('17') && J2(was).includes('true'), J2(was)); kit.old = null; await p.go('index.html'); assert.deepStrictEqual(await see(p), was, 'from version ' + v); await p.kitCtx.close(); }
     });
   } catch (e) { bad('STOPPED ' + (e.stack || e).toString().slice(0, 1500)); } finally { await kit.stop(); }
   console.log(fails.length ? 'FAILED ' + fails.length + '\n' + fails.join('\n') : n + ' passed'); process.exit(fails.length ? 1 : 0);

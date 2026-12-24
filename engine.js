@@ -14,7 +14,7 @@
   function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
   function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v23', V = 23;
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 24;
   var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
   // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
   function readKey(k, list) {
@@ -46,7 +46,7 @@
 
   // what is on the screen and what is typed but not ticked. Only a help: when it cannot be read it starts empty.
   var st = { v: V, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
-  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && (w0.v === V || (w0.v >= 19 && w0.v <= 22)) && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: V }); if (w0.v === 19 || w0.v === 22) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
+  try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && (w0.v === V || (w0.v >= 19 && w0.v <= 23)) && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: V }); if (w0.v === 19 || w0.v >= 22 && w0.v < V) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
   function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
   function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
   function typedAny(ss) { return ss.steps.some(function (x) { return x.orig || x.sets.some(function (z) { return z.typed || z.mine || z.added; }); }); }   // changed by him, though nothing is ticked yet

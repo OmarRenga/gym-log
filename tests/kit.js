@@ -2,7 +2,7 @@
 // All sessions here are made up. Needs puppeteer-core and Chrome: PUPPETEER_DIR and CHROME may be set. A missing one is a failure, not a pass.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
-const ROOT = path.join(__dirname, '..'), PUP = process.env.PUPPETEER_DIR || 'C:/Users/otema/.ttc/dev/tools/clicktest/node_modules', CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const ROOT = path.resolve(process.env.GYM_AT || path.join(__dirname, '..')), PUP = process.env.PUPPETEER_DIR || 'C:/Users/otema/.ttc/dev/tools/clicktest/node_modules', CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let puppeteer; try { puppeteer = require(path.join(PUP, 'puppeteer-core')); } catch (e) { console.log('NOT RUN: puppeteer-core not found in ' + PUP + '. This is a failure, not a pass.'); process.exit(2); }
 if (!fs.existsSync(CHROME)) { console.log('NOT RUN: Chrome not found at ' + CHROME + '. This is a failure, not a pass.'); process.exit(2); }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -19,7 +19,7 @@ async function start() {
   // a page of an iPhone's size, with its clock set to `now` ('2026-12-24T16:00:00') and running from there; bad = where faults go
   kit.page = async (o) => {
     const ctx = o.ctx || await kit.browser.createBrowserContext(), page = await ctx.newPage(); page.kitCtx = ctx; await page.setViewport(o.small ? { width: 360, height: 640, isMobile: true, hasTouch: true } : { width: 390, height: 844, isMobile: true, hasTouch: true });
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: o.dark ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: o.dark ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: o.glide ? 'no-preference' : 'reduce' }]);
     page.on('pageerror', (e) => o.bad('page error: ' + e.message)); page.on('dialog', (d) => { o.bad('a pop-up: ' + d.message()); d.accept(); });
     if (!o.worker) await page.setCacheEnabled(false);
     if (!o.worker) await page.evaluateOnNewDocument(() => { const none = { register: () => Promise.reject(new Error('off in this test')), addEventListener() {}, controller: null }; Object.defineProperty(navigator, 'serviceWorker', { get: () => none }); });

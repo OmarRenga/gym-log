@@ -43,5 +43,5 @@
     if (d.raise) { no = D.raise(+d.raise); return re(no, 'Your range is 100 kcal higher.'); }
     return false;
   };
-  window.FU = { v: 23 }; if (D.v !== 23 || !R || !window.FoodExamples || !window.FoodSheets || window.FoodSheets.v !== 21 || !window.GD || (window.OnePress || {}).v !== 23) return window.FoodHalf(); X.start();
+  window.FU = { v: 24 }; if (D.v !== 24 || !R || !window.FoodExamples || !window.FoodSheets || window.FoodSheets.v !== 21 || !window.GD || (window.OnePress || {}).v !== 24) return window.FoodHalf(); X.start();
 })();

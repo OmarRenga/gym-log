@@ -109,5 +109,5 @@
   document.addEventListener('change', function (ev) { if (ev.target.dataset && ev.target.dataset.f) { input(ev.target); A.keep(); } });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'find') ev.target.blur(); });
 
-  window.GX = { v: 23, start: function (api) { A = api; }, press: press, pages: { days: days, edit: edit, pick: pick, own: own }, open: function (dow, from) { st.edit = { dow: dow, from: from }; } };
+  window.GX = { v: 24, start: function (api) { A = api; }, press: press, pages: { days: days, edit: edit, pick: pick, own: own }, open: function (dow, from) { st.edit = { dow: dow, from: from }; } };
 })();

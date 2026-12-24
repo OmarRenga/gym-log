@@ -13,10 +13,12 @@
   function cell(i, j, k, v, unit, name, cls) { var b = v === '' || v == null; return '<button class="num' + (b ? ' blank' : '') + (cls ? ' ' + cls : '') + '" data-num="' + i + ':' + j + ':' + k + '" aria-label="' + esc(name + ', ' + (b ? 'not set' : f(v)) + ' ' + unit + ', change') + '"><b>' + (b ? '–' : esc(f(v))) + '</b><small>' + unit + '</small></button>'; }
   function idx(i, j, x, z) { return x.kind !== 'lift' ? '<span class="ix">' + (j + 1) + '</span>' : '<button class="ix' + (z.warm ? ' w' : '') + '" data-warm="' + i + ':' + j + '" aria-pressed="' + z.warm + '" aria-label="Set ' + (j + 1) + ', ' + (z.warm ? 'warm-up, does not count' : 'press to mark as warm-up') + '">' + (z.warm ? 'W' : z.test ? '<small>Test</small>' : j + 1) + '</button>'; }
   // the reps he could still have done: shown from the first logged set on, so it is seen before it is saved
-  function must(x, i) { var a = Math.max.apply(null, [0].concat(x.sets.map(function (z) { return !z.done && z.asks || 0; }))); return x.must && !G.doneN(x) ? '<p class="must">' + esc(x.must) + '</p>' + (a ? '<button class="soft" data-asked="' + i + '"><b>Take ' + f(a) + ' kg</b></button>' : '') : ''; }
+  // the lines above the sets stay when he ticks: a line that goes away pulls the next set under his finger. On a day gone by they are left out
+  function over(ss, x) { return G.doneN(x) && ss.end && ss.date < G.today(); }
+  function must(ss, x, i) { var a = Math.max.apply(null, [0].concat(x.sets.map(function (z) { return z.asks || 0; }))); return x.must && !over(ss, x) ? '<p class="must">' + esc(x.must) + '</p>' + (a ? '<button class="soft" data-asked="' + i + '"><b>Take ' + f(a) + ' kg</b></button>' : '') : ''; }
   function more(i, x) { var n = G.nextSet(x); return x.leftNow == null || (n >= 0 && n < x.sets.length - 1 && !G.doneN(x)) ? '' : '<button class="lft" data-left="' + i + '">Could still do<b>' + x.leftNow + ' more</b></button>'; }
-  // an exercise that loads the lower back says so, with the gentler one a press away; gone once he has begun it
-  function soft(ss, i, x) { return ss.kept === 'swap' || !x.load || x.orig || G.doneN(x) ? '' : '<button class="soft" data-soft="' + i + '">Loads the lower back.<b>Gentler: ' + esc(G.softName(x, ss.src)) + '</b></button>'; }
+  // an exercise that loads the lower back says so, with the gentler one a press away; once he has begun it the press only says so
+  function soft(ss, i, x) { return ss.kept === 'swap' || !x.load || x.orig || over(ss, x) ? '' : '<button class="soft" data-soft="' + i + '">Loads the lower back.<b>Gentler: ' + esc(G.softName(x, ss.src)) + '</b></button>'; }
   function what(x, j) { return x.kind === 'run' ? 'Run ' + (j + 1) : x.kind === 'ride' ? x.name : 'Set ' + (j + 1); }
   // one row: number, last time, figures, tick. Used by the list and by the open exercise
   function row(i, j, x, isNext) {
@@ -44,9 +46,9 @@
     },
     session: function (ss) {
       var at = G.nextStep(ss);
-      return bar(ss) + '<main class="s-list">' + ss.steps.map(function (x, i) { var nx = i === at ? G.nextSet(x) : -1; return '<section class="ex' + (G.isDone(x) ? ' all' : '') + '" data-ex="' + i + '"><div class="exh"><h2>' + esc(x.name) + '</h2><button class="ic" data-more="' + i + '" aria-label="Notes, past sessions and more for ' + esc(x.name) + '">' + I.more + '</button></div><p class="guide">' + esc(x.guide) + (x.kind === 'ride' && +x.sets[0].lastKm > 0 ? '. Last time ' + f(x.sets[0].lastKm) + ' km' : '') + '</p>' + must(x, i) + soft(ss, i, x) + x.sets.map(function (z, j) { return row(i, j, x, j === nx); }).join('') + more(i, x) + '</section>'; }).join('') + (D.day(ss.dow) && ss.inPlan && !ss.end ? '<button class="line mid" data-editday="' + ss.dow + '" data-from="session">Change this day</button>' : '') + '<button class="go end" data-act="finish">Finish</button></main>';
+      return bar(ss) + '<main class="s-list">' + ss.steps.map(function (x, i) { var nx = i === at ? G.nextSet(x) : -1; return '<section class="ex' + (G.isDone(x) ? ' all' : '') + '" data-ex="' + i + '"><div class="exh"><h2>' + esc(x.name) + '</h2><button class="ic" data-more="' + i + '" aria-label="Notes, past sessions and more for ' + esc(x.name) + '">' + I.more + '</button></div><p class="guide">' + esc(x.guide) + (x.kind === 'ride' && +x.sets[0].lastKm > 0 ? '. Last time ' + f(x.sets[0].lastKm) + ' km' : '') + '</p>' + must(ss, x, i) + soft(ss, i, x) + x.sets.map(function (z, j) { return row(i, j, x, j === nx); }).join('') + more(i, x) + '</section>'; }).join('') + (D.day(ss.dow) && ss.inPlan && !ss.end ? '<button class="line mid" data-editday="' + ss.dow + '" data-from="session">Change this day</button>' : '') + '<button class="go end" data-act="finish">Finish</button></main>';
     }
   };
 
-  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 23 };
+  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 24 };
 })();

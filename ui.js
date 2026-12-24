@@ -62,7 +62,8 @@
   function reveal() { var r = stage.querySelector('.row.next') || stage.querySelector('.go.end'); if (!r) return; var b = r.getBoundingClientRect(), h = stage.querySelector('.warn'), top = h ? h.getBoundingClientRect().bottom : 0, bot = innerHeight - (restEl.hidden ? 12 : restEl.offsetHeight + 12), ex = r.closest('[data-ex]'); if (b.bottom <= bot && b.top >= top) return; var t = b.top >= top && ex ? ex.getBoundingClientRect() : b, d = b.top < top ? b.top - top - 60 : Math.max(b.bottom - bot + 8, Math.min(t.top - top, b.bottom - bot + 160)); window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 
   // ---- sheets
-  function showSheet(html, label) { if (sheet.hidden) lastFocus = document.activeElement; sheet.innerHTML = '<div class="veil" data-veil></div><div class="panel" role="dialog" aria-modal="true" aria-label="' + esc(label) + '" tabindex="-1">' + html + '</div>'; sheet.hidden = false; stage.inert = true; restEl.inert = true; sheet.querySelector('.panel').focus({ preventScroll: true }); }
+  // onclick on the dark edge does nothing itself: without it (or a button) Safari on an iPhone sends no click for a plain area, and a tap beside the sheet does nothing
+  function showSheet(html, label) { if (sheet.hidden) lastFocus = document.activeElement; sheet.innerHTML = '<div class="veil" data-veil onclick="void 0"></div><div class="panel" role="dialog" aria-modal="true" aria-label="' + esc(label) + '" tabindex="-1">' + html + '</div>'; sheet.hidden = false; stage.inert = true; restEl.inert = true; sheet.querySelector('.panel').focus({ preventScroll: true }); }
   function closeSheet() { if (sheet.hidden) return; sheet.hidden = true; sheet.innerHTML = ''; stage.inert = false; restEl.inert = false; pad = null; if (lastFocus) { var k = keyOf(lastFocus), b = document.contains(lastFocus) ? lastFocus : k && stage.querySelector(k); if (b) b.focus({ preventScroll: true }); } }
   function head(t) { return '<div class="sh"><h2>' + esc(t) + '</h2><button class="txt" data-close>Close</button></div>'; }
 
@@ -107,6 +108,7 @@
   }
   // the gentler exercise: today only, or on this day from now on
   function soft(i) {
+    if (G.doneN(S().steps[i])) return toast('You have ticked sets of this one. Take those back first.');
     var ss = S(), x = ss.steps[i], n = G.softName(x, ss.src), e = D.TWIN[x.p] ? D.ex(D.TWIN[x.p]) : null, to = x.own ? x.soft : e && e.back, always = to && x.item != null && D.day(ss.dow) && ss.plan === JSON.stringify(D.day(ss.dow));
     showSheet(head(n) + '<p class="ask">In place of ' + esc(x.name) + ', which loads the lower back.</p><div class="pe col"><button class="go" ' + (x.kind === 'run' ? 'data-bike="' : 'data-softnow="') + i + '">Today only</button>' + (always ? '<button class="line" data-softplan="' + i + ':' + to + '">Every ' + G.NAMES[ss.dow] + ' from now on</button>' : '') + '<button class="line" data-close>Keep ' + esc(x.name) + '</button></div>', n);
   }
@@ -178,7 +180,7 @@
     if (d.editday) { X.open(+d.editday, d.from || 'home'); st.screen = 'edit'; return render(true); }
     if (d.soft) return soft(+d.soft);
     if (d.softnow) { a = G.soften(ss, +d.softnow); closeSheet(); render(); return a ? toast(a) : undefined; }
-    if (d.asked) { G.takeAsked(ss.steps[+d.asked]); return render(); }
+    if (d.asked) { x = ss.steps[+d.asked]; if (G.isDone(x)) return toast('Every set is ticked.'); G.takeAsked(x); return render(); }
     if (d.unsoft) { x = ss.steps[+d.unsoft]; if (G.doneN(x)) { closeSheet(); return toast('You have ticked sets of this one. Take those back first.'); } G.soften(ss, +d.unsoft); closeSheet(); return render(); }
     if (d.softplan) { a = d.softplan.split(':'); x = ss.steps[+a[0]]; var np = D.replace(ss.dow, x.item, a[1]); closeSheet(); render(); return toast(np || 'Changed on every ' + G.NAMES[ss.dow] + '. Undo is in My days.'); }
     if (d.act) { if (d.act === 'start') { st.screen = 'session'; render(true); reveal(); } else if (d.act === 'finish') finish(); else if (d.act === 'mode') mode(); else { if (d.act !== 'home') window.GymNote = null; st.screen = d.act; render(true); } return; }
@@ -218,8 +220,8 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 23 };
-  if (G.v !== 23 || V.v !== 23 || (window.Fill || {}).v !== 23 || !D || D.v !== 23 || !X || X.v !== 23 || !window.GymList || (window.OnePress || {}).v !== 23) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 24 };
+  if (G.v !== 24 || V.v !== 24 || (window.Fill || {}).v !== 24 || !D || D.v !== 24 || !X || X.v !== 24 || !window.GymList || (window.OnePress || {}).v !== 24) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
