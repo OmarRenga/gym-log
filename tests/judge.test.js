@@ -4,6 +4,7 @@
 // Y a second tap in the same place did something (every press in Food is tapped twice, the second time 0.25 to 0.45 s later on whatever may stand there)
 // E a full phone dropped a press, or more than two records put aside   T a tick not in the saved session   G a change of his days gone   W a window he did not touch last wrote
 'use strict';
+require('os').setPriority(require('os').constants.priority.PRIORITY_LOW);   // its long runs always go behind other people's work
 const fs = require('fs'), path = require('path'), vm = require('vm'), J = JSON.stringify, arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('at', path.join(__dirname, '..'))), RUNS = +arg('runs', 40), FROM = +arg('from', 1), SHOW = +arg('show', 0);
 const SRC = (fs.existsSync(path.join(ROOT, 'doublepress.js')) ? ['doublepress.js'] : []).concat(['gym-plan.js', 'gym-fill.js', 'exercises.js', 'days.js', 'engine.js', 'food/food-rules.js', 'food/food-sheets.js', 'food/food-data.js', 'food/food.js']).map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
