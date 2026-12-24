@@ -28,7 +28,9 @@ const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.
   fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(b); }); });
 const tmo = (p, ms, v) => Promise.race([p, new Promise((r) => setTimeout(() => r(v), ms))]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const isNew = (page) => tmo(page.evaluate(() => !!document.getElementById('stage') && !!document.getElementById('stage').innerHTML && !!window.GU).catch(() => undefined), 5000, undefined);
+const NEWV = +(fs.readFileSync(path.join(ROOT, 'ui.js'), 'utf8').match(/GU = \{ v: (\d+)/) || [])[1];   // the number inside the new page, so any two versions can be told apart
+if (!NEWV) die('NOT RUN: no version number found in ui.js.', 2);
+const isNew = (page) => tmo(page.evaluate((v) => !!document.getElementById('stage') && !!document.getElementById('stage').innerHTML && !!window.GU && window.GU.v === v, NEWV).catch(() => undefined), 5000, undefined);
 (async () => {
   try { cp.execFileSync('git', ['cat-file', '-e', OLD + ':sw.js'], { cwd: ROOT, stdio: 'ignore' }); } catch (e) { die('NOT RUN: old commit ' + OLD + ' not found in this repository.', 2); }
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port + '/';
