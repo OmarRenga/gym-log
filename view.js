@@ -7,7 +7,8 @@
   var BACK = 'Back pain 4+: no weights. 7+, or a numb or weak leg: stop, see a doctor or physiotherapist.';
   function u(x) { return x.unit === 'sec' ? 'sec' : 'reps'; }
   function pair(x, z) { if (!z) return ''; if (x.kind === 'run') return z.sec !== '' ? f(z.sec) + ' s' : ''; if (x.kind === 'ride') return f(z.min) + ' min' + (z.km !== '' && z.km != null ? ', ' + f(z.km) + ' km' : ''); var v = f(z.v) || '?'; return (x.hasKg && z.kg !== '' && z.kg != null ? f(z.kg) + ' × ' : '') + v + (x.unit === 'sec' ? ' s' : ''); }
-  function mode(ss) { return ss.inPlan ? '<button class="mode" data-act="mode">' + esc(G.KEPT[ss.kept] || G.KEPT.full) + I.down + '</button>' : '<span class="mode"></span>'; }
+  function mode(ss) { return ss.inPlan && G.inDays(ss.date) ?   // a day he took out after ticking sets has no other versions to choose from
+     '<button class="mode" data-act="mode">' + esc(G.KEPT[ss.kept] || G.KEPT.full) + I.down + '</button>' : '<span class="mode"></span>'; }
   function bar(ss) { var c = G.counts(ss); return '<header class="bar"><button class="ic" data-act="home" aria-label="Back to the front page">' + I.back + '</button><span class="clock" data-clock>0:00</span>' + mode(ss) + '<span class="cnt"><b>' + c.done + '</b>/' + c.total + '</span><button class="fin" data-act="finish">Finish</button></header><p class="warn" id="warn">' + BACK + '</p>'; }
   function tick(i, j, z, label) { return '<button class="tick' + (z.done ? ' on' : '') + '" data-tick="' + i + ':' + j + '" aria-pressed="' + z.done + '" aria-label="' + esc(label) + '"><i>' + I.tick + '</i></button>'; }
   function cell(i, j, k, v, unit, name, cls) { var b = v === '' || v == null; return '<button class="num' + (b ? ' blank' : '') + (cls ? ' ' + cls : '') + '" data-num="' + i + ':' + j + ':' + k + '" aria-label="' + esc(name + ', ' + (b ? 'not set' : f(v)) + ' ' + unit + ', change') + '"><b>' + (b ? '–' : esc(f(v))) + '</b><small>' + unit + '</small></button>'; }
