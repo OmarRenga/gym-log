@@ -65,7 +65,8 @@
       } else if (!ss.used && typedAny(ss)) ss.used = today();
     }
     var ds = Object.keys(st.days).sort(); ds.forEach(function (d) { var q = st.days[d]; if (d !== st.date && !q.used) delete st.days[d]; }); while ((ds = Object.keys(st.days).sort()).length > 4) delete st.days[ds[0] === st.date ? ds[1] : ds[0]];
-    try { D.put(WORK, JSON.stringify(st)); } catch (e) { bad = bad || FULL; }
+    // this day is what he is pressing on. When it does not fit, the oldest other day kept open here gives way; its ticks are in the saved session
+    for (;;) { try { D.put(WORK, JSON.stringify(st)); break; } catch (e) { ds = Object.keys(st.days).sort().filter(function (d) { return d !== st.date; }); if (!ds.length) { bad = bad || FULL; break; } delete st.days[ds[0]]; } }
     trouble = bad; return bad;
   }
   // equipment: his number; the standing numbers of 18/12/2026 until he sets one; blank when he cleared it in the earlier version
@@ -203,8 +204,8 @@
     if (kept === 'minimum') {
       if (dow === 3) steps = [easyBike('min-ride', 20, 'Easy ride or brisk walk', 'Warm-up included', 'The short version of Wednesday.')];
       else if (dow === 5) { var r5 = easyBike('min-ride', 17, 'Short bike', '3 hard x 1 min, 2 easy between', '5 minutes easy, 3 hard efforts of 1 minute with 2 minutes easy between, 5 minutes easy.'); r5.efforts = { n: 3, len: 1, easy: 2 }; steps = [r5]; }
-      else { var two = steps.filter(function (x) { return x.kind === 'lift' && !x.testOnly; }).slice(0, 2); two.forEach(function (x) { if (x.plain) { x.sets = x.plain; x.id += ':20'; x.testKey = ''; x.backoff = false; x.guide = x.range[0] + ' to ' + x.range[1] + ' reps, stop when you could do 2 more'; x.notes = x.notes.filter(function (q) { return !/test/i.test(q); }); } x.sets = x.sets.slice(0, 2); if (x.left != null) { x.left = x.leftNow = 2; if (!x.sets[0].test) x.guide = x.guide.replace(/could do \d+ more/, 'could do 2 more'); } });
-        var bug = steps.filter(function (x) { return x.key === 'deadbug'; })[0]; if (bug) { bug.sets = bug.sets.slice(0, 1); bug.guide = 'One set, ' + bug.guide; } else bug = plainLift('deadbug', 'Dead bug', 'One set, 8 is only a starting number', 1, null, 8, 'reps', 'The programme names one set and no number of reps.');
+      else { var bug = steps.filter(function (x) { return x.key === 'deadbug'; })[0], two = steps.filter(function (x) { return x.kind === 'lift' && !x.testOnly && x !== bug; }).slice(0, 2); two.forEach(function (x) { if (x.plain) { x.sets = x.plain; x.id += ':20'; x.testKey = ''; x.backoff = false; x.guide = x.range[0] + ' to ' + x.range[1] + ' reps, stop when you could do 2 more'; x.notes = x.notes.filter(function (q) { return !/test/i.test(q); }); } x.sets = x.sets.slice(0, 2); if (x.left != null) { x.left = x.leftNow = 2; if (!x.sets[0].test) x.guide = x.guide.replace(/could do \d+ more/, 'could do 2 more'); } });
+        if (bug) { bug.sets = bug.sets.slice(0, 1); bug.guide = 'One set, ' + bug.guide; } else bug = plainLift('deadbug', 'Dead bug', 'One set, 8 is only a starting number', 1, null, 8, 'reps', 'The programme names one set and no number of reps.');
         steps = [easyBike('min-warm', 2, 'Bike warm-up', 'Easy, 2 minutes', 'The short version starts here.'), plainLift('birddog', 'Bird-dog', 'One set, 8 is only a starting number', 1, null, 8, 'reps', 'The programme names one set and no number of reps.'), bug].concat(two); }
     }
     f.gaps.forEach(function (g) { if (GAP[g]) steps.forEach(function (x) { if (x.kind === 'lift' && !x.own && (x.db ? 'db' : x.cable ? 'cable' : '').match(GAP[g][0])) { x.gap = GAP[g][1]; x.notes.unshift(x.gap); } }); });
@@ -268,8 +269,9 @@
     var shown = n.steps.map(function (m) {
       var k = keyOfStep(m), x = all[k], y, d2;
       // the test lift and its plain two sets of the 20-minute version ('squat' and 'squat:20') are one exercise: what is ticked in one goes on in the other
-      if (/:20$/.test(k) && (y = all[k.slice(0, -3)]) && y.sets.some(function (z) { return z.done; })) { delete all[k.slice(0, -3)]; d2 = y.sets.filter(function (z) { return z.done; }).length; y.hidden = y.sets.filter(function (z) { return !z.done && ++d2 > 2; }); if (y.hidden.length) y.sets = y.sets.filter(function (z) { return y.hidden.indexOf(z) < 0; }); else delete y.hidden; y.item = m.item; return y; }
-      if ((y = all[k + ':20']) && y.sets.some(function (z) { return z.done; })) { x = x || whole(m); y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
+      if (/:20$/.test(k) && (y = all[k.slice(0, -3)]) && y.key === m.key && y.sets.some(function (z) { return z.done; })) { delete all[k.slice(0, -3)]; d2 = y.sets.filter(function (z) { return z.done; }).length; y.hidden = y.sets.filter(function (z) { return !z.done && ++d2 > 2; }); if (y.hidden.length) y.sets = y.sets.filter(function (z) { return y.hidden.indexOf(z) < 0; }); else delete y.hidden; y.item = m.item; return y; }
+      if ((y = all[k + ':20']) && y.key === (x || m).key && y.sets.some(function (z) { return z.done; })) { x = x || whole(m);   // not when one of them is the gentler exercise: a ticked set stays the exercise he did
+        y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
       if (!x && m.id === 'sw-runs' && (y = all.runs) && y.id === 'runs-bike' && y.sets[0].done) { delete all.runs; y.item = m.item; return y; }   // the easy bike in place of the runs is ticked already
       if (!x) return whole(m); delete all[k]; x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest;
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
@@ -297,7 +299,8 @@
   }
   // a typed weight that looks like a slip: more than half as much again, and at least 20 kg more. He is asked once, never stopped.
   function far(v, was) { return was > 0 && v > was * 1.5 && v - was >= 20; }
-  function addSet(x) { var l = x.sets[x.sets.length - 1], c = clone(l); c.done = false; delete c.more; delete c.f; c.test = false; c.warm = false; c.added = true; c.typed = false; c.o = 1 + Math.max.apply(null, x.sets.concat(x.hidden || []).map(function (z, n) { return z.o == null ? n : z.o; })); x.sets.push(c); }
+  function addSet(x) { var l = x.sets[x.sets.length - 1], c; if (l.test) l = (x.hidden || []).filter(function (z) { return !z.test; })[0] || l; c = clone(l); if (l.test && x.backoff && n0(c.kg) > 0) c.kg = Math.min(c.kg, Math.max(20, floor5(c.kg * 0.8)));   // a set added after a test set is an ordinary one
+    c.done = false; delete c.more; delete c.f; c.test = false; c.warm = false; c.added = true; c.typed = false; c.o = 1 + Math.max.apply(null, x.sets.concat(x.hidden || []).map(function (z, n) { return z.o == null ? n : z.o; })); x.sets.push(c); }
 
   // ---- the record: the shape the app has saved since 17/12/2026 (tests/record.test.js makes records with that version and compares)
   function same(z, k) { return !z.f || z.f[k] === '' || z.f[k] == null || String(z[k]) === String(z.f[k]); }

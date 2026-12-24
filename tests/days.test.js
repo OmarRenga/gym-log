@@ -180,4 +180,20 @@ t('What I changed keeps the number it was', () => { const p = phone('2026-12-29T
 t('a full phone: the oldest food record put aside gives way before a set of today is refused', () => {
   const p = phone('2026-12-28T15:00:00', { 'ttc-gym-session-v1': J(EQ), 'food-v1-asides': J({ v: 1, list: [1, 2, 3].map((at) => ({ at, raw: 'x'.repeat(9000), brought: [] })) }) }); p.limit = J(p.store).length + 200; const G = p.G; G.st.date = '2026-12-28'; const ss = G.get('2026-12-28'); ss.steps[1].sets.forEach((z, j) => { G.setNum(ss.steps[1], j, 'kg', 40); z.done = true; G.stamp(ss); }); assert.strictEqual(G.keep(), ''); assert(JSON.parse(p.store['ttc-gym-session-v1']).sessions['2026-12-28']); const l = JSON.parse(p.store['food-v1-asides']).list; assert(l.length < 3 && l[l.length - 1].at === 3, 'the newest stays');
 });
+
+// ---- found by the judge in runs 2001 to 3500: each failed on 331ede5
+const open1 = (d, s) => { const p = phone(d + 'T15:00:00', Object.assign({ 'ttc-gym-session-v1': J(EQ) }, s)); p.G.st.date = d; return p; }, tick1 = (p, ss, x, j) => { const z = x.sets[j || 0]; if (x.hasKg && !(+z.kg > 0)) p.G.setNum(x, j || 0, 'kg', 20); if (!(z.v > 0)) z.v = 8; z.done = true; p.G.stamp(ss); assert.strictEqual(p.G.keep(), ''); }, savedOf = (p, d) => JSON.parse(p.store['ttc-gym-session-v1']).sessions[d].exercises.map((e) => [e.key, e.sets.length]);
+t('the gentler squat and the squat of the 20 minutes stay two exercises: a ticked set is saved as the one he did', () => {
+  const d = '2027-01-18', p = open1(d), G = p.G; let ss = G.get(d); G.soften(ss, ss.steps.findIndex((x) => x.key === 'squat')); G.setKept(ss, 'minimum'); const x = ss.steps.find((q) => q.key === 'squat'); assert(x, 'the 20 minutes have the squat'); tick1(p, ss, x); assert.deepStrictEqual(savedOf(p, d), [['squat', 1]]); G.setKept(ss, 'full'); assert.strictEqual(G.keep(), ''); assert.deepStrictEqual(savedOf(p, d), [['squat', 1]]);
+  const q = open1(d); ss = q.G.get(d); q.G.setKept(ss, 'minimum'); q.G.soften(ss, ss.steps.findIndex((z) => z.key === 'squat')); tick1(q, ss, ss.steps.find((z) => z.key === 'sw-squat')); q.G.setKept(ss, 'full'); assert.strictEqual(q.G.keep(), ''); assert.deepStrictEqual(savedOf(q, d), [['sw-squat', 1]]);
+});
+t('Dead bug at the top of his day is once in the 20 minutes, and its tick stays when he changes the version', () => {
+  const d = '2026-12-28', p = open1(d), G = p.G; while (p.D.items(1).findIndex((x) => x.p === 'deadbug') > 1) assert.strictEqual(p.D.move(1, p.D.items(1).findIndex((x) => x.p === 'deadbug'), -1), ''); const ss = G.get(d); G.setKept(ss, 'minimum'); const l = ss.steps.filter((x) => x.key === 'deadbug'); assert.strictEqual(l.length, 1); tick1(p, ss, l[0]); G.setKept(ss, 'walk'); assert.strictEqual(G.keep(), ''); assert.deepStrictEqual(savedOf(p, d), [['deadbug', 1]]);
+});
+t('a set added after only the test set is ticked gets the ordinary weight, not the weight of the test', () => {
+  const d = '2027-01-18', p = open1(d), G = p.G, ss = G.get(d), x = ss.steps.find((q) => q.key === 'bench'); assert(x.sets[0].test); G.setNum(x, 0, 'kg', 60); tick1(p, ss, x); G.setKept(ss, 'walk'); const y = ss.steps.find((q) => q.key === 'bench'); assert.strictEqual(y.sets.length, 1); G.addSet(y); assert.strictEqual(+y.sets[1].kg, 45); assert(!y.sets[1].test);
+});
+t('a full phone: other days kept open give way before a tick or a version of today is refused', () => {
+  const p = open1('2026-12-28'); ['2026-12-28', '2026-12-30', '2026-12-31'].forEach((d) => { p.at(d + 'T16:00:00'); p.G.st.date = d; const ss = p.G.get(d); tick1(p, ss, ss.steps[0]); }); const d = '2027-01-01'; p.at(d + 'T16:00:00'); p.boot(); p.G.st.date = d; p.limit = J(p.store).length + 40; const ss = p.G.get(d); p.G.setKept(ss, 'minimum'); assert.strictEqual(p.G.keep(), ''); p.boot(); p.G.st.date = d; assert.strictEqual(p.G.get(d).kept, 'minimum');
+});
 console.log(n + ' passed' + (fails.length ? '\nFAILED ' + fails.length + '\n' + fails.join('\n') : '')); process.exit(fails.length ? 1 : 0);

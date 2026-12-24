@@ -73,7 +73,8 @@
     var need = function (parts) { (parts || []).forEach(function (x) { var id = x[0]; [oth, base].forEach(function (r) { if (r.foods[id] && !v.foods[id]) { v.foods[id] = clone(r.foods[id]); delete v.gone['foods|' + id]; } else if (r.pots[id] && !v.pots[id] && !pots[id]) { v.pots[id] = clone(r.pots[id]); delete v.gone['pots|' + id]; need(v.pots[id].parts); } }); }); };
     need(v.shop.extra.map(function (x) { return [x.food]; })); v.own.forEach(function (m) { need(m.parts); }); ['meals', 'pots'].forEach(function (g) { Object.keys(v[g]).forEach(function (id) { need(v[g][id].parts); }); });
     // a spreadsheet he took back stays taken back, also when an older record with its figures in it is the base
-    var off = {}; [base, oth].forEach(function (r) { (r.sheets || []).forEach(function (u) { if (v.gone['sheets|' + u.t]) off[u.t] = u; }); }); Object.keys(off).sort(function (x, y) { return y - x; }).forEach(function (t) { takeOut(v, clone(off[t]), v.gone['sheets|' + t], []); }); return v;
+    var off = {}; [base, oth].forEach(function (r) { (r.sheets || []).forEach(function (u) { if (v.gone['sheets|' + u.t]) off[u.t] = u; }); }); var gone = Object.keys(off).map(function (t) { return clone(off[t]); }).sort(function (x, y) { return y.t - x.t; }), left = v.sheets;
+    v.sheets = left.concat(gone); gone.forEach(function (u) { takeOut(v, u, v.gone['sheets|' + u.t], []); }); v.sheets = left; return v;   // all of them are there while one is taken out, so two taken back one after the other are both taken back (before)
   }
   function today(v) { return R.dayOf(Date.now(), (v || S).set.start); }
 
