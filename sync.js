@@ -3,7 +3,9 @@
    every finished session is posted to that form in the background (a plain form post, no sign-in on the phone); the PC reads the answers and ignores any without the code.
    The address and code are never in this public site: they arrive in the link after "#", which the website never receives, and stay in this phone's storage.
    "Sent" here means the post left the phone without a network error (the form's answer cannot be read back); the PC's own read is the real proof.
-   A post that fails is retried (page open, signal back, every minute while open) until it goes; unsent for 24 hours shows one plain line. */
+   A post that fails is retried (page open, signal back, every minute while open) until it goes; unsent for 24 hours shows one plain line.
+   His training days (24/12/2026): each change of a day, a time or a name is one line, with the moment he pressed: GYMPLAN1|<code>|{"at": ..., "days": {"3": ["18:00", "19:15", ""]}}. The computer puts it in
+   his calendar. The moment decides whether today still follows, so every change keeps its own line, and a line that did not leave waits here and goes later, in the order he pressed. */
 (function () {
   'use strict';
   var K = 'ttc-gym-sync-v1', SK = 'ttc-gym-session-v1', DAY = 24 * 3600 * 1000, busy = null, listeners = [];
@@ -29,16 +31,33 @@
   var arrived = null;
   (function () { if (/^#sync=/.test(location.hash || '')) { arrived = connect(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } })();
 
+  // the lines of his days that still have to go: c.days = [{ at, t }], c.dayt = the text of the newest one, sent or not
+  function noteDays(pressed) {
+    var D = window.GD, p = D && D.forPC && D.forPC(), c = st(), t = p && p.t; if (!t) return; var q = Array.isArray(c.days) ? c.days : [], last = q.length ? q[q.length - 1].t : c.dayt;
+    if (last === t || (last == null && p.plain)) return;   // the same as the computer has, or never changed: it has the programme
+    var now = Date.now(), m = pressed ? now : p.at, d = new Date(m); if (!m || m > now || d.toDateString() === new Date(now).toDateString()) m = now;   // found later, for example changed in the version before this one: the day of that press
+    c.days = q.concat([{ at: new Date(m).toISOString(), t: t }]).slice(-30); c.dayt = t; try { D.put(K, JSON.stringify(c)); } catch (e) {}   // a full phone: tried again each minute
+  }
+  var gone = {};   // what left while the phone was too full to write it down: not sent twice
+  function daysLeft() { var q = st().days; return Array.isArray(q) ? q.filter(function (x) { return !gone[x.at + x.t]; }) : []; }
+  function sendDays() {
+    noteDays(false); var l = daysLeft()[0], c = st(); if (!l) return Promise.resolve();
+    var b = new URLSearchParams(); b.set(c.e, 'GYMPLAN1|' + c.c + '|' + JSON.stringify({ at: l.at, days: JSON.parse(l.t) }));
+    return fetch(c.u, { method: 'POST', mode: 'no-cors', cache: 'no-store', body: b }).then(function () { gone[l.at + l.t] = 1; var c2 = st(); c2.days = daysLeft(); if (!c2.days.length) delete c2.days; wr(c2); return sendDays(); });
+  }
+  if (window.GD) hookDays(); else setTimeout(hookDays, 0);
+  function hookDays() { if (window.GD && window.GD.hook) window.GD.hook.changed = function () { noteDays(true); if (on()) setTimeout(flush, 0); }; }
+
   function pending() {
     var store = rd(SK) || {}, ss = store.sessions || {}, c = st(), t = today();
     return Object.keys(ss).sort().filter(function (d) { var r = ss[d]; return has(r) && (r.end || d < t) && c.sent[d] !== sig(r); });
   }
   function isSent(date, rec) { return on() && !!rec && st().sent[date] === sig(rec); }
-  function oldest() { var c = st(), o = 0; pending().forEach(function (d) { var t = Date.parse(c.q[d] || ''); if (t && (!o || t < o)) o = t; }); return o; }
+  function oldest() { var c = st(), o = daysLeft().length ? Date.parse(daysLeft()[0].at) || 0 : 0; pending().forEach(function (d) { var t = Date.parse(c.q[d] || ''); if (t && (!o || t < o)) o = t; }); return o; }
   function late() { var o = oldest(); return !!o && Date.now() - o > DAY; }
   function line() {
     if (!on()) return { kind: 'none', text: '' };
-    var p = pending(); if (!p.length) return { kind: 'ok', text: 'Sent, not confirmed by the PC. If a session is missing there, press Send by hand.' };
+    var p = pending(); if (!p.length && !daysLeft().length) return { kind: 'ok', text: 'Sent, not confirmed by the PC. If a session is missing there, press Send by hand.' };
     if (late()) return { kind: 'bad', text: 'Not sent to the PC yet: no connection.' };
     return { kind: 'wait', text: 'Waiting to send to the PC. It tries again by itself.' };
   }
@@ -47,7 +66,7 @@
   function flush() {
     if (!on()) return Promise.resolve(0); if (busy) return busy;
     var c0 = st(), p = pending(), now = new Date().toISOString(); p.forEach(function (d) { if (!c0.q[d]) c0.q[d] = now; }); wr(c0);
-    var store = rd(SK) || {}, n = 0, chain = Promise.resolve();
+    var n = 0, chain = sendDays().catch(function () {});   // his days first; when they do not go, the sessions still try
     p.forEach(function (d) {
       chain = chain.then(function () {
         var rec = (rd(SK) || {}).sessions && (rd(SK) || {}).sessions[d]; if (!rec) return;
@@ -55,10 +74,10 @@
       });
     });
     busy = chain.then(function () { return n; }, function () { return n; }).then(function (x) { busy = null; changed(); return x; });
-    void store; return busy;
+    return busy;
   }
   window.addEventListener('online', function () { flush(); });
-  setInterval(function () { if (pending().length) flush(); }, 60000);
+  setInterval(function () { if (pending().length || daysLeft().length) flush(); }, 60000);
   window.GymSync = { on: on, connect: connect, flush: flush, pending: pending, isSent: isSent, line: line, late: late, arrived: function () { return arrived; }, onChange: function (f) { listeners.push(f); } };
   setTimeout(flush, 300);
 })();

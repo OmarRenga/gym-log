@@ -7,7 +7,7 @@ let puppeteer; try { puppeteer = require(path.join(PUP, 'puppeteer-core')); } ca
 if (!fs.existsSync(CHROME)) { console.log('NOT RUN: Chrome not found at ' + CHROME + '. This is a failure, not a pass.'); process.exit(2); }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const V18 = 'b4b43d4', PHONE = 'b1cf847';   // version 18, and version 22, on his phone since 24/12/2026
-function oldFiles(at) { at = at || V18; const o = {}; cp.execFileSync('git', ['ls-tree', '--name-only', at], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(html|js|css|webmanifest|png|svg)$/.test(f)).forEach((f) => { o['/' + f] = cp.execFileSync('git', ['show', at + ':' + f], { cwd: ROOT, maxBuffer: 1e8 }); }); return o; }
+function oldFiles(at) { at = at || V18; const o = {}; cp.execFileSync('git', ['ls-tree', '-r', '--name-only', at], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(html|js|json|css|webmanifest|png|svg)$/.test(f) && !/^(tests|tools)\//.test(f)).forEach((f) => { o['/' + f] = cp.execFileSync('git', ['show', at + ':' + f], { cwd: ROOT, maxBuffer: 1e8 }); }); return o; }
 async function start() {
   const kit = { old: null, down: false, asked: [] };
   const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'); kit.asked.push(u); if (kit.down) return q.socket.destroy();
@@ -43,7 +43,7 @@ function audit() {
   while ((t = walk.nextNode())) { const s = t.nodeValue.trim(), e = t.parentElement; if (!s || !e || /SCRIPT|STYLE/.test(e.tagName) || !vis(e)) continue; const cs = getComputedStyle(e), fg = rgb(cs.color), bg = bgOf(e), a = lum(fg), b = lum(bg), c = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(cs.fontSize), big = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700);
     if (c < (big ? 3 : 4.5) && fg[3] !== 0) { const k = 'faint ' + c.toFixed(2) + ': ' + s.slice(0, 30); if (!seen[k]) { seen[k] = 1; out.push(k); } } if (px < 12) out.push('tiny text ' + px + ': ' + s.slice(0, 30)); if (/serif/i.test(cs.fontFamily.replace(/sans-serif/gi, '')) || /sitka|georgia/i.test(cs.fontFamily)) out.push('bookish font: ' + s.slice(0, 20));
     const m = Math.max(...fg.slice(0, 3)), n = Math.min(...fg.slice(0, 3)); if (m - n > 60 && fg[0] > fg[1] + 25 && fg[2] > fg[1] + 25) out.push('purple text: ' + s.slice(0, 20));
-    if (e.scrollWidth > e.clientWidth + 1 && cs.textOverflow === 'ellipsis' && e.clientWidth) out.push('cut off: ' + s.slice(0, 60)); if (s.length > 95 && !e.closest('#sheet')) out.push('long text on the screen: ' + s.slice(0, 60)); if (/NaN|undefined|null|\[object/.test(s)) out.push('broken word: ' + s.slice(0, 60)); }
+    if (e.scrollWidth > e.clientWidth + 1 && cs.textOverflow === 'ellipsis' && e.clientWidth) out.push('cut off: ' + s.slice(0, 60)); if (s.length > 95 && !e.closest('#sheet')) out.push('long text on the screen: ' + s.slice(0, 60)); if (/NaN|\baN\b|undefined|\bnull\b|Infinity|\[object|\d\d:\d\d to (?!\d\d:\d\d\b)/.test(s)) out.push('broken word: ' + s.slice(0, 60)); }
   return out;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -5,7 +5,7 @@
    'was' keeps, for each weekday, the day as it stood before a change: a session of an earlier date opens with the plan it was done with. */
 (function () {
   'use strict';
-  var KEY = 'gym-plan-mine-v1', V = 1, L = window.GymList, F = window.Fill, P = window.GYM_PLAN, KEEP = 40;
+  var KEY = 'gym-plan-mine-v1', V = 1, L = window.GymList, F = window.Fill, P = window.GYM_PLAN, T = window.Training, KEEP = 40;
   var NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [1, 2, 3, 4, 5, 6, 0], BIKE = /bike|ride|interval/i;
   // the programme's lifts and what they are in the list: the same muscles, the same mark, the same gentler exercise. The numbers of these stay the programme's.
   var TWIN = { squat: 'back-squat', bench: 'bench-press', benchblock: 'bench-press', pullup: 'pull-up', hipthrust: 'hip-thrust', deadbug: 'dead-bug', sideplank: 'side-plank', bridge: 'bridge', rdl: 'romanian-deadlift', incline: 'db-incline', pulldown: 'lat-pulldown', pulldownblock: 'lat-pulldown', split: 'split-squat', goblet: 'goblet-split', carry: 'suitcase-carry', runs: 'run-easy', ride: 'ride-steady', finisher: 'ride-easy' };
@@ -45,7 +45,7 @@
     doc.addEventListener('visibilitychange', function (ev) { if (doc.visibilityState !== 'visible' || mine()) return; ev.stopImmediatePropagation(); cover(); }, true);
     window.addEventListener('storage', function (ev) { if (ev.key === WIN && !mine()) cover(); }); window.addEventListener('pageshow', function (ev) { if (ev.persisted) location.reload(); });   // a page kept by the phone's Back is an old one: read again
   }
-  function write(v) { try { put(KEY, JSON.stringify(v)); } catch (e) { return FULL; } S = v; return ''; }
+  function write(v) { try { put(KEY, JSON.stringify(v)); } catch (e) { return FULL; } S = v; if (hook.changed) hook.changed(); return ''; }
   // one change: what = plain words for Undo; fn changes the copy and returns a reason to refuse, or nothing. Returns '' or the reason.
   function change(what, dows, fn) {
     if (!mine()) return OTHER; var r = read(); if (!r.ok) { bad = true; return BAD; } var v = r.v, before = { what: what, days: clone(v.days), own: clone(v.own), at: new Date().toISOString() }, no = fn(v); if (no) return no; if (JSON.stringify([before.days, before.own]) === JSON.stringify([v.days, v.own])) return '';
@@ -120,5 +120,16 @@
   function close() { var run = [], rdl = []; dows().forEach(function (d) { items(d).forEach(function (it) { if (it.p === 'runs' || it.x === 'run-easy' || (it.x && (exOf(it) || {}).run)) run.push(d); if (it.p === 'rdl' || /deadlift/.test(it.x || '') || it.x === 'good-morning' || it.x === 'db-rdl') rdl.push(d); }); }); return run.some(function (a) { return rdl.some(function (b) { var g = Math.abs(a - b); return Math.min(g, 7 - g) < 2; }); }); }
   function endOf(a) { var m = +a.start.slice(0, 2) * 60 + +a.start.slice(3) + a.min; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
 
-  window.GD = { v: 24, put: put, win: { mine: mine, take: take, cover: cover, OTHER: OTHER }, hook: hook, dayAt: dayAt, titleOf: titleOf, isLift: LIFT, programmeItems: programmeItems, bad: function () { return bad; }, load: load, isPlain: isPlain, dows: dows, day: day, items: items, title: title, label: label, exOf: exOf, ex: ex, gentler: gentler, kitWord: kitWord, find: find, addOwn: addOwn, dropOwn: dropOwn, own: function () { return S.own; }, add: add, replace: replace, remove: remove, move: move, numbers: numbers, rename: rename, times: times, free: free, addDay: addDay, removeDay: removeDay, copyDay: copyDay, moveDay: moveDay, undo: undo, last: last, changes: changes, programme: programme, close: close, endOf: endOf, TWIN: TWIN, NAMES: NAMES, WEEK: WEEK, BAD: BAD };
+  // ---- the times of one date, by the rules the computer uses too (gym-plan.js): 30/12/2026 and 04/01/2027 start at 16:30 while that weekday still has the programme's start; his own start wins
+  function endBy(a) { var e = endOf(a); return e > '23:59' ? '23:59' : e; }
+  function timesOn(date, a) { var d = new Date(date + 'T12:00:00').getDay(), t = {}; a = a || S.days[d]; if (!a) return null; t[d] = [a.start, endBy(a)]; return T.timesOn({ days: [d], times: t }, date); }
+  function moved(d) { var a = S.days[d], now = today(); return a ? Object.keys(T.MOVES).sort().filter(function (x) { var t = x >= now && new Date(x + 'T12:00:00').getDay() === d && timesOn(x, a); return t && t.start !== a.start; }).map(function (x) { var t = timesOn(x, a); return x.slice(8) + '/' + x.slice(5, 7) + ' ' + t.start + ' to ' + t.end; }) : []; }   // the dates ahead of a weekday that have another time, in words
+  // what the computer needs to know of his days: t = the text to compare and send, { weekday: [start, end, name] } with a name only when the day is not the programme's own; at = his last change; null while his days cannot be read
+  // Always from the phone's storage, never from what this window has in mind: a second window that is behind must not send the old days again
+  function forPC() {
+    var r = read(), o = {}, m = 0; if (!r.ok) return null; Object.keys(r.v.days).sort().forEach(function (d) { var a = r.v.days[d]; o[d] = [a.start, endBy(a), a.src === +d && !a.items && !a.name ? '' : titleOf(a)]; });
+    r.v.undo.forEach(function (u) { m = Math.max(m, Date.parse(u.at) || 0); }); Object.keys(r.v.was).forEach(function (d) { (r.v.was[d] || []).forEach(function (w) { m = Math.max(m, +w.to || 0); }); }); return { t: JSON.stringify(o), at: m, plain: JSON.stringify(r.v.days) === JSON.stringify(plain()) };
+  }
+
+  window.GD = { v: 25, timesOn: timesOn, moved: moved, forPC: forPC, put: put, win: { mine: mine, take: take, cover: cover, OTHER: OTHER }, hook: hook, dayAt: dayAt, titleOf: titleOf, isLift: LIFT, programmeItems: programmeItems, bad: function () { return bad; }, load: load, isPlain: isPlain, dows: dows, day: day, items: items, title: title, label: label, exOf: exOf, ex: ex, gentler: gentler, kitWord: kitWord, find: find, addOwn: addOwn, dropOwn: dropOwn, own: function () { return S.own; }, add: add, replace: replace, remove: remove, move: move, numbers: numbers, rename: rename, times: times, free: free, addDay: addDay, removeDay: removeDay, copyDay: copyDay, moveDay: moveDay, undo: undo, last: last, changes: changes, programme: programme, close: close, endOf: endOf, TWIN: TWIN, NAMES: NAMES, WEEK: WEEK, BAD: BAD };
 })();

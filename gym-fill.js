@@ -34,9 +34,10 @@
     var wk = +opts.week || 0, practice = wk < 1;
     var doc = { weekOne: T.addDays(T.mondayOf(date), -7 * ((practice ? 1 : wk) - 1)) };   // before week one a day is shown with week one's targets (practice)
     var s = T.sessionOf(doc, P, date); if (!s) return null;
-    var week = s.week, ty = s.type, left = +((pl.types[week] || {}).left) || 4;
-    function typeOfWeek(w) { return ((pl.types[w >= 1 ? w : 1]) || {}).type || 'normal'; }
-    function leftOfWeek(w) { return +((pl.types[w >= 1 ? w : 1]) || {}).left || 4; }
+    function planned(w) { return pl.types[w >= 1 ? T.planWeek(w) : 1] || {}; }   // after week 13 the weeks 10 to 13 come again; the number he sees goes on
+    var week = s.week, ty = s.type, left = +planned(week).left || 4;
+    function typeOfWeek(w) { return planned(w).type || 'normal'; }
+    function leftOfWeek(w) { return +planned(w).left || 4; }
 
     // ---- the saved sets of one exercise, newest last: only sessions kept in full, not Lighter weeks, test sets left out
     function exOf(h, key) { var e = (h.exercises || []).filter(function (x) { return (x.key || keyOf(x.name)) === key; })[0]; return e || null; }
@@ -225,5 +226,5 @@
     }
     return { s: s, week: week, type: ty, practice: practice, left: left, items: items, cardio: cardio, run: run, gaps: gaps.filter(function (g, i, a) { return a.indexOf(g) === i; }) };
   }
-  return { v: 24, build: build, keyOf: keyOf, range: range, floor5: floor5 };
+  return { v: 25, build: build, keyOf: keyOf, range: range, floor5: floor5 };
 });

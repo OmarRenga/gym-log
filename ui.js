@@ -220,8 +220,8 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
     var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !sessionStorage.getItem('gym-reloaded')) { sessionStorage.setItem('gym-reloaded', '1'); location.reload(); } });   // a new version takes over by itself
   }
-  window.GU = { v: 24 };
-  if (G.v !== 24 || V.v !== 24 || (window.Fill || {}).v !== 24 || !D || D.v !== 24 || !X || X.v !== 24 || !window.GymList || (window.OnePress || {}).v !== 24) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
+  window.GU = { v: 25 };
+  if (G.v !== 25 || V.v !== 25 || (window.Fill || {}).v !== 25 || !D || D.v !== 25 || !X || X.v !== 25 || !window.GymList || (window.OnePress || {}).v !== 25) { window.GymHalf(); return; }   // half of a new version arrived: nothing runs until all of it is here
   if (G.problem()) return stop();
   X.start({ sheet: showSheet, close: closeSheet, head: head, pad: onePad, toast: toast, render: render, keep: kept, go: function (s) { st.screen = s; render(true); } });
   window.GymNote = G.startLink(location.hash) || (window.GymSync && window.GymSync.arrived()) || null; if (/^#(start|sync)=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }

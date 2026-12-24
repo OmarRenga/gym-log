@@ -2,7 +2,7 @@
 
 ## In short
 - **Gym** and **Food** are the two words at the top. The app opens on the one you used last.
-- What you eat and your own days stay on your phone; finished gym sessions go to your computer as before. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- What you eat stays on your phone. Finished gym sessions go to your computer by themselves, and so does a change of your days, their times or names: your calendar follows, usually within a quarter of an hour. Without a signal it goes later. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
 - Nothing here needs AI.
 
 ## Gym
@@ -12,6 +12,8 @@
 - **After 14 days or more without a session:** every lift starts lower, and the line says why. One press takes the programme's number.
 - **Your own exercise that is a run:** say so when you make it, and it follows the lower-back rule.
 - **Runs:** the line under a run says when to run and when to take the easy bike. It is there for runs you add too.
+- **A change on a training day itself:** your calendar and the computer take it for today too, as long as you press it before the start. After that it counts from the next time that day comes.
+- **After week 13:** weeks 10 to 13 come again, and the number goes on, until you have a new programme.
 - **All of it back as it was:** My days, Back to my programme. Finished sessions never change.
 
 ## Food

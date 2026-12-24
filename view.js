@@ -32,7 +32,7 @@
   function brief(x) { return x.kind === 'ride' ? f(x.sets[0].min) + ' min' : x.kind === 'run' ? x.sets.length + ' × ' + x.dist : x.sets.length + (x.sets.length === 1 ? ' set' : ' sets'); }
   function weeks() { var n = G.streak(); return n ? '<b>' + n + '</b> ' + (n === 1 ? 'week' : 'weeks') + ' in a row' : 'First week'; }
   function startWord(ss) { return ss.end ? 'Open' : G.counts(ss).done ? 'Carry on' : 'Start'; }
-  function wk(ss) { if (!ss.inPlan) return ''; var g = ss.steps.filter(function (x) { return x.gap; })[0]; return esc(G.weekWord(ss)) + (g ? '. ' + esc(g.name) + ': ' + esc(g.gap.charAt(0).toLowerCase() + g.gap.slice(1)) : ''); }
+  function wk(ss) { if (!ss.inPlan) return ''; var g = ss.steps.filter(function (x) { return x.gap; })[0]; return esc(G.weekWord(ss)) + (ss.week > 13 ? '. ' + G.T.AGAIN.replace(/\.$/, '') : '') + (g ? '. ' + esc(g.name) + ': ' + esc(g.gap.charAt(0).toLowerCase() + g.gap.slice(1)) : ''); }
   function title(ss) { return ss.inPlan && D.dayAt(ss.dow) ? G.dayTitle(ss.date) || ss.title : ss.title || ss.day || 'Session'; }
   function when(d) { return d === G.today() ? 'Today' : G.NAMES[G.dow(d)] + ' ' + G.dmy(d).slice(0, 5); }
 
@@ -50,5 +50,5 @@
     }
   };
 
-  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 24 };
+  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 25 };
 })();
