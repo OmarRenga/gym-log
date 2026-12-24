@@ -8,6 +8,9 @@
 ## Gym
 - **Change your days:** front page, My days. Pick a day to add, swap, move or take out an exercise, and to change its time.
 - **A change you did not want:** Undo, on the same page. It still works after the app was closed. What I changed, at the foot of My days, lists the changes with their dates.
+- **Weights:** the number filled in follows the last time you did that lift, in any form, and is never more than one step above it. If the programme asks for more, the line says so and Take ... kg puts it in.
+- **After 14 days or more without a session:** every lift starts lower, and the line says why. One press takes the programme's number.
+- **Your own exercise that is a run:** say so when you make it, and it follows the lower-back rule.
 - **Runs:** the line under a run says when to run and when to take the easy bike. It is there for runs you add too.
 - **All of it back as it was:** My days, Back to my programme. Finished sessions never change.
 
@@ -26,14 +29,14 @@
 | "Last copied to your computer ... days ago" | Press it and save the file |
 | "Could not keep the last press" | The phone is full. Copy to the computer, then free some space |
 | "This is the copy from the day before" | Today's record was damaged. Press today's meals again |
-| A put back went wrong | Settings, Records put aside: pick the one to bring back. What you ate since stays |
+| A put back went wrong | Settings, Records put aside: pick the one to bring back. The last two are there. What you ate since stays |
 | A spreadsheet went wrong | Settings, Undo the spreadsheet |
-| "This day was changed in another window" | Look at the day again, then press once more |
+| "Open in another window" | Press it to go on here. Only the window you used last writes |
 
 ## A new phone
 1. Open the gym address in Safari, Share, Add to Home Screen.
 2. Open it from its icon: Food, settings, Put back a copy or a changed spreadsheet.
-3. Pick the newest file in Phone copies. It brings back food, gym sessions and your days.
+3. Pick the newest file in Phone copies. It brings back food, gym sessions and your days. What is on the phone and what is in the file are put together: the newest press counts.
 
 ## For a doctor or dietitian
 On the computer: the Gym page, Food. Choose the dates, type the name, Print. The name is not kept.
