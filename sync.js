@@ -32,21 +32,21 @@
   (function () { if (/^#sync=/.test(location.hash || '')) { arrived = connect(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } })();
 
   // the lines of his days that still have to go: c.days = [{ at, t }], c.dayt = the text of the newest one, sent or not
-  function noteDays(pressed) {
+  function noteDays(pressed, whole) {
     var D = window.GD, p = D && D.forPC && D.forPC(), c = st(), t = p && p.t; if (!t) return; var q = Array.isArray(c.days) ? c.days : [], last = q.length ? q[q.length - 1].t : c.dayt;
     if (last === t || (last == null && p.plain)) return;   // the same as the computer has, or never changed: it has the programme
     var now = Date.now(), m = pressed ? now : p.at, d = new Date(m); if (!m || m > now || d.toDateString() === new Date(now).toDateString()) m = now;   // found later, for example changed in the version before this one: the day of that press
-    c.days = q.concat([{ at: new Date(m).toISOString(), t: t }]).slice(-30); c.dayt = t; try { D.put(K, JSON.stringify(c)); } catch (e) {}   // a full phone: tried again each minute
+    var l = { at: new Date(m).toISOString(), t: t }; if (whole || (!pressed && p.back)) l.all = 1; c.days = q.concat([l]).slice(-30); c.dayt = t; try { D.put(K, JSON.stringify(c)); } catch (e) {}   // a full phone: tried again each minute
   }
   var gone = {};   // what left while the phone was too full to write it down: not sent twice
   function daysLeft() { var q = st().days; return Array.isArray(q) ? q.filter(function (x) { return !gone[x.at + x.t]; }) : []; }
   function sendDays() {
     noteDays(false); var l = daysLeft()[0], c = st(); if (!l) return Promise.resolve();
-    var b = new URLSearchParams(); b.set(c.e, 'GYMPLAN1|' + c.c + '|' + JSON.stringify({ at: l.at, days: JSON.parse(l.t) }));
+    var b = new URLSearchParams(); b.set(c.e, 'GYMPLAN1|' + c.c + '|' + JSON.stringify(l.all ? { at: l.at, all: 1, days: JSON.parse(l.t) } : { at: l.at, days: JSON.parse(l.t) }));
     return fetch(c.u, { method: 'POST', mode: 'no-cors', cache: 'no-store', body: b }).then(function () { gone[l.at + l.t] = 1; var c2 = st(); c2.days = daysLeft(); if (!c2.days.length) delete c2.days; wr(c2); return sendDays(); });
   }
   if (window.GD) hookDays(); else setTimeout(hookDays, 0);
-  function hookDays() { if (window.GD && window.GD.hook) window.GD.hook.changed = function () { noteDays(true); if (on()) setTimeout(flush, 0); }; }
+  function hookDays() { if (window.GD && window.GD.hook) window.GD.hook.changed = function (whole) { noteDays(true, whole); if (on()) setTimeout(flush, 0); }; }
 
   function pending() {
     var store = rd(SK) || {}, ss = store.sessions || {}, c = st(), t = today();

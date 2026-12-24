@@ -53,7 +53,8 @@
     var a = week(doc), b = week(out), stamps = {}; for (k = 0; k < 7; k++) { stamps[k] = (doc.dayAt && doc.dayAt[k]) || (!doc.dayAt && doc.setAt) || ''; if (JSON.stringify(dayOf(a, k)) !== JSON.stringify(dayOf(b, k))) stamps[k] = at.toISOString(); if (!stamps[k]) delete stamps[k]; } out.dayAt = stamps;
     keys.forEach(function (q) { if (doc[q] != null) was[q] = doc[q]; });
     var past = (Array.isArray(doc.past) ? doc.past : []).filter(function (p) { return p && p.until; }), fresh = {}; for (k in out) if (k !== 'past') fresh[k] = out[k];
-    var follows = [spanOf(doc, today), spanOf(fresh, today)].every(function (s) { return !s || at < new Date(today + 'T' + hm(s[0]) + ':00'); }), until = follows ? addDays(today, -1) : today, last = past[past.length - 1];
+    var td = dow(today), touched = JSON.stringify(dayOf(a, td)) !== JSON.stringify(dayOf(b, td)); if (!touched && past.length && past[past.length - 1].until === today) return out;
+    var follows = !touched || [spanOf(doc, today), spanOf(fresh, today)].every(function (s) { return !s || at < new Date(today + 'T' + hm(s[0]) + ':00'); }), until = follows ? addDays(today, -1) : today, last = past[past.length - 1];
     if (follows && last && last.until === today) { past = past.slice(0, -1); if (!past.length || past[past.length - 1].until < until) past.push(Object.assign({}, last, { until: until })); }
     else if (!last || last.until < until) past = past.concat([Object.assign(was, { until: until })]);
     out.past = past.slice(-200); return out;
