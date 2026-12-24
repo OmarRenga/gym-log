@@ -149,4 +149,13 @@ t('a spreadsheet taken back here, while another phone put a second one over it: 
   const p = phone('2026-12-22T08:00:00'), sheet = withSheet(p); p.D.setMeal('koshari', { parts: [['ful-boiled', 110]], weighed: p.D.today() }, 'x'); p.now += 3600e3; sheet(130); const q = phone(p.now); assert.strictEqual(q.D.putBack(q.D.look(p.D.fileText())), ''); q.now += 3600e3; p.now += 2 * 3600e3; undo(p); assert.strictEqual(gramsOf(p), 110); q.now = p.now; withSheet(q)(190); p.now = q.now + 3600e3;
   assert.strictEqual(p.D.putBack(p.D.look(q.D.fileText())), ''); p.now += 3600e3; assert.strictEqual(gramsOf(p), 190); undo(p); assert.strictEqual(gramsOf(p), 110);
 });
+t('six spreadsheets: the first leaves the list of five but was not taken back, so its figure is there again after five Undos, also when an older copy was brought in (run 5808)', () => {
+  const p = phone('2026-12-22T08:00:00'), sheet = withSheet(p); p.D.setMeal('koshari', { parts: [['ful-boiled', 325]], weighed: p.D.today() }, 'x'); p.now += 3600e3; sheet(70); sheet(265); const copy = p.D.fileText(); p.now += 3600e3; [55, 60, 65, 75].forEach(sheet); assert.strictEqual(p.D.S().sheets.length, 5);
+  assert.strictEqual(p.D.putBack(p.D.look(copy)), ''); p.now += 3600e3; assert.strictEqual(gramsOf(p), 75); [65, 60, 55, 265, 70].forEach((g) => { undo(p); assert.strictEqual(gramsOf(p), g); });
+});
+t('a figure that came back through a joined record still knows its spreadsheet (run 7659)', () => {
+  const p = phone('2026-12-22T08:00:00'), sheet = withSheet(p), back = (at) => { assert.strictEqual(p.D.restore(at), ''); p.now += 3600e3; }; p.D.setMeal('koshari', { parts: [['ful-boiled', 195]], weighed: p.D.today() }, 'x'); p.now += 3600e3; sheet(145); sheet(200);
+  const q = phone(p.now - 6e5); q.D.setMeal('koshari', { parts: [['ful-boiled', 180]], weighed: q.D.today() }, 'x'); assert.strictEqual(p.D.putBack(p.D.look(q.D.fileText())), ''); p.now += 3600e3; const old = p.D.asides()[0].at; undo(p); assert.strictEqual(gramsOf(p), 180);
+  back(old); assert.strictEqual(gramsOf(p), 145); const later = Math.max(...p.D.asides().map((x) => x.at)); sheet(315); back(later); assert.strictEqual(gramsOf(p), 315); undo(p); assert.strictEqual(gramsOf(p), 145); undo(p); assert.strictEqual(gramsOf(p), 195);
+});
 console.log(n + ' passed' + (fails.length ? ', ' + fails.length + ' FAILED:' : '')); fails.forEach((f) => console.log('FAIL ' + f)); process.exit(fails.length ? 1 : 0);
