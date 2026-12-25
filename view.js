@@ -42,7 +42,7 @@
   // no link to the computer on this phone, and a session of an earlier day has not been sent: it goes when the link is there or when he has sent it by hand. Practice sessions do not count
   function unsent() {
     var s = window.GymSync; if (s && s.on()) return ''; var l = G.past().filter(function (r) { return G.has(r) && r.date < G.today() && r.practice !== true && r.week !== 0 && !G.isSent(r); });
-    return l.length ? '<button class="line flush" data-act="settings">Not sent to the computer: ' + (l.length === 1 ? G.NAMES[G.dow(l[0].date)] + ' ' + G.dmy(l[0].date) : l.length + ' sessions') + '. Open Settings</button>' : '';
+    return l.length ? '<button class="line flush" data-go="settings">Not sent to the computer: ' + (l.length === 1 ? G.NAMES[G.dow(l[0].date)] + ' ' + G.dmy(l[0].date) : l.length + ' sessions') + '. Open Settings</button>' : '';
   }
   var list = {
     home: function (ss) {
