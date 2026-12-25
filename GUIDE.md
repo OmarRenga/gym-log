@@ -42,6 +42,7 @@
 | "Touch once, then it can ring" | The phone lets the page make a sound only after a touch. This comes when you return from Food, or after a call or a locked phone. Touch the page anywhere |
 | It rang on the page but not with the phone locked | It cannot ring when you lock the phone, open another app or go to Food. Leave the page open: the screen stays on by itself during a rest |
 | My music stopped at the alarm | That comes with Ring when the phone is on silent. Start the music again, or turn that off |
+| "Not sent to the computer: ..." on the front page | The link to the computer is not on this phone. Press the line, then paste the link, or press Send by hand. The line then goes |
 | A number looks wrong | Three dots beside the meal, then look at the grams. Settings, Check the figures, tests the sums |
 | "Last copied to your computer ... days ago" | Press it and save the file |
 | "Could not keep the last press" | The phone is full. Copy to the computer, then free some space |
