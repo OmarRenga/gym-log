@@ -48,7 +48,7 @@
   var st = { v: 24, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
   try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && w0.v >= 19 && w0.v <= 24 && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: 24 }); if (w0.v === 19 || w0.v >= 22 && w0.v < 24) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
   // his last time for each exercise of a session (rest.js, RULE): kept here, noted before each change of his days and when the page opens
-  R.bring(st); if (!D.bad()) R.note(st, today()); D.hook.before = function () { R.note(st, today()); };
+  if (!D.bad()) { R.bring(st, today()); R.note(st, today()); } D.hook.before = function () { R.note(st, today()); };
   function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
   function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
   function typedAny(ss) { return ss.steps.some(function (x) { return x.orig || x.sets.some(function (z) { return z.typed || z.mine || z.added; }); }); }   // changed by him, though nothing is ticked yet

@@ -20,7 +20,7 @@ const finds = async (test, args, cuts, words, env, commit) => { const dir = copy
   // his last time for an exercise (rest.js, RULE), without a browser: not written before a change of his days, not read, not brought along from version 24.1
   const REC = 'rest.test.js'; t('rest: the record is not written before a change of his days', () => finds(REC, [], [['days.js', 'if (hook.before && !bad) hook.before(); ', ''], ['engine.js', '{ R.note(st, today()); Object.keys', '{ Object.keys']], /FAILED[\s\S]*test week: squat set 1 ticked/));
   t('rest: without its line an exercise does not ask the record', () => finds(REC, [], [['rest.js', 'i < 0 ? t[keyOf(x)] : t.rest', 'i < 0 ? null : t.rest']], /FAILED[\s\S]*the squat gentler for today/));
-  t('rest: a session of 24.1 does not bring its times along', () => finds(REC, [], [['engine.js', 'R.bring(st); if', 'if']], /FAILED[\s\S]*a session begun in version 24 or 24\.1/));
+  t('rest: a session of 24.1 does not bring its times along', () => finds(REC, [], [['engine.js', 'R.bring(st, today()); ', '']], /FAILED[\s\S]*a session begun in version 24 or 24\.1/));
   if (!none) {
     const A = 'alarm.test.js', REST = 'rest.js';
     t('alarm: "Go" does not come', () => finds(A, ['--only', 'the bar in each of its states'], [[REST, "'Go +' + mmss(Math.floor(-left))", 'mmss(Math.floor(-left))']], /FAILED[\s\S]*the big number after zero: \d/));
