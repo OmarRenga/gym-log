@@ -2,7 +2,8 @@
 
 ## In short
 - **Gym** and **Food** are the two words at the top. The app opens on the one you used last.
-- What you eat and your own days stay on your phone; finished gym sessions go to your computer as before. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- What you eat stays on your phone. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- **Link the phone once:** in Gym, the settings mark, Computer: paste the link from the computer, Use this link. From then on finished gym sessions go to your computer by themselves, and so does a change of your days, their times or names: your calendar follows, usually within a quarter of an hour. Without a signal it goes later.
 - Nothing here needs AI.
 
 ## Gym
@@ -25,6 +26,9 @@
   | A lighter week | One step shorter | A choice of this app, no source |
   | A sprint run | 2:00 | Your programme |
 - **Runs:** the line under a run says when to run and when to take the easy bike. It is there for runs you add too.
+- **A change on a training day itself:** your calendar and the computer take it for today too, as long as you press it before the start. After that it counts from the next time that day comes.
+- **A gym day changed on the computer** (My week) changes your calendar, not this phone. Change it here too, or only here.
+- **After week 13:** weeks 10 to 13 come again, and the number goes on, until you have a new programme.
 - **All of it back as it was:** My days, Back to my programme. Finished sessions never change.
 
 ## Food
@@ -45,6 +49,7 @@
 | "Not sent to the computer: ..." on the front page | The link to the computer is not on this phone. Press the line, then paste the link, or press Send by hand. The line then goes |
 | A number looks wrong | Three dots beside the meal, then look at the grams. Settings, Check the figures, tests the sums |
 | "Last copied to your computer ... days ago" | Press it and save the file |
+| The computer or the calendar does not have it | Settings, Computer: paste the link from the computer, Use this link |
 | "Could not keep the last press" | The phone is full. Copy to the computer, then free some space |
 | "This is the copy from the day before" | Today's record was damaged. Press today's meals again |
 | A put back went wrong | Settings, Records put aside: pick the one to bring back. The last two are there. What you ate since stays |

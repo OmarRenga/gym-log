@@ -30,6 +30,13 @@ const tmo = (p, ms, v) => Promise.race([p, new Promise((r) => setTimeout(() => r
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NEWV = +(fs.readFileSync(path.join(ROOT, 'ui.js'), 'utf8').match(/GU = \{ v: ([\d.]+)/) || [])[1];   // the number inside the new page, so any two versions can be told apart
 if (!NEWV) die('NOT RUN: no version number found in ui.js.', 2);
+// The phone's files are public. The rules in gym-plan.js come from the computer, where comments hold his words and once held a name: the file on the phone may hold no comment at all (24/12/2026)
+function commentIn(src) {
+  let q = '', last = ''; for (let i = 0; i < src.length; i++) { const c = src[i], two = src.substr(i, 2);
+    if (q) { if (c === '\\') i++; else if (q === '/' && c === '[') q = '['; else if (q === '[' && c === ']') q = '/'; else if (c === q && q !== '[') { q = ''; last = 'x'; } continue; }
+    if (two === '/*' || two === '//') return { line: src.slice(0, i).split('\n').length, text: src.substr(i, 60).split('\n')[0] };
+    if (c === "'" || c === '"' || c === '`') q = c; else if (c === '/' && !/[\w$)\]]/.test(last)) q = '/'; if (!/\s/.test(c)) last = c; } return null; }
+{ const c = commentIn(fs.readFileSync(path.join(ROOT, 'gym-plan.js'), 'utf8')); if (c) die('FAIL: gym-plan.js holds a comment on line ' + c.line + ' ("' + c.text + '..."). It is a public file: make it again with "node tools/gym-plan.js" in the app\'s folder.', 1); }
 const isNew = (page) => tmo(page.evaluate((v) => !!document.getElementById('stage') && !!document.getElementById('stage').innerHTML && !!window.GU && window.GU.v === v, NEWV).catch(() => undefined), 5000, undefined);
 (async () => {
   try { cp.execFileSync('git', ['cat-file', '-e', OLD + ':sw.js'], { cwd: ROOT, stdio: 'ignore' }); } catch (e) { die('NOT RUN: old commit ' + OLD + ' not found in this repository.', 2); }

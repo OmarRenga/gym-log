@@ -21,5 +21,5 @@
   }, true);
   // a field that came to stand under his finger does not open the keyboard; a second tap in the field he is in stays his
   window.addEventListener('mousedown', function (e) { var b = at(e); if (e.detail && b && /^(INPUT|TEXTAREA|SELECT|LABEL)$/.test(b.tagName) && twice(e, b) && mark(b) !== last.m) stop(e); }, true);
-  window.OnePress = { v: 24.1 };
+  window.OnePress = { v: 25 };
 })();

@@ -14,7 +14,7 @@
   function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
   function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 24.1, R = window.GR || { put: function (x) { return x; }, slot: function () { return 0; } };
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 25, R = window.GR || { put: function (x) { return x; }, note: function () {}, bring: function () {}, forOld: function () {} };
   var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
   // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
   function readKey(k, list) {
@@ -47,6 +47,8 @@
   // what is on the screen and what is typed but not ticked. Only a help: when it cannot be read it starts empty.
   var st = { v: 24, screen: 'home', date: '', days: {}, rest: null }, trouble = '';
   try { var w0 = JSON.parse(localStorage.getItem(WORK)); if (w0 && w0.v >= 19 && w0.v <= 24 && w0.days && typeof w0.days === 'object') { st = Object.assign(st, w0, { v: 24 }); if (w0.v === 19 || w0.v >= 22 && w0.v < 24) Object.keys(st.days).forEach(function (d) { var x = st.days[d]; x.src = x.inPlan ? x.dow : null; }); } } catch (e) {}
+  // his last time for each exercise of a session (rest.js, RULE): kept here, noted before each change of his days and when the page opens
+  R.bring(st); if (!D.bad()) R.note(st, today()); D.hook.before = function () { R.note(st, today()); };
   function recText(date) { return JSON.stringify(REAL.sessions[date] || null); }
   function anyDone(ss) { return ss.steps.some(function (x) { return x.sets.some(function (z) { return z.done; }); }); }
   function typedAny(ss) { return ss.steps.some(function (x) { return x.orig || x.sets.some(function (z) { return z.typed || z.mine || z.added; }); }); }   // changed by him, though nothing is ticked yet
@@ -80,6 +82,7 @@
     }
     var ds = Object.keys(st.days).sort(); ds.forEach(function (d) { var q = st.days[d]; if (d !== st.date && !q.used) delete st.days[d]; }); while ((ds = Object.keys(st.days).sort()).length > 4) delete st.days[ds[0] === st.date ? ds[1] : ds[0]];
     // this day is what he is pressing on. When it does not fit, the oldest other day kept open here gives way; its ticks are in the saved session
+    if (!D.bad()) { R.note(st, today()); Object.keys(st.days).forEach(function (d) { R.forOld(st.days[d]); }); }
     for (;;) { try { D.put(WORK, JSON.stringify(st)); break; } catch (e) { ds = Object.keys(st.days).sort().filter(function (d) { return d !== st.date; }); if (!ds.length) { if (bad || !safe(ss)) bad = bad || FULL; break; } delete st.days[ds[0]]; } }
     trouble = bad; return bad;
   }
@@ -277,8 +280,6 @@
   function keyOfStep(x) { return x.id === 'runs-bike' ? 'runs' : x.of || x.id; }
   function whole(x) { x.sets.concat(x.hidden || []).forEach(function (z, n) { if (z.o == null) z.o = n; }); if (x.hidden) { x.sets = x.sets.concat(x.hidden).sort(function (a, b) { return a.o - b.o; }); delete x.hidden; } return x; }
   function setKept(ss, kept) { var c = st.chose = st.chose || {}, ds; c[ss.date] = kept; while ((ds = Object.keys(c).sort()).length > 60) delete c[ds[0]]; if (kept !== ss.kept) merge(ss, kept); }
-  // an exercise this version leaves out follows its line in his day as long as it has one, so the rest that stays when he takes it out is the newest he chose
-  function follow(ss, x) { var i = x.kind === 'lift' ? R.slot(ss, x) : -1, it = i < 0 ? null : D.items(ss.dow)[i]; if (!it) return; if (x.own) { x.rest = it.rest != null ? it.rest : (D.ex(it.x) || x).rest; return; } if (it.rest != null) { x.rest = it.rest; x.restBy = 'mine'; } else if (x.restBy === 'mine') { x.restBy = ''; R.put(x, ss.type); } }
   function merge(ss, kept) {
     var n = build(ss.date, kept); if (!n) return; var plan = kept === ss.kept, all = {}, order = [], away = [], extra = []; ss.tests = record(ss).tests;   // a test he took back stays taken back
     ss.steps.concat(ss.away || []).forEach(function (x) { var k = keyOfStep(whole(x)); if (!all[k]) order.push(k); all[k] = x; });
@@ -290,7 +291,7 @@
         y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
       if (!x && m.id === 'sw-runs' && (y = all.runs) && y.id === 'runs-bike' && y.sets[0].done) { delete all.runs; y.item = m.item; return y; }   // the easy bike in place of the runs is ticked already
       if (!x) return whole(m); delete all[k]; if (x === m) return m;   // only its 20-minute sets were known: they stand under the full ones now, once
-      x.item = m.item; if (x.id !== m.id) return x; if (x.restBy !== 'mine' || R.slot(ss, x) >= 0) { x.rest = m.rest; x.restBy = m.restBy; }   // his own time stays when he took the exercise out of his day and this version has it all the same
+      x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest; x.restBy = m.restBy;
      
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
       var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
@@ -299,7 +300,7 @@
       if (m.kind === 'lift') x.must = m.must;
       if (!x.saved) { x.name = m.name; x.full = m.full; } x.notes = m.notes; if (!x.edited) x.guide = m.guide; return x;
     });
-    order.forEach(function (k) { var x = all[k]; if (!x) return; follow(ss, x); var d = x.sets.filter(function (z) { return z.done; }); if (!d.length) return away.push(x); if (d.length < x.sets.length) { x.hidden = x.sets.filter(function (z) { return !z.done; }); x.sets = d; } extra.push(x); });
+    order.forEach(function (k) { var x = all[k]; if (!x) return; var d = x.sets.filter(function (z) { return z.done; }); if (!d.length) return away.push(x); if (d.length < x.sets.length) { x.hidden = x.sets.filter(function (z) { return !z.done; }); x.sets = d; } extra.push(x); });
     ss.kept = kept; ss.src = n.src; if (plan) { ss.day = n.day; ss.title = n.title; } ss.steps = extra.concat(shown); ss.away = away; ss.at = nextStep(ss);
   }
 
@@ -417,5 +418,5 @@
   function refill() { Object.keys(st.days).forEach(function (d) { if (anyDone(st.days[d]) || typedAny(st.days[d])) st.days[d].from = ''; else delete st.days[d]; }); }
 
   window.GE = { takeAsked: takeAsked, far: far, ended: function (d) { return D.hook.ended(d) > 0; }, soften: soften, softName: softName, bodyDay: bodyDay, T: T, F: F, KEPT: KEPT, NAMES: NAMES, st: st, keep: keep, late: function () { return late; }, v: V, today: today, dmy: dmy, problem: function () { return problem; }, trouble: function () { return trouble; }, raw: function () { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }, finish: finish, stamp: stamp, has: has, setEquip: setEquip, setPull: setPull, refill: refill, rests: rests, startLink: startLink, fileOf: fileOf, markSent: markSent, isSent: isSent, oldUnsent: oldUnsent, markOldSent: markOldSent, oldBad: function () { return !!OLD.bad; }, effWord: effWord, load: load, fnum: fnum, n0: n0, equip: equip, pullName: pullName, hist: hist, get: get, build: build, setKept: setKept, isDone: isDone, doneN: doneN, workN: workN, nextSet: nextSet, nextStep: nextStep, counts: counts, lacks: lacks, setNum: setNum, addSet: addSet, record: record, summary: summary, week: week, mainDay: mainDay, streak: streak, dayTitle: dayTitle,
-    past: function () { return Object.keys(REAL.sessions).sort().reverse().map(function (d) { return clone(REAL.sessions[d]); }); }, old: function () { return clone(OLD.sessions).reverse(); }, dow: dowOf, bikeForRuns: bikeForRuns, lastBody: lastBody, weekWord: weekWord, namesOf: namesOf };
+    past: function () { return Object.keys(REAL.sessions).sort().reverse().map(function (d) { return clone(REAL.sessions[d]); }); }, old: function () { return clone(OLD.sessions).reverse(); }, dow: dowOf, bikeForRuns: bikeForRuns, lastBody: lastBody, weekWord: weekWord, namesOf: namesOf, inDays: function (date) { return !!build(date, 'full'); } };
 })();

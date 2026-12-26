@@ -29,9 +29,24 @@
   function level(k, type) { var n = type === 'lighter' && LIGHTER[k]; return n ? { sec: Math.min(table(k), table(n)), why: 'lighter week' } : { sec: table(k), why: WHY[k] }; }
   // called once for each step when a day is made (engine.js): the time the exercise has as a rule, for My days
   function put(x, type) { if (x.kind !== 'lift' || x.restBy === 'mine') return x; if (x.own) { x.restBy = 'own'; return x; } x.restBy = 'table'; x.rest = level(x.testOnly ? 'heavy' : mark(x), type).sec; return x; }
-  // its line in his day as it is now: a time he set counts at once, whatever stood in the open day (a gentler exercise, another version of the day, version 24). -1: it has none, like the gentler one of today
-  function slot(ss, x) { if (x.testOnly || /^sw-/.test(x.id) || !D.day(ss.dow)) return -1; var l = D.items(ss.dow), is = function (it) { return !!it && (x.own ? 'x-' + it.x : it.p) === x.key; }; if (is(l[x.item])) return x.item; for (var i = 0; i < l.length; i++) if (is(l[i])) return i; return -1; }
-  function his(ss, x) { var i = slot(ss, x), it = i < 0 ? null : D.items(ss.dow)[i]; if (i < 0 && x.restBy === 'mine' && !x.testOnly && !/^sw-/.test(x.id)) return x.rest; return it && it.rest != null ? it.rest : null; }   // no line any more, he took it out or moved the day in the middle of the session: his time stays with what is still open
+  // RULE, his own time for an exercise. Two places know it, and only his() reads them, so every form of an exercise asks the same: the whole one, the one of the 20 minutes ('squat:20'), the one that comes back after a gentler one.
+  // 1. Its line in his day as it is now: a time he set counts at once, and one he took back is gone.
+  // 2. No line any more, because he moved the day or took the exercise out in the middle of the session: his last time for it on that date. st.rests = { date: { exercise: seconds } }, written by note() just before each change of his days, so it is what stood there last.
+  // The gentler exercise of today and the pull-up test are other exercises: his time is not for them.
+  function other(x) { return x.testOnly || /^sw-/.test(x.id); }
+  function keyOf(x) { return x.own ? x.id : x.key; }   // the same exercise twice in a day: 'x-push-up' and 'x-push-up:2'
+  function lines(dow) { var n = {}; return D.day(dow) ? D.items(dow).map(function (it) { var k = it.p || 'x-' + it.x; n[k] = (n[k] || 0) + 1; return n[k] > 1 ? k + ':' + n[k] : k; }) : []; }
+  function slot(ss, x) { return other(x) ? -1 : lines(ss.dow).indexOf(keyOf(x)); }   // -1: it has no line
+  function his(ss, x) { if (other(x)) return null; var i = slot(ss, x), t = i < 0 ? (((window.GE || {}).st || {}).rests || {})[ss.date] : D.items(ss.dow)[i], v = !t ? null : i < 0 ? t[keyOf(x)] : t.rest; return v == null ? null : v; }
+  function note(st, today) {
+    var all = st.rests = st.rests || {}, ds = Object.keys(st.days); if (ds.indexOf(today) < 0) ds.push(today);
+    ds.forEach(function (d) { var dow = new Date(d + 'T12:00:00').getDay(), l = lines(dow), t = all[d] || {}; l.forEach(function (k, i) { var v = D.items(dow)[i].rest; if (v == null) delete t[k]; else t[k] = v; }); if (Object.keys(t).length) all[d] = t; else delete all[d]; });
+    while ((ds = Object.keys(all).sort()).length > 14) delete all[ds[0]];
+  }
+  // Versions 24 and 24.1 read the time from the exercise itself (x.rest). It is written there for them, should one of them be put back in the middle of a session; his() never reads it
+  function forOld(ss) { ss.steps.concat(ss.away || []).forEach(function (x) { [x, x.orig].forEach(function (y) { if (!y || y.kind !== 'lift' || other(y)) return; var v = his(ss, y); if (v != null) { y.rest = v; if (!y.own) y.restBy = 'mine'; } else if (y.restBy === 'mine') { y.restBy = ''; put(y, ss.type); } }); }); }
+  // a session begun in version 24.1, updated in the middle: his times that have no line any more stand only in its exercises
+  function bring(st) { if (st.rests) return; st.rests = {}; Object.keys(st.days).forEach(function (d) { var ss = st.days[d], t = {}; (ss.away || []).concat(ss.steps || []).forEach(function (x) { [x, x.orig].forEach(function (y) { if (y && y.kind === 'lift' && !other(y) && (y.restBy === 'mine' || y.own)) t[keyOf(y)] = y.rest; }); }); if (Object.keys(t).length) st.rests[d] = t; }); }
   // after set j of this exercise: { sec, why }
   function after(ss, x, j) {
     var z = x.sets[j] || {}; if (x.kind === 'run') return x.rest > 0 ? { sec: S.times.run ? table('run') : x.rest, why: WHY.run } : { sec: 0, why: '' }; if (x.kind !== 'lift') return { sec: x.rest || 0, why: 'this exercise' };
@@ -161,5 +176,5 @@
     ['touchend', 'click', 'keydown'].forEach(function (n) { window.addEventListener(n, function (e) { if (n === 'keydown') { touch = Date.now(); hush(); } else lift = Date.now(); refused = false; var r = A.get(); if (r && S.on && r.end > Date.now()) wake(true); }, true); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); old = !!ctx; mute = 0; return; } refused = false; mute = 0; load(); var r = A.get(); if (r && S.on && r.end > Date.now()) wake(); tick(); });
   }
-  window.GR = { v: 24.1, MARK: MARK, TABLE: TABLE, put: put, slot: slot, after: after, table: table, tones: tones, set: function () { return S; }, load: load, change: change, begin: begin, tick: tick, press: press, page: page, sound: function () { return ctx; }, off: function () { hush(); awake(false); sleep(); }, start: start, word: function () { return S.on ? 'On' : 'Off'; } };
+  window.GR = { v: 25, MARK: MARK, TABLE: TABLE, put: put, note: note, bring: bring, forOld: forOld, after: after, table: table, tones: tones, set: function () { return S; }, load: load, change: change, begin: begin, tick: tick, press: press, page: page, sound: function () { return ctx; }, off: function () { hush(); awake(false); sleep(); }, start: start, word: function () { return S.on ? 'On' : 'Off'; } };
 })();

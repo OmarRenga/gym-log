@@ -7,7 +7,8 @@
   var BACK = 'Back pain 4+: no weights. 7+, or a numb or weak leg: stop, see a doctor or physiotherapist.';
   function u(x) { return x.unit === 'sec' ? 'sec' : 'reps'; }
   function pair(x, z) { if (!z) return ''; if (x.kind === 'run') return z.sec !== '' ? f(z.sec) + ' s' : ''; if (x.kind === 'ride') return f(z.min) + ' min' + (z.km !== '' && z.km != null ? ', ' + f(z.km) + ' km' : ''); var v = f(z.v) || '?'; return (x.hasKg && z.kg !== '' && z.kg != null ? f(z.kg) + ' × ' : '') + v + (x.unit === 'sec' ? ' s' : ''); }
-  function mode(ss) { return ss.inPlan ? '<button class="mode" data-act="mode">' + esc(G.KEPT[ss.kept] || G.KEPT.full) + I.down + '</button>' : '<span class="mode"></span>'; }
+  function mode(ss) { return ss.inPlan && G.inDays(ss.date) ?   // a day he took out after ticking sets has no other versions to choose from
+     '<button class="mode" data-act="mode">' + esc(G.KEPT[ss.kept] || G.KEPT.full) + I.down + '</button>' : '<span class="mode"></span>'; }
   function bar(ss) { var c = G.counts(ss); return '<header class="bar"><button class="ic" data-act="home" aria-label="Back to the front page">' + I.back + '</button><span class="clock" data-clock>0:00</span>' + mode(ss) + '<span class="cnt"><b>' + c.done + '</b>/' + c.total + '</span><button class="fin" data-act="finish">Finish</button></header><p class="warn" id="warn">' + BACK + '</p>'; }
   function tick(i, j, z, label) { return '<button class="tick' + (z.done ? ' on' : '') + '" data-tick="' + i + ':' + j + '" aria-pressed="' + z.done + '" aria-label="' + esc(label) + '"><i>' + I.tick + '</i></button>'; }
   function cell(i, j, k, v, unit, name, cls) { var b = v === '' || v == null; return '<button class="num' + (b ? ' blank' : '') + (cls ? ' ' + cls : '') + '" data-num="' + i + ':' + j + ':' + k + '" aria-label="' + esc(name + ', ' + (b ? 'not set' : f(v)) + ' ' + unit + ', change') + '"><b>' + (b ? '–' : esc(f(v))) + '</b><small>' + unit + '</small></button>'; }
@@ -32,17 +33,19 @@
   function brief(x) { return x.kind === 'ride' ? f(x.sets[0].min) + ' min' : x.kind === 'run' ? x.sets.length + ' × ' + x.dist : x.sets.length + (x.sets.length === 1 ? ' set' : ' sets'); }
   function weeks() { var n = G.streak(); return n ? '<b>' + n + '</b> ' + (n === 1 ? 'week' : 'weeks') + ' in a row' : 'First week'; }
   function startWord(ss) { return ss.end ? 'Open' : G.counts(ss).done ? 'Carry on' : 'Start'; }
-  function wk(ss) { if (!ss.inPlan) return ''; var g = ss.steps.filter(function (x) { return x.gap; })[0]; return esc(G.weekWord(ss)) + (g ? '. ' + esc(g.name) + ': ' + esc(g.gap.charAt(0).toLowerCase() + g.gap.slice(1)) : ''); }
+  function wk(ss) { if (!ss.inPlan) return ''; var g = ss.steps.filter(function (x) { return x.gap; })[0]; return esc(G.weekWord(ss)) + (ss.week > 13 ? '. ' + G.T.AGAIN.replace(/\.$/, '') : '') + (g ? '. ' + esc(g.name) + ': ' + esc(g.gap.charAt(0).toLowerCase() + g.gap.slice(1)) : ''); }
   function title(ss) { return ss.inPlan && D.dayAt(ss.dow) ? G.dayTitle(ss.date) || ss.title : ss.title || ss.day || 'Session'; }
   function when(d) { return d === G.today() ? 'Today' : G.NAMES[G.dow(d)] + ' ' + G.dmy(d).slice(0, 5); }
 
   // one line on the front page: what a link just did, or a session that has not reached the computer for a day
   function note() { var m = window.GymNote; return m ? '<p class="note' + (m.kind === 'bad' ? ' bad' : '') + '">' + esc(m.text) + '</p>' : ''; }
+  // a phone that is not linked says so where he would expect the computer to follow: on My days (his calendar) and on the front page (unsent, below). The button opens Settings at Computer
+  function unlinked(text) { return '<p class="wk">' + esc(text) + '</p><button class="line flush" data-act="link">Link it</button>'; }
   function late() { var s = window.GymSync; return s && s.on() && s.late() ? '<p class="wk">' + esc(s.line().text) + '</p>' : ''; }
   // no link to the computer on this phone, and a session of an earlier day has not been sent: it goes when the link is there or when he has sent it by hand. Practice sessions do not count
   function unsent() {
     var s = window.GymSync; if (s && s.on()) return ''; var l = G.past().filter(function (r) { return G.has(r) && r.date < G.today() && r.practice !== true && r.week !== 0 && !G.isSent(r); });
-    return l.length ? '<button class="line flush" data-go="settings">Not sent to the computer: ' + (l.length === 1 ? G.NAMES[G.dow(l[0].date)] + ' ' + G.dmy(l[0].date) : l.length + ' sessions') + '. Open Settings</button>' : '';
+    return l.length ? '<button class="line flush" data-act="link">Not sent to the computer: ' + (l.length === 1 ? G.NAMES[G.dow(l[0].date)] + ' ' + G.dmy(l[0].date) : l.length + ' sessions') + '. Open Settings</button>' : '';
   }
   var list = {
     home: function (ss) {
@@ -55,5 +58,5 @@
     }
   };
 
-  window.GV = { esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 24.1 };
+  window.GV = { unlinked: unlinked, esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 25 };
 })();
