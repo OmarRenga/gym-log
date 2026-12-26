@@ -74,11 +74,13 @@
   }
   function foodWait() { var r = foodOn() && foodNow(), f = foodState(); return !!r && !(f && f.h === r.h && !f.again); }
   function foodDue() { var f = foodState(); return foodWait() || !!(foodOn() && f && f.n > 0 && Date.now() - f.full > WEEK && foodNow()); }
-  function foodAgain() { var f = foodState(); if (f) keepFood(Object.assign({}, f, { again: Date.now() + Math.random() })); }
-  function newSet(f) { var now = Date.now(); return { p: f && f.p || now.toString(36) + Math.floor(Math.random() * 1e9).toString(36), s: Math.max(now, f ? f.s + 1 : 0), q: 0, m: null, full: now, n: 0, last: f && f.last || 0 }; }
+  function foodAgain() { keepFood(Object.assign({}, foodState(), { again: Date.now() + Math.random() })); }   // also when nothing has gone yet: the first line may be on its way
+  // the food record was damaged with its copy of the day before, and began again from nothing (food-data.js): for the computer this is another phone from then on, so what it has stays and the new presses come beside it
+  function begun() { try { return localStorage.getItem(FOOD + '-begun-again') || ''; } catch (e) { return ''; } }
+  function newSet(f) { var now = Date.now(); var u = begun(); return { u: u, p: f && f.p && (f.u || '') === u ? f.p : now.toString(36) + Math.floor(Math.random() * 1e9).toString(36), s: Math.max(now, f && f.s ? f.s + 1 : 0), q: 0, m: null, full: now, n: 0, last: f && f.last || 0 }; }
   function sendFood() {
     if (!foodDue()) return Promise.resolve(); var r = foodNow(), J = window.FoodJoin, f = foodState(), now = Date.now(), c = st(), whole = f && f.h, asked = f && f.again;
-    if (!f || f.again || (whole && f.n > 0 && now - f.full > WEEK)) f = newSet(f); var x = J.next(r.v, f.m, LIMIT, MOST); if (!x) { f = newSet(f); x = J.next(r.v, null, LIMIT, MOST); }   // the record changed and no press is newer than the last one that went: the clock went back, or a record came in. All of it
+    if (!f || f.again || (f.u || '') !== begun() || (whole && f.n > 0 && now - f.full > WEEK)) f = newSet(f); var x = J.next(r.v, f.m, LIMIT, MOST); if (!x) { f = newSet(f); x = J.next(r.v, null, LIMIT, MOST); }   // the record changed and no press is newer than the last one that went: the clock went back, or a record came in. All of it
     if (!x) { keepFood(Object.assign({}, f, { h: r.h })); return Promise.resolve(); }
     var o = { v: 1, p: f.p, s: f.s, q: f.q, made: new Date(now).toISOString(), food: x.food }, rg = null; if (!x.left) o.end = 1; try { rg = window.FD && window.FD.ranges().r; } catch (e) {} if (rg) o.ranges = rg;
     var n = Object.assign({}, f, { q: f.q + 1, m: x.left || x.m[0] <= now ? x.m : [now, ''] }); if (x.big) n.big = 1; if (!x.left) { n.h = r.h; n.last = now; n.n = (f.n || 0) + (whole && f.q ? 1 : 0); }

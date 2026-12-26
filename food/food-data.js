@@ -14,7 +14,7 @@
   function load() {
     var a = read(KEY); if (a.ok) { S = a.v; return; } if (a.why === 'blocked') { blocked = true; said = 'This phone is not letting the app keep anything. Open it from its icon, not in a private window.'; return; }
     var b = read(PREV); S = b.ok ? b.v : clone(BLANK); said = b.ok && !b.none ? 'Today’s record could not be read. This is the copy from the day before.' : 'The food record could not be read. It is put aside, and the app starts again from the first day.';
-    if (window.GD && !window.GD.win.mine()) return; try { localStorage.setItem(KEY + '-unreadable', text(KEY)); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { said = FULL; }
+    if (window.GD && !window.GD.win.mine()) return; try { localStorage.setItem(KEY + '-unreadable', text(KEY)); if (!b.ok || b.none) localStorage.setItem(KEY + '-begun-again', String(Date.now())); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { said = FULL; }
   }
   function other() { return window.GD && !window.GD.win.mine() ? window.GD.win.OTHER : ''; }   // the window he did not touch last writes nothing (days.js)
   // the one way to write: what = plain words for the list of changes, or '' for a press. Whatever fn changed carries the time of this press (stamp).
