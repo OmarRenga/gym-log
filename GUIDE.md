@@ -2,8 +2,9 @@
 
 ## In short
 - **Gym** and **Food** are the two words at the top. The app opens on the one you used last.
-- What you eat stays on your phone. **Copy to the computer** once a week: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
-- **Link the phone once:** in Gym, the settings mark, Computer: paste the link from the computer, Use this link. From then on finished gym sessions go to your computer by themselves, and so does a change of your days, their times or names: your calendar follows, usually within a quarter of an hour. Without a signal it goes later.
+- **Food goes to your computer by itself** once the phone is linked, a small piece at a time, through your own private Google form. You see it on the Gym page there, usually within a quarter of an hour. To stop it: Gym, the settings mark, Computer, Send food too. Nothing on the computer ever changes the phone.
+- **Copy to the computer** by hand still works, and is the way while the phone is not linked: Food, the settings mark at the top, Copy to the computer. Save the file in OneDrive, Life, Health, Food, Phone copies.
+- **Link the phone once:** in Gym, the settings mark, Computer: paste the link from the computer, Use this link. From then on finished gym sessions and what you eat go to your computer by themselves, and so does a change of your days, their times or names: your calendar follows, usually within a quarter of an hour. Without a signal it goes later.
 - Nothing here needs AI.
 
 ## Gym
@@ -59,7 +60,7 @@
 ## A new phone
 1. Open the gym address in Safari, Share, Add to Home Screen.
 2. Open it from its icon: Food, settings, Put back a copy or a changed spreadsheet.
-3. Pick the newest file in Phone copies. It brings back food, gym sessions and your days. What is on the phone and what is in the file are put together: the newest press counts.
+3. Pick the newest file in Phone copies. It brings back food, gym sessions and your days. Then the same again with the file in From the phone, in the same Food folder: it holds the food that went by itself since. What is on the phone and what is in the file are put together: the newest press counts.
 
 ## For a doctor or dietitian
 On the computer: the Gym page, Food. Choose the dates, type the name, Print. The name is not kept.

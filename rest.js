@@ -176,5 +176,5 @@
     ['touchend', 'click', 'keydown'].forEach(function (n) { window.addEventListener(n, function (e) { if (n === 'keydown') { touch = Date.now(); hush(); } else lift = Date.now(); refused = false; var r = A.get(); if (r && S.on && r.end > Date.now()) wake(true); }, true); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); old = !!ctx; mute = 0; return; } refused = false; mute = 0; load(); var r = A.get(); if (r && S.on && r.end > Date.now()) wake(); tick(); });
   }
-  window.GR = { v: 25, MARK: MARK, TABLE: TABLE, put: put, note: note, bring: bring, forOld: forOld, after: after, table: table, tones: tones, set: function () { return S; }, load: load, change: change, begin: begin, tick: tick, press: press, page: page, sound: function () { return ctx; }, off: function () { hush(); awake(false); sleep(); }, start: start, word: function () { return S.on ? 'On' : 'Off'; } };
+  window.GR = { v: 26, MARK: MARK, TABLE: TABLE, put: put, note: note, bring: bring, forOld: forOld, after: after, table: table, tones: tones, set: function () { return S; }, load: load, change: change, begin: begin, tick: tick, press: press, page: page, sound: function () { return ctx; }, off: function () { hush(); awake(false); sleep(); }, start: start, word: function () { return S.on ? 'On' : 'Off'; } };
 })();

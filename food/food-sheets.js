@@ -100,5 +100,5 @@
       '<h2>Weight and waist</h2>' + (r.body.length ? t(['Date', 'Weight', 'Waist'], r.body.map(function (b) { return [dmy(b.date), b.kg > 0 ? R.fmt(b.kg) + ' kg' : '', b.waist > 0 ? R.fmt(b.waist) + ' cm' : '']; })) : '<p>None recorded.</p>') + '<h2>Training</h2><p>' + (r.trained.length ? r.trained.length + ' days: ' + r.trained.map(function (d) { return dmy(d).slice(0, 5); }).join(', ') : 'No training day recorded.') + '</p>' +
       '<p class="small">Figures: USDA FoodData Central. Daily figures for fibre, minerals and vitamins: EFSA 2017, men of 25 or more. ' + (r.presses ? r.about + '% of the meals are “about”, not weighed. ' : '') + 'Added salt is not counted. Vitamin D comes mostly from the sun.</p>';
   }
-  return { v: 21, all: all, small: small, mealsOut: mealsOut, eatenOut: eatenOut, foodsOut: foodsOut, gymOut: gymOut, lines: lines, kind: kind, read: read, said: said, report: report, page: page, dmy: dmy, sessions: sessions, mondays: mondays, trained: trained, good: good };
+  return { v: 21, hm: hm, all: all, small: small, mealsOut: mealsOut, eatenOut: eatenOut, foodsOut: foodsOut, gymOut: gymOut, lines: lines, kind: kind, read: read, said: said, report: report, page: page, dmy: dmy, sessions: sessions, mondays: mondays, trained: trained, good: good };
 });

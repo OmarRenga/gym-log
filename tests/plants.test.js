@@ -15,7 +15,7 @@ const finds = async (test, args, cuts, words, env, commit) => { const dir = copy
 
 (async () => {
   t('the older versions have every file of their own list, those in folders too; one taken out is named', () => {
-    for (const c of [K.V18, '5a436fb', 'f796621', K.PHONE, '897ef92', 'c9a2ca6', '046b673']) { const o = K.oldFiles(c); assert.deepStrictEqual(K.lacking(o), [], c); if (c !== 'c9a2ca6') continue; assert.strictEqual(new Set(String(o['/sw.js']).match(/FILES = \[(.*)\]/)[1].match(/'[^']+'/g)).size > 30, true); assert(o['/food/foods.json'] && o['/food/food.js']); delete o['/food/foods.json']; assert.deepStrictEqual(K.lacking(o), ['/food/foods.json']); }
+    for (const c of [K.V18, '5a436fb', 'f796621', K.PHONE, '897ef92', 'c9a2ca6', '046b673', '1cfd12b']) { const o = K.oldFiles(c); assert.deepStrictEqual(K.lacking(o), [], c); if (c !== 'c9a2ca6') continue; assert.strictEqual(new Set(String(o['/sw.js']).match(/FILES = \[(.*)\]/)[1].match(/'[^']+'/g)).size > 30, true); assert(o['/food/foods.json'] && o['/food/food.js']); delete o['/food/foods.json']; assert.deepStrictEqual(K.lacking(o), ['/food/foods.json']); }
   });
   // his last time for an exercise (rest.js, RULE), without a browser: not written before a change of his days, not read, not brought along from version 24.1
   const REC = 'rest.test.js'; t('rest: the record is not written before a change of his days', () => finds(REC, [], [['days.js', 'if (hook.before && !bad) hook.before(); ', ''], ['engine.js', '{ R.note(st, today()); Object.keys', '{ Object.keys']], /FAILED[\s\S]*test week: squat set 1 ticked/));

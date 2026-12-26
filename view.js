@@ -58,5 +58,5 @@
     }
   };
 
-  window.GV = { unlinked: unlinked, esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 25 };
+  window.GV = { unlinked: unlinked, esc: esc, I: I, pair: pair, what: what, pages: list, when: when, v: 26 };
 })();
