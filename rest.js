@@ -35,7 +35,8 @@
   // The gentler exercise of today and the pull-up test are other exercises: his time is not for them.
   function other(x) { return x.testOnly || /^sw-/.test(x.id); }
   function keyOf(x) { return x.own ? x.id : x.key; }   // the same exercise twice in a day: 'x-push-up' and 'x-push-up:2'
-  function lines(dow) { var n = {}; return D.day(dow) ? D.items(dow).map(function (it) { var k = it.p || 'x-' + it.x; n[k] = (n[k] || 0) + 1; return n[k] > 1 ? k + ':' + n[k] : k; }) : []; }
+  function named(l) { var n = {}; return l.map(function (it) { var k = it.p || 'x-' + it.x; n[k] = (n[k] || 0) + 1; return n[k] > 1 ? k + ':' + n[k] : k; }); }
+  function lines(dow) { return named(D.items(dow)); }
   function slot(ss, x) { return other(x) ? -1 : lines(ss.dow).indexOf(keyOf(x)); }   // -1: it has no line
   function his(ss, x) { if (other(x)) return null; var i = slot(ss, x), t = i < 0 ? (((window.GE || {}).st || {}).rests || {})[ss.date] : D.items(ss.dow)[i], v = !t ? null : i < 0 ? t[keyOf(x)] : t.rest; return v == null ? null : v; }
   function note(st, today) {
@@ -45,8 +46,13 @@
   }
   // Versions 24 and 24.1 read the time from the exercise itself (x.rest). It is written there for them, should one of them be put back in the middle of a session; his() never reads it
   function forOld(ss) { ss.steps.concat(ss.away || []).forEach(function (x) { [x, x.orig].forEach(function (y) { if (!y || y.kind !== 'lift' || other(y)) return; var v = his(ss, y); if (v != null) { y.rest = v; if (!y.own) y.restBy = 'mine'; } else if (y.restBy === 'mine') { y.restBy = ''; put(y, ss.type); } }); }); }
-  // a session begun in version 24.1, updated in the middle: his times that have no line any more stand only in its exercises
-  function bring(st) { if (st.rests) return; st.rests = {}; Object.keys(st.days).forEach(function (d) { var ss = st.days[d], t = {}; (ss.away || []).concat(ss.steps || []).forEach(function (x) { [x, x.orig].forEach(function (y) { if (y && y.kind === 'lift' && !other(y) && (y.restBy === 'mine' || y.own)) t[keyOf(y)] = y.rest; }); }); if (Object.keys(t).length) st.rests[d] = t; }); }
+  // When the page opens. An older version (24, 24.1) may have been on the phone since: it knows no record, or carried an old one along. So what a line said last is read again from the list of his changes, which every version keeps.
+  // Only when that list says nothing about an exercise does the record stay, or, for a session of 24.1 without a record, the time in the exercise itself
+  function bring(st, today) {
+    var all = st.rests, ds = Object.keys(st.days); if (ds.indexOf(today) < 0) ds.push(today); if (!all) all = st.rests = {};
+    ds.forEach(function (d) { var ss = st.days[d], dow = new Date(d + 'T12:00:00').getDay(), t = all[d], has = lines(dow), seen = {}; if (!t) { t = {}; if (ss) (ss.away || []).concat(ss.steps || []).forEach(function (x) { [x, x.orig].forEach(function (y) { if (y && y.kind === 'lift' && !other(y) && (y.restBy === 'mine' || y.own)) t[keyOf(y)] = y.rest; }); }); }
+      D.stood(dow, d).forEach(function (l) { named(l).forEach(function (k, i) { if (seen[k] || has.indexOf(k) >= 0) return; seen[k] = 1; if (l[i].rest == null) delete t[k]; else t[k] = l[i].rest; }); }); if (Object.keys(t).length) all[d] = t; else delete all[d]; });
+  }
   // after set j of this exercise: { sec, why }
   function after(ss, x, j) {
     var z = x.sets[j] || {}; if (x.kind === 'run') return x.rest > 0 ? { sec: S.times.run ? table('run') : x.rest, why: WHY.run } : { sec: 0, why: '' }; if (x.kind !== 'lift') return { sec: x.rest || 0, why: 'this exercise' };
