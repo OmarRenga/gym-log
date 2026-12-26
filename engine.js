@@ -14,7 +14,7 @@
   function n0(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
   function fnum(v) { return v === '' || v == null || v !== v ? '' : String(Math.round(v * 100) / 100); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 24.1, R = window.GR || { put: function (x) { return x; } };
+  var KEY = 'ttc-gym-session-v1', OLDKEY = 'gym.v1', WORK = 'gym-day-v1', COPY = 'gym-copy-before-v24', V = 24.1, R = window.GR || { put: function (x) { return x; }, slot: function () { return 0; } };
   var problem = '', REAL = { sessions: {}, sent: {} }, OLD = { sessions: [], sent: {} };
   // reads one saved store: { ok, v } ; missing is an empty store, unreadable is not ok
   function readKey(k, list) {
@@ -61,6 +61,9 @@
     var bare = function (t) { var o = JSON.parse(t); delete o.kept; delete o.version; return JSON.stringify(o); }; if (ss && (bare(JSON.stringify(record(ss))) !== bare(ss.base) || ss.steps.some(function (x) { return (x.orig && !doneN(x)) || x.sets.some(function (z) { return !z.done && (z.typed || z.mine || z.added); }); }))) return false;
     try { D.put(WORK, JSON.stringify(Object.assign({}, st, { days: {} }))); return true; } catch (e) { return false; }
   }
+  // what the computer has of a day, as a short mark of its text: it stays when the day is changed, so a day put back as it was is known as sent
+  function sum(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ':' + h; }
+  function had(s, d, t) { if (!s.sentAs || typeof s.sentAs !== 'object') s.sentAs = {}; s.sentAs[d] = sum(t); }
   // called after every press: keeps what is typed, and writes the session when it changed. Returns '' or why it could not be kept.
   function keep() {
     late = false; if (!D.win.mine()) return trouble = D.win.OTHER; var bad = '', ss = st.days[st.date];
@@ -69,7 +72,7 @@
       if (t !== ss.base) {
         if (anyDone(ss) || REAL.sessions[ss.date]) {
           var clash = false, none = !anyDone(ss) && ss.fresh;   // he took back the only ticks of a session begun just now: it was never a session
-          do bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (none) { if (sizeOf(s.sessions[ss.date] || {}) > 1) keepFuller(s, ss.date, r); delete s.sessions[ss.date]; } else { keepFuller(s, ss.date, r); s.sessions[ss.date] = r; } delete s.sent[ss.date]; }); while (bad === FULL && room());
+          do bad = change(function (s) { if (JSON.stringify(s.sessions[ss.date] || null) !== ss.sig) { clash = true; return 'This day was changed in another window too. What is saved there is shown now.'; } if (s.sent[ss.date]) had(s, ss.date, ss.sig); if (none) { if (sizeOf(s.sessions[ss.date] || {}) > 1) keepFuller(s, ss.date, r); delete s.sessions[ss.date]; } else { keepFuller(s, ss.date, r); s.sessions[ss.date] = r; } delete s.sent[ss.date]; }); while (bad === FULL && room());
           if (!bad) { ss.base = t; ss.sig = recText(ss.date); } else if (clash) { late = true; delete st.days[ss.date]; }
         }
         ss.used = today();
@@ -274,6 +277,8 @@
   function keyOfStep(x) { return x.id === 'runs-bike' ? 'runs' : x.of || x.id; }
   function whole(x) { x.sets.concat(x.hidden || []).forEach(function (z, n) { if (z.o == null) z.o = n; }); if (x.hidden) { x.sets = x.sets.concat(x.hidden).sort(function (a, b) { return a.o - b.o; }); delete x.hidden; } return x; }
   function setKept(ss, kept) { var c = st.chose = st.chose || {}, ds; c[ss.date] = kept; while ((ds = Object.keys(c).sort()).length > 60) delete c[ds[0]]; if (kept !== ss.kept) merge(ss, kept); }
+  // an exercise this version leaves out follows its line in his day as long as it has one, so the rest that stays when he takes it out is the newest he chose
+  function follow(ss, x) { var i = x.kind === 'lift' ? R.slot(ss, x) : -1, it = i < 0 ? null : D.items(ss.dow)[i]; if (!it) return; if (x.own) { x.rest = it.rest != null ? it.rest : (D.ex(it.x) || x).rest; return; } if (it.rest != null) { x.rest = it.rest; x.restBy = 'mine'; } else if (x.restBy === 'mine') { x.restBy = ''; R.put(x, ss.type); } }
   function merge(ss, kept) {
     var n = build(ss.date, kept); if (!n) return; var plan = kept === ss.kept, all = {}, order = [], away = [], extra = []; ss.tests = record(ss).tests;   // a test he took back stays taken back
     ss.steps.concat(ss.away || []).forEach(function (x) { var k = keyOfStep(whole(x)); if (!all[k]) order.push(k); all[k] = x; });
@@ -285,7 +290,8 @@
         y.sets.filter(function (z) { return z.done; }).forEach(function (z) { z.added = true; z.o = 1 + Math.max.apply(null, x.sets.map(function (q) { return q.o; })); x.sets.push(z); }); delete all[k + ':20']; all[k] = x; }
       if (!x && m.id === 'sw-runs' && (y = all.runs) && y.id === 'runs-bike' && y.sets[0].done) { delete all.runs; y.item = m.item; return y; }   // the easy bike in place of the runs is ticked already
       if (!x) return whole(m); delete all[k]; if (x === m) return m;   // only its 20-minute sets were known: they stand under the full ones now, once
-      x.item = m.item; if (x.id !== m.id) return x; x.rest = m.rest; x.restBy = m.restBy;
+      x.item = m.item; if (x.id !== m.id) return x; if (x.restBy !== 'mine' || R.slot(ss, x) >= 0) { x.rest = m.rest; x.restBy = m.restBy; }   // his own time stays when he took the exercise out of his day and this version has it all the same
+     
       var want = m.sets.length, mine = x.sets.filter(function (z) { return !z.added; }).length, at = 0; if (mine < want) m.sets.slice(mine).forEach(function (z) { z.o = 1 + Math.max.apply(null, [-1].concat(x.sets.map(function (q) { return q.o; }))); x.sets.push(z); });
       var hide = x.sets.filter(function (z) { if (z.added) return false; at++; return at > want && !touched(z); }); if (hide.length) { x.sets = x.sets.filter(function (z) { return hide.indexOf(z) < 0; }); x.hidden = hide; }
       if (x.leftNow === x.left) x.leftNow = m.leftNow; x.left = m.left; x.sets.forEach(function (z, j) {   // the numbers as they would be filled in now, on the sets he has not touched
@@ -293,7 +299,7 @@
       if (m.kind === 'lift') x.must = m.must;
       if (!x.saved) { x.name = m.name; x.full = m.full; } x.notes = m.notes; if (!x.edited) x.guide = m.guide; return x;
     });
-    order.forEach(function (k) { var x = all[k]; if (!x) return; var d = x.sets.filter(function (z) { return z.done; }); if (!d.length) return away.push(x); if (d.length < x.sets.length) { x.hidden = x.sets.filter(function (z) { return !z.done; }); x.sets = d; } extra.push(x); });
+    order.forEach(function (k) { var x = all[k]; if (!x) return; follow(ss, x); var d = x.sets.filter(function (z) { return z.done; }); if (!d.length) return away.push(x); if (d.length < x.sets.length) { x.hidden = x.sets.filter(function (z) { return !z.done; }); x.sets = d; } extra.push(x); });
     ss.kept = kept; ss.src = n.src; if (plan) { ss.day = n.day; ss.title = n.title; } ss.steps = extra.concat(shown); ss.away = away; ss.at = nextStep(ss);
   }
 
@@ -393,7 +399,7 @@
     var m = /^#start=([A-Za-z0-9_-]+)$/.exec(hash || ''); if (!m) return null;
     try {
       var j = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))), n = 0; if (!j || j.app !== 'gym-log' || !Array.isArray(j.sessions)) throw new Error('not a start link');
-      var bad = change(function (s) { j.sessions.forEach(function (x) { if (x && /^\d{4}-\d\d-\d\d$/.test(x.date) && !s.sessions[x.date]) { s.sessions[x.date] = x; n++; } }); }); if (bad) return { kind: 'bad', text: bad };
+      var bad = change(function (s) { j.sessions.forEach(function (x) { if (x && /^\d{4}-\d\d-\d\d$/.test(x.date) && !s.sessions[x.date]) { s.sessions[x.date] = x; had(s, x.date, JSON.stringify(x)); n++; } }); }); if (bad) return { kind: 'bad', text: bad };
       return { kind: 'ok', text: n ? 'Your starting numbers were added on this phone.' : 'Your starting numbers were already on this phone.' };
     } catch (e) { return { kind: 'bad', text: 'The starting numbers in this link could not be read. Nothing was added.' }; }
   }
@@ -401,7 +407,7 @@
   function fileOf() { var all = Object.keys(REAL.sessions).sort().map(function (d) { return REAL.sessions[d]; }).filter(has); return { n: all.length, was: all.map(function (x) { return [x.date, JSON.stringify(x)]; }), text: JSON.stringify({ app: 'gym-log', version: 2, made: new Date().toISOString(), sessions: all }, null, 1) }; }
   // a day that changed after the file was made is not sent yet
   function markSent(was) { var t = new Date().toISOString(); return change(function (s) { was.forEach(function (w) { if (JSON.stringify(s.sessions[w[0]]) === w[1]) s.sent[w[0]] = t; }); }); }
-  function isSent(r) { return !!REAL.sent[r.date] || !!(window.GymSync && window.GymSync.isSent(r.date, r)); }
+  function isSent(r) { return !!REAL.sent[r.date] || (REAL.sentAs || {})[r.date] === sum(JSON.stringify(r)) || !!(window.GymSync && window.GymSync.isSent(r.date, r)); }
   function oldUnsent() { return OLD.sessions.filter(function (x) { return x && !OLD.sent[x.id]; }); }
   function markOldSent(ids) { var a = readKey(OLDKEY, true); if (!a.ok) return BAD; ids.forEach(function (id) { a.v.sent[id] = new Date().toISOString(); }); try { localStorage.setItem(OLDKEY, JSON.stringify(a.v)); } catch (e) { return FULL; } OLD = a.v; return ''; }
   function setPull(v, ss) { var bad = change(function (s) { s.pull = v; }); if (!bad && ss) ss.steps.forEach(function (x) { if (x.key === 'pullup') { x.name = v + (x.testOnly ? ' test' : ''); if (x.more) delete x.more.name; } }); Object.keys(st.days).forEach(function (d) { if (st.days[d] !== ss && !st.days[d].used) delete st.days[d]; }); return bad; }

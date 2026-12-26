@@ -15,6 +15,7 @@ function phone(now, store) {
   };
   return p.boot();
 }
+const SYNC = 'ttc-gym-sync-v1', mark = (r) => { const s = J(r); let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return s.length + ':' + h; };
 const gym = (o) => J({ sent: {}, sessions: Object.fromEntries(Object.entries(o).map(([d, r]) => [d, Object.assign({ id: 'session-' + d, exercises: [], cardio: [] }, r)])) });
 const me = (p, kg) => { assert.strictEqual(p.D.setting('cm', 170, 'Height'), ''); assert.strictEqual(p.D.setting('born', '1996-01-01', 'Date of birth'), ''); if (kg) assert.strictEqual(p.D.weight(kg), ''); return p; };
 const eaten = (p, d) => p.R.day(p.D.S().log, d || p.D.today());
@@ -63,6 +64,11 @@ t('a copy goes out and comes back: food as it was; gym sessions the phone lacks 
   const q = phone('2026-12-30T12:30:00', { [GYM]: gym({ '2026-12-22': { note: 'newer on this phone' }, '2026-12-29': {} }) }); q.D.eat('koshari'); q.D.eat('koshari'); const mine = q.store['food-v1'], before = J(q.store), l = q.D.look('\uFEFF' + file); assert.strictEqual(J(q.store), before); assert.strictEqual(l.presses, 1); assert.strictEqual(l.now, 2); assert.deepStrictEqual(C(l.sessions), ['2026-12-21']);
   assert.strictEqual(q.D.putBack(l), ''); assert.deepStrictEqual(C(q.D.S().log.map((e) => e.meal + '@' + e.day.slice(8))), ['koshari@29', 'koshari@30', 'koshari@30']); ['me', 'kg', 'okw', 'set', 'own', 'meals', 'pots', 'foods'].forEach((k) => assert.deepStrictEqual(C(q.D.S()[k]), C(food)[k], k)); assert.strictEqual(JSON.parse(q.store['food-v1-asides']).list[0].raw, mine); const g = JSON.parse(q.store[GYM]).sessions; assert.strictEqual(g['2026-12-21'].note, 'one'); assert.strictEqual(g['2026-12-22'].note, 'newer on this phone'); assert('2026-12-29' in g);
   ['', '{', '{"app":"other"}', '{"app":"food-and-gym","food":{"v":1}}', 'null'].forEach((x) => assert(q.D.look(x).bad));
+});
+t('a copy put back knows which sessions the computer has: sent by hand, by the link, or changed since; the link itself is not in the copy', () => {
+  const g = JSON.parse(gym({ '2026-12-21': {}, '2026-12-22': {}, '2026-12-23': {}, '2026-12-24': {} })), s = g.sessions; g.sent['2026-12-21'] = '2026-12-22T08:00:00.000Z'; g.sentAs = { '2026-12-23': '1:1' }; const p = phone('2026-12-29T12:30:00', { [GYM]: J(g), [SYNC]: J({ u: 'https://docs.google.com/forms/d/e/x/formResponse', e: 'entry.1', c: 'secret-code', sent: { '2026-12-21': 'old', '2026-12-22': mark(s['2026-12-22']) } }) }); p.D.eat('koshari'); const was = p.store[GYM], file = p.D.fileText(); assert.strictEqual(p.store[GYM], was); assert(!/secret-code|formResponse/.test(file));
+  const q = phone('2026-12-30T12:30:00'); assert.strictEqual(q.D.putBack(q.D.look(file)), ''); const v = JSON.parse(q.store[GYM]); assert.deepStrictEqual([v.sent, v.sentAs], [{ '2026-12-21': '2026-12-22T08:00:00.000Z' }, { '2026-12-22': mark(v.sessions['2026-12-22']), '2026-12-23': '1:1' }]);
+  const o = JSON.parse(gym({ '2026-12-22': { note: 'mine' } })), r = phone('2026-12-30T12:30:00', { [GYM]: J(o) }); assert.strictEqual(r.D.putBack(r.D.look(file)), ''); const w = JSON.parse(r.store[GYM]); assert.strictEqual(w.sessions['2026-12-22'].note, 'mine'); assert(!(w.sentAs || {})['2026-12-22'] && !w.sent['2026-12-22'], 'a session that stays keeps its own marks');
 });
 t('a new phone: food, sessions, his own gym days and his equipment all come back; a damaged session is left out and counted; nothing here is replaced', () => {
   const days = { v: 1, days: {} }, g = JSON.parse(gym({ '2026-12-21': { exercises: [{ key: 'bench', sets: [{ kg: 40, reps: 8 }] }] }, '2026-12-22': { exercises: [null] } })); Object.assign(g, { handle: 7, dbMax: 40, cableStep: 5, equipSet1812: 1 }); const p = phone('2026-12-29T12:30:00', { [GYM]: J(g), 'gym-plan-mine-v1': J(days) }); p.D.eat('koshari'); const file = p.D.fileText();

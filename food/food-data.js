@@ -147,7 +147,8 @@
   function raise(by) { return change('Range raised by ' + by, function (v) { v.raises.push({ date: today(v), by: by }); }); }
 
   // ---- one file with everything, and back in
-  function fileText() { var o = { app: 'food-and-gym', v: 1, made: new Date().toISOString(), food: S, gym: null, days: null, ranges: ranges().r || null }; try { o.gym = JSON.parse(text(GYM)); } catch (e) {} try { o.days = JSON.parse(text('gym-plan-mine-v1')); } catch (e) {} return JSON.stringify(o, null, 1); }
+  // what the link has sent goes along as marks (never the link itself), so a phone that puts the copy back knows which sessions the computer has
+  function fileText() { var o = { app: 'food-and-gym', v: 1, made: new Date().toISOString(), food: S, gym: null, days: null, ranges: ranges().r || null }; try { o.gym = JSON.parse(text(GYM)); } catch (e) {} try { var by = JSON.parse(text('ttc-gym-sync-v1')).sent, g = o.gym; Object.keys(by).forEach(function (d) { if (g.sessions[d] && !(g.sent || {})[d]) (g.sentAs = g.sentAs || {})[d] = by[d]; }); } catch (e) {} try { o.days = JSON.parse(text('gym-plan-mine-v1')); } catch (e) {} return JSON.stringify(o, null, 1); }
   function copied() { return change('', function (v) { v.copied = today(v); }); }
   function look(t) {   // what a file holds, before anything is changed
     var o; try { o = JSON.parse(String(t).replace(/^\uFEFF/, '')); } catch (e) { return { bad: 'This file cannot be read. Nothing was changed.' }; } if (!o || o.app !== 'food-and-gym' || !good(o.food)) return { bad: 'This is not a copy made by this app. Nothing was changed.' };
@@ -179,8 +180,8 @@
     var cur = read(KEY), no; if (!cur.ok) { load(); return said; } try { no = newest(cur.v, l.o.food, -Infinity); } catch (e) { return 'This copy cannot be read. Nothing was changed.'; } no = replaceWith(no); if (no) return no;
     var raw, v, g = l.o.gym, days = !!l.o.days && !text('gym-plan-mine-v1'), more = []; try { raw = text(GYM); v = raw ? JSON.parse(raw) : { sessions: {}, sent: {} }; if (!v || !v.sessions || typeof v.sessions !== 'object' || Array.isArray(v.sessions)) throw new Error(); } catch (e) { return 'The food is back. The gym sessions on this phone cannot be read, so none was added.'; }
     // on a phone that has none of it yet: his days and his equipment too. What this phone has already is never replaced
-    if (g && typeof g === 'object') more = Object.keys(g).filter(function (k) { return k !== 'sessions' && k !== 'sent' && v[k] == null; }); if (g && more.indexOf('equipSet1812') < 0) more = more.filter(function (k) { return ['handle', 'dbMax', 'cableStep'].indexOf(k) < 0; });   // a number he cleared here stays cleared
-    try { if (l.sessions.length || more.length) { l.sessions.forEach(function (d) { if (!v.sessions[d]) v.sessions[d] = g.sessions[d]; }); more.forEach(function (k) { v[k] = g[k]; }); put(GYM, JSON.stringify(v)); } if (days) put('gym-plan-mine-v1', JSON.stringify(l.o.days)); } catch (e) { return FULL; } return '';
+    if (g && typeof g === 'object') more = Object.keys(g).filter(function (k) { return k !== 'sessions' && k !== 'sent' && k !== 'sentAs' && v[k] == null; }); if (g && more.indexOf('equipSet1812') < 0) more = more.filter(function (k) { return ['handle', 'dbMax', 'cableStep'].indexOf(k) < 0; });   // a number he cleared here stays cleared
+    try { if (l.sessions.length || more.length) { l.sessions.forEach(function (d) { if (v.sessions[d]) return; v.sessions[d] = g.sessions[d]; ['sent', 'sentAs'].forEach(function (k) { if (g[k] && g[k][d]) (v[k] = v[k] || {})[d] = g[k][d]; }); }); more.forEach(function (k) { v[k] = g[k]; }); put(GYM, JSON.stringify(v)); } if (days) put('gym-plan-mine-v1', JSON.stringify(l.o.days)); } catch (e) { return FULL; } return '';
   }
 
   // ---- a spreadsheet changed on the computer: only the meals and foods in it are changed; what he ate stays. What each figure was is kept with it, for undoSheet
